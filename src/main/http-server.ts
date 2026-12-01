@@ -1145,7 +1145,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
           let outBuf: Buffer = buf;
           if (chunk.compressed) {
             try {
-              const compressed = await import('./core-loader').then(m => m.core.compressChunk(buf));
+              const compressed = await import('./core-loader.js').then(m => m.core.compressChunk(buf));
               outBuf = Buffer.isBuffer(compressed) ? compressed : Buffer.from(compressed);
             } catch { outBuf = buf; }
           }
