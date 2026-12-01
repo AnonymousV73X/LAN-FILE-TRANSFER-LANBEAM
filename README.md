@@ -96,6 +96,11 @@ lanbeam/
 │   │   ├── core-loader.ts      # loads native Rust core, falls back to TS shim
 │   │   ├── store.ts            # electron-store (paired devices, settings, history)
 │   │   ├── wifi-info.ts        # OS WiFi link query (netsh / iw / airport)
+│   │   ├── explorer-service.ts # local + remote file explorer & cache
+│   │   ├── ftp-client.ts       # adaptive multi-stream FTP client
+│   │   ├── ftp-stream.ts       # streaming FTP transfer helper
+│   │   ├── rclone-service.ts   # Cloud Beam rclone integration
+│   │   ├── speedtest-lan.ts    # LAN Speed Test (TCP ping, DL/UL, WiFi)
 │   │   └── benchmark.ts        # throughput test + comparison report
 │   ├── preload/index.ts        # contextBridge IPC surface
 │   ├── renderer/               # Desktop UI (loaded directly by Electron)

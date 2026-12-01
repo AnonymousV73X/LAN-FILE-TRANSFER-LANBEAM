@@ -1348,7 +1348,6 @@ async function boot() {
   });
   httpPort = httpHandle.port;
   httpClose = httpHandle.close;
-  lanSpeedtestService = new LanSpeedtestService(store!, httpPort, speedtestKey);
   if (httpHandle.httpsUrl) {
     lanBeamHttpsUrl = httpHandle.httpsUrl;
     log.info(`[https] secure context server: ${lanBeamHttpsUrl}`);
