@@ -374,6 +374,7 @@ const _viewBinders = {
   explorer: () => bindExplorer(),
   speedtest: () => bindSpeedTest(),
   cloudsync: () => bindCloudSync(),
+  streamvault: () => bindStreamVault(),
 };
 const _viewRefresh = {
   home: () => {
@@ -388,6 +389,8 @@ const _viewRefresh = {
   settings: () => syncSettingsControls(),
   explorer: () => refreshExplorer(),
   speedtest: () => {},
+  cloudsync: () => refreshCloudSync(),
+  streamvault: () => refreshStreamVault(),
 };
 let _prewarmScheduled = false;
 // Instant Shell prewarm — mount every remaining view one frame apart,
@@ -459,6 +462,14 @@ function renderView(view) {
   for (const v in _panes)
     _panes[v].style.display = v === view ? "contents" : "none";
   if (!fresh) _viewRefresh[view]?.();
+  if (view === "settings") {
+    requestAnimationFrame(() => document.querySelectorAll('input[type="range"]').forEach((el) => {
+      const min = parseFloat(el.min) || 0;
+      const max = parseFloat(el.max) || 100;
+      const val = parseFloat(el.value) || 0;
+      el.style.setProperty("--range-pct", `${max > min ? ((val - min) / (max - min)) * 100 : 0}%`);
+    }));
+  }
   const _tJs = performance.now() - _t0;
   requestAnimationFrame(() =>
     requestAnimationFrame(() =>
@@ -738,16 +749,9 @@ async function checkAndAutoScanFtpOnHome(host) {
     } catch {}
   }
 
-  const registeredFtp = explorerState.devices?.find(d => d.id?.startsWith("ftp-"));
-  if (registeredFtp) {
-    _detectedFtpDevice = registeredFtp;
-    renderDetectedFtpBanner(host);
-    return;
-  }
-
-  // Rate limit autoscan to once every 10s
+  // Rate limit autoscan to once every 3s when switching views
   const now = Date.now();
-  if (now - _lastFtpScanTime < 10000) {
+  if (now - _lastFtpScanTime < 3000) {
     if (_detectedFtpDevice) renderDetectedFtpBanner(host);
     return;
   }
@@ -761,8 +765,13 @@ async function checkAndAutoScanFtpOnHome(host) {
         explorerState.devices.push(res.device);
       }
       renderDetectedFtpBanner(host);
+    } else {
+      _detectedFtpDevice = null;
+      host.innerHTML = "";
     }
   } catch (e) {
+    _detectedFtpDevice = null;
+    host.innerHTML = "";
     console.debug("[Home FTP AutoScan] scan error:", e);
   }
 }
@@ -1482,48 +1491,253 @@ function toast(msg) {
 }
 
 // ---------------------------------------------------------------------------
-// Speed Test view — engine self-test through the real local server, plus a
-// pointer to the phone card for the over-the-air measurement. Results are
-// rendered as big numbers with a plain-language verdict; failures show the
-// reason (never silent).
+// Speed Test view — Ookla-grade LAN benchmark (PC <-> Phone / Gateway)
 // ---------------------------------------------------------------------------
+let _stRunning = false;
+let _stGraphHistory = [];
+let _stAnimFrame = null;
+
 function bindSpeedTest() {
-  const runBtn = document.getElementById("st-run");
-  const out = document.getElementById("st-results");
-  if (!runBtn || !out) return;
-  if (runBtn.dataset.stBound) return;
-  runBtn.dataset.stBound = "1";
-  runBtn.addEventListener("click", async () => {
-    runBtn.disabled = true;
-    runBtn.textContent = "Testing…";
-    out.innerHTML =
-      '<div class="bench-row">Running — 32MB single stream, then 6 parallel lanes…</div>';
+  const actionBtn = document.getElementById("st-action-btn");
+  const btnLabel = document.getElementById("st-btn-label");
+  const dropdownRoot = document.getElementById("dropdown-st-target");
+  const targetMenu = document.getElementById("st-target-menu");
+  const targetLabel = document.getElementById("st-target-selected-name");
+  const localIpEl = document.getElementById("st-local-ip");
+  const wifiLabel = document.getElementById("st-wifi-label");
+  const canvas = document.getElementById("st-speed-canvas");
+
+  const valPing = document.getElementById("st-val-ping");
+  const valJitter = document.getElementById("st-val-jitter");
+  const valDownload = document.getElementById("st-val-download");
+  const valUpload = document.getElementById("st-val-upload");
+
+  const cardPing = document.getElementById("card-ping");
+  const cardJitter = document.getElementById("card-jitter");
+  const cardDownload = document.getElementById("card-download");
+  const cardUpload = document.getElementById("card-upload");
+
+  const hudPhase = document.getElementById("st-hud-phase");
+  const hudSpeed = document.getElementById("st-hud-speed");
+  const gaugeFill = document.getElementById("st-gauge-fill");
+  const verdictEl = document.getElementById("st-verdict");
+
+  if (!actionBtn || actionBtn.dataset.stBound) return;
+  actionBtn.dataset.stBound = "1";
+
+  if (dropdownRoot) {
+    const trigger = dropdownRoot.querySelector(".dropdown-trigger");
+    trigger?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".custom-dropdown.open").forEach((d) => {
+        if (d !== dropdownRoot) d.classList.remove("open");
+      });
+      dropdownRoot.classList.toggle("open");
+    });
+  }
+
+  // Arc math: 450 total dash length. 0 Mbps = offset 450, 1000 Mbps = offset 0.
+  // Logarithmic scale for better needle visual at lower/medium ranges (0-50-250-1000).
+  const updateGauge = (mbps) => {
+    if (!gaugeFill) return;
+    const capped = Math.max(0, Math.min(1200, mbps));
+    let ratio = 0;
+    if (capped <= 50) {
+      ratio = (capped / 50) * 0.25;
+    } else if (capped <= 250) {
+      ratio = 0.25 + ((capped - 50) / 200) * 0.25;
+    } else if (capped <= 500) {
+      ratio = 0.5 + ((capped - 250) / 250) * 0.25;
+    } else {
+      ratio = 0.75 + Math.min(0.25, ((capped - 500) / 500) * 0.25);
+    }
+    const offset = 450 * (1 - ratio);
+    gaugeFill.style.strokeDashoffset = String(offset);
+  };
+
+  const drawGraph = () => {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (_stGraphHistory.length < 2) return;
+
+    const maxVal = Math.max(100, ..._stGraphHistory) * 1.15;
+    const step = w / (_stGraphHistory.length - 1);
+
+    // Area fill
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let i = 0; i < _stGraphHistory.length; i++) {
+      const x = i * step;
+      const y = h - (_stGraphHistory[i] / maxVal) * (h - 10);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo((_stGraphHistory.length - 1) * step, h);
+    ctx.closePath();
+
+    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+    const accentColor = getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim() || "#00e5ff";
+    gradient.addColorStop(0, "rgba(0, 229, 255, 0.25)");
+    gradient.addColorStop(1, "rgba(0, 229, 255, 0.0)");
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Top line
+    ctx.beginPath();
+    for (let i = 0; i < _stGraphHistory.length; i++) {
+      const x = i * step;
+      const y = h - (_stGraphHistory[i] / maxVal) * (h - 10);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  };
+
+  const loadTargets = async () => {
     try {
-      const r = await window.lanbeam.speedtest.run();
-      const boost = r.single.mbps > 0 ? r.lanes.mbps / r.single.mbps : 0;
-      let verdict;
-      if (r.single.mbps >= 2000) {
-        verdict =
-          "Engine is more than fast enough for any 1GbE/Wi-Fi link — the network, not the PC, is the limit.";
-      } else if (boost >= 1.4) {
-        verdict = `Parallel lanes lift this PC's sends by about ×${boost.toFixed(1)} — and large PC→phone sends already use them (up to 12 lanes on the phone, across two addresses of this PC).`;
-      } else {
-        verdict =
-          "Single stream already saturates the engine here; gains would have to come from the network side.";
+      const res = await window.lanbeam.speedtest.getTargets();
+      if (localIpEl && res.localIp) localIpEl.textContent = res.localIp;
+      if (wifiLabel) {
+        if (res.wifi && res.wifi.connected) {
+          const parts = [res.wifi.generation || "Wi-Fi", res.wifi.ssid, res.wifi.band, res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : ""].filter(Boolean);
+          wifiLabel.textContent = parts.join(" · ");
+        } else {
+          wifiLabel.textContent = "Ethernet / Wi-Fi Active";
+        }
       }
-      out.innerHTML = `
-        <div class="st-hero">
-          <div class="st-hero-num"><b>${r.single.mbps}</b><span>Mbps · single stream</span></div>
-          <div class="st-hero-num"><b>${r.lanes.mbps}</b><span>Mbps · ${r.lanes.count} lanes</span></div>
-          <div class="st-hero-num"><b>×${boost.toFixed(1)}</b><span>multi-lane boost</span></div>
-        </div>
-        <div class="bench-row">${escapeHtml(verdict)}</div>
-        <div class="bench-row" style="opacity:.6">${r.single.bytes} bytes verified per phase · ${r.single.ms}ms / ${r.lanes.ms}ms</div>`;
+
+      const targets = res.targets || [];
+      if (targetMenu) {
+        targetMenu.innerHTML = "";
+        if (!targets.length) {
+          targetMenu.innerHTML = '<div class="dropdown-item selected" data-value="engine">Local Transfer Engine</div>';
+          if (targetLabel) targetLabel.textContent = "Local Transfer Engine";
+          if (dropdownRoot) dropdownRoot.dataset.value = "engine";
+          return;
+        }
+
+        targets.forEach((t, idx) => {
+          const item = document.createElement("div");
+          item.className = "dropdown-item" + (idx === 0 ? " selected" : "");
+          item.dataset.value = t.id;
+          item.textContent = t.name;
+          item.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dropdownRoot.dataset.value = t.id;
+            if (targetLabel) targetLabel.textContent = t.name;
+            targetMenu.querySelectorAll(".dropdown-item").forEach((it) => it.classList.toggle("selected", it === item));
+            dropdownRoot.classList.remove("open");
+          });
+          targetMenu.appendChild(item);
+        });
+
+        if (dropdownRoot) dropdownRoot.dataset.value = targets[0].id;
+        if (targetLabel) targetLabel.textContent = targets[0].name;
+      }
     } catch (err) {
-      out.innerHTML = `<div class="bench-row">Speed test failed — ${escapeHtml(err && err.message ? err.message : String(err))}. Is the local server running?</div>`;
-    } finally {
-      runBtn.disabled = false;
-      runBtn.textContent = "Run engine test";
+      console.error("[speedtest] load targets failed:", err);
+    }
+  };
+
+  loadTargets();
+
+  // Wire IPC progress listener
+  if (window.lanbeam.speedtest.onProgress) {
+    window.lanbeam.speedtest.onProgress((p) => {
+      if (!_stRunning) return;
+
+      if (p.phase === "ping") {
+        if (hudPhase) hudPhase.textContent = "LATENCY";
+        if (cardPing) cardPing.classList.add("active");
+        if (p.pingMs !== undefined && valPing) valPing.textContent = p.pingMs.toFixed(1);
+        if (p.jitterMs !== undefined && valJitter) valJitter.textContent = p.jitterMs.toFixed(1);
+      } else if (p.phase === "download") {
+        if (hudPhase) hudPhase.textContent = "DOWNLOAD";
+        if (cardPing) cardPing.classList.remove("active");
+        if (cardDownload) cardDownload.classList.add("active");
+        const speed = p.currentMbps || 0;
+        if (hudSpeed) hudSpeed.textContent = Math.round(speed);
+        if (valDownload) valDownload.textContent = speed.toFixed(1);
+        updateGauge(speed);
+        _stGraphHistory.push(speed);
+        if (_stGraphHistory.length > 50) _stGraphHistory.shift();
+        drawGraph();
+      } else if (p.phase === "upload") {
+        if (hudPhase) hudPhase.textContent = "UPLOAD";
+        if (cardDownload) cardDownload.classList.remove("active");
+        if (cardUpload) cardUpload.classList.add("active");
+        const speed = p.currentMbps || 0;
+        if (hudSpeed) hudSpeed.textContent = Math.round(speed);
+        if (valUpload) valUpload.textContent = speed.toFixed(1);
+        updateGauge(speed);
+        _stGraphHistory.push(speed);
+        if (_stGraphHistory.length > 50) _stGraphHistory.shift();
+        drawGraph();
+      } else if (p.phase === "complete") {
+        _stRunning = false;
+        actionBtn.classList.remove("running");
+        btnLabel.textContent = "START TEST";
+        if (hudPhase) hudPhase.textContent = "COMPLETE";
+        if (cardUpload) cardUpload.classList.remove("active");
+        updateGauge(0);
+        if (verdictEl) {
+          const dl = parseFloat(valDownload?.textContent || "0");
+          if (dl >= 400) {
+            verdictEl.textContent = "High performance gigabit link — saturating Wi-Fi ceiling.";
+          } else if (dl >= 100) {
+            verdictEl.textContent = "Healthy 5GHz Wi-Fi link — fast transfers expected.";
+          } else {
+            verdictEl.textContent = "Link limited by channel width, distance or 2.4GHz interference.";
+          }
+        }
+      } else if (p.phase === "error") {
+        _stRunning = false;
+        actionBtn.classList.remove("running");
+        btnLabel.textContent = "START TEST";
+        if (hudPhase) hudPhase.textContent = "ERROR";
+        if (verdictEl) verdictEl.textContent = p.error || "Speed test failed.";
+        updateGauge(0);
+      }
+    });
+  }
+
+  actionBtn.addEventListener("click", async () => {
+    if (_stRunning) {
+      window.lanbeam.speedtest.stop();
+      _stRunning = false;
+      actionBtn.classList.remove("running");
+      btnLabel.textContent = "START TEST";
+      if (hudPhase) hudPhase.textContent = "STOPPED";
+      updateGauge(0);
+      return;
+    }
+
+    _stRunning = true;
+    _stGraphHistory = [];
+    actionBtn.classList.add("running");
+    btnLabel.textContent = "STOP";
+    if (valPing) valPing.textContent = "--";
+    if (valJitter) valJitter.textContent = "--";
+    if (valDownload) valDownload.textContent = "--";
+    if (valUpload) valUpload.textContent = "--";
+    if (hudSpeed) hudSpeed.textContent = "0";
+    if (hudPhase) hudPhase.textContent = "PING";
+    if (verdictEl) verdictEl.textContent = "Testing ping & throughput...";
+
+    const targetId = dropdownRoot?.dataset.value || "";
+    try {
+      await window.lanbeam.speedtest.startLan(targetId);
+    } catch (err) {
+      _stRunning = false;
+      actionBtn.classList.remove("running");
+      btnLabel.textContent = "START TEST";
+      if (hudPhase) hudPhase.textContent = "ERROR";
+      if (verdictEl) verdictEl.textContent = err.message || "Failed to start test.";
     }
   });
 }
@@ -1713,6 +1927,18 @@ function renderHistory() {
       typeof h.fileName === "string" &&
       h.fileName.length > 0,
   );
+  const totalBadge = document.getElementById("history-total-stat");
+  const totalValEl = document.getElementById("history-total-val");
+  if (totalBadge && totalValEl) {
+    if (valid.length) {
+      const sumBytes = valid.reduce((acc, cur) => acc + (Number(cur.fileSize || cur.bytesTransferred) || 0), 0);
+      const inGB = (sumBytes / (1024 * 1024 * 1024)).toFixed(2);
+      totalValEl.textContent = `${inGB} GB`;
+      totalBadge.style.display = "inline-flex";
+    } else {
+      totalBadge.style.display = "none";
+    }
+  }
   if (!valid.length) {
     host.innerHTML = `<div class="empty-hint">No transfers yet.</div>`;
     return;
@@ -3335,6 +3561,19 @@ async function boot() {
   }, 30000);
 
   initGlobalKeyboardShortcuts();
+
+  // Keep range slider fill synced with current value
+  const syncRangeFill = (el) => {
+    const min = parseFloat(el.min) || 0;
+    const max = parseFloat(el.max) || 100;
+    const val = parseFloat(el.value) || 0;
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty("--range-pct", `${pct}%`);
+  };
+  document.addEventListener("input", (e) => {
+    if (e.target?.matches?.('input[type="range"]')) syncRangeFill(e.target);
+  });
+  setTimeout(() => document.querySelectorAll('input[type="range"]').forEach(syncRangeFill), 100);
 }
 
 boot().catch((err) => console.error("renderer boot failed:", err));
@@ -3635,31 +3874,28 @@ function applyExplorerSplitView(isSplit) {
   const splitBtn = document.getElementById("explorer-split-btn");
   const singleBody = document.getElementById("explorer-single-body");
   const splitContainer = document.getElementById("explorer-split-container");
-  const devBar = document.getElementById("explorer-devices-bar");
-  const quickBar = document.getElementById("explorer-quick-bar");
-  const breadcrumbs = document.getElementById("explorer-breadcrumbs");
-  const upBtn = document.getElementById("explorer-up-btn");
-  const searchBox = document.querySelector(".explorer-search-box");
+  const explorerHeader = document.getElementById("explorer-quick-bar")?.closest(".explorer-header") || null; // scoped: Stream Vault reuses .explorer-header
+  const splitToolbar = document.getElementById("explorer-split-toolbar");
 
   if (isSplit) {
     splitBtn?.classList.add("active");
     if (singleBody) singleBody.style.display = "none";
     if (splitContainer) splitContainer.style.display = "grid";
-    if (devBar) devBar.style.display = "none";
-    if (quickBar) quickBar.style.display = "none";
-    if (breadcrumbs) breadcrumbs.style.display = "none";
-    if (upBtn) upBtn.style.display = "none";
-    if (searchBox) searchBox.style.display = "none";
+    if (explorerHeader) explorerHeader.style.display = "none";
+    if (splitToolbar) splitToolbar.style.display = "flex";
+    // Wire secondary split button if not already done
+    if (splitToolbar && !splitToolbar._wired) {
+      splitToolbar._wired = true;
+      const btn2 = document.getElementById("explorer-split-btn-2");
+      btn2?.addEventListener("click", () => applyExplorerSplitView(false));
+    }
     setupExplorerSplitDefaults();
   } else {
     splitBtn?.classList.remove("active");
     if (singleBody) singleBody.style.display = "flex";
     if (splitContainer) splitContainer.style.display = "none";
-    if (devBar) devBar.style.display = "flex";
-    if (quickBar) quickBar.style.display = "flex";
-    if (breadcrumbs) breadcrumbs.style.display = "flex";
-    if (upBtn) upBtn.style.display = "inline-flex";
-    if (searchBox) searchBox.style.display = "flex";
+    if (explorerHeader) explorerHeader.style.display = "flex";
+    if (splitToolbar) splitToolbar.style.display = "none";
   }
 }
 
@@ -3692,6 +3928,7 @@ async function loadExplorerDevices() {
     console.log("[Explorer] getDevices returned:", devices);
     explorerState.devices = devices || [];
     renderExplorerDevicesBar();
+    updatePcStoragePill();
     updateExplorerSplitSelects();
     if (devices && devices.length > 0) {
       const activeDevExists = explorerState.currentDeviceId && devices.some(d => d.id === explorerState.currentDeviceId);
@@ -3706,6 +3943,25 @@ async function loadExplorerDevices() {
   } catch (err) {
     console.error("[Explorer] Failed to load devices:", err);
   }
+}
+
+function updatePcStoragePill() {
+  let pill = document.getElementById("pc-storage-pill");
+  const devs = (explorerState.devices || []).filter((d) => d.kind === "pc" && typeof d.freeBytes === "number");
+  if (!devs.length) {
+    if (pill) pill.style.display = "none";
+    return;
+  }
+  const active = devs.find((d) => d.id === explorerState.currentDeviceId) || devs[0];
+  if (!pill) {
+    pill = document.createElement("div");
+    pill.id = "pc-storage-pill";
+    pill.style.cssText = "position:fixed;top:44px;right:16px;z-index:50;pointer-events:none;font-size:11px;color:var(--text-muted);background:var(--bg-elev-1);border:1px solid rgba(255,255,255,0.08);border-radius:999px;padding:4px 10px;opacity:0.78;backdrop-filter:blur(8px);";
+    document.body.appendChild(pill);
+  }
+  const label = active.rootPath ? active.rootPath.replace(/\\$/, "") : active.name;
+  pill.textContent = `${label} ${formatBytes(active.freeBytes)} free`;
+  pill.style.display = "block";
 }
 
 function renderExplorerDevicesBar() {
@@ -3730,7 +3986,13 @@ function renderExplorerDevicesBar() {
         ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>'
         : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>';
 
-    btn.innerHTML = `${iconSvg} <span>${escapeHtml(dev.name)}</span>`;
+    const freeBadge = (dev.kind === "pc" && typeof dev.freeBytes === "number")
+      ? ` <span style="opacity:0.6;font-size:11px;font-weight:400;">· ${formatBytes(dev.freeBytes)} free</span>`
+      : "";
+    if (dev.kind === "pc" && typeof dev.freeBytes === "number" && typeof dev.totalBytes === "number") {
+      btn.setAttribute("data-tooltip", `${formatBytes(dev.freeBytes)} free of ${formatBytes(dev.totalBytes)}`);
+    }
+    btn.innerHTML = `${iconSvg} <span>${escapeHtml(dev.name)}</span>${freeBadge}`;
     btn.addEventListener("click", () => {
       selectExplorerDevice(dev.id, dev.rootPath);
     });
@@ -3765,36 +4027,33 @@ function renderExplorerDevicesBar() {
   bar.appendChild(addBtn);
 }
 
-function openFtpModal() {
+function openFtpModal(existingDev) {
   const existing = document.getElementById("explorer-ftp-modal");
   if (existing) existing.remove();
 
-  // Smart IP Prediction:
-  // 1. Look for paired phone IP in state.pairedDevices
-  // 2. Or extrapolate from PC's own subnet (e.g. 192.168.1.xxx)
-  let predictedHost = "";
-  let predictedLabel = "";
+  // If editing an existing device, use its saved values; otherwise smart-predict
+  let predictedHost = existingDev?.host || "";
+  let predictedPort = existingDev?.port ?? "";
+  let predictedUser = existingDev?.user || "";
+  let predictedLabel = existingDev?.name || "";
+  const isEdit = !!existingDev;
 
-  if (Array.isArray(state.pairedDevices)) {
-    const phone = state.pairedDevices.find((d) => d.ip && d.ip !== "127.0.0.1");
-    if (phone) {
-      predictedHost = phone.ip;
-      predictedLabel = phone.name ? phone.name + " Storage" : "";
-    }
-  }
-
-  if (!predictedHost && state.ipUrl) {
-    try {
-      const u = new URL(state.ipUrl);
-      const parts = u.hostname.split(".");
-      if (parts.length === 4) {
-        predictedHost = parts.slice(0, 3).join(".") + ".";
+  if (!isEdit) {
+    if (Array.isArray(state.pairedDevices)) {
+      const phone = state.pairedDevices.find((d) => d.ip && d.ip !== "127.0.0.1");
+      if (phone) {
+        predictedHost = predictedHost || phone.ip;
+        predictedLabel = predictedLabel || (phone.name ? phone.name + " Storage" : "");
       }
-    } catch (_) {}
-  }
-
-  if (!predictedHost) {
-    predictedHost = "192.168.1.";
+    }
+    if (!predictedHost && state.ipUrl) {
+      try {
+        const u = new URL(state.ipUrl);
+        const parts = u.hostname.split(".");
+        if (parts.length === 4) predictedHost = parts.slice(0, 3).join(".") + ".";
+      } catch (_) {}
+    }
+    if (!predictedHost) predictedHost = "192.168.1.";
   }
 
   const modal = document.createElement("div");
@@ -3804,10 +4063,10 @@ function openFtpModal() {
     <div class="modal-card" style="max-width: 440px; text-align: left; padding: 22px;">
       <div style="font-family: var(--font-sans); font-size: 17px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        Connect Phone FTP Storage
+        ${isEdit ? "Edit FTP Connection" : "Connect Phone FTP Storage"}
       </div>
       <p style="font-size: 13px; color: var(--text-muted); line-height: 1.4; margin-bottom: 16px;">
-        Check your phone File Manager or WiFi FTP app. The local subnet is prefilled below so you only need to confirm the IP and port.
+        ${isEdit ? "Update credentials and reconnect." : "Check your phone File Manager or WiFi FTP app. The local subnet is prefilled below so you only need to confirm the IP and port."}
       </p>
 
       <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
@@ -3818,17 +4077,17 @@ function openFtpModal() {
           </div>
           <div>
             <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Port *</label>
-            <input type="number" id="ftp-input-port" value="2121" placeholder="2121" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
+            <input type="number" id="ftp-input-port" value="${escapeHtml(String(predictedPort !== "" ? predictedPort : 2121))}" placeholder="2121" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div>
             <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Username (optional)</label>
-            <input type="text" id="ftp-input-user" placeholder="anonymous" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
+            <input type="text" id="ftp-input-user" value="${escapeHtml(predictedUser)}" placeholder="anonymous" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
           </div>
           <div>
-            <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Password (optional)</label>
-            <input type="password" id="ftp-input-pass" placeholder="leave blank if none" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
+            <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Password ${existingDev?.hasPassword ? '<span style="color:var(--accent-color);">(saved)</span>' : "(optional)"}</label>
+            <input type="password" id="ftp-input-pass" placeholder="${existingDev?.hasPassword ? "leave blank to keep" : "leave blank if none"}" style="width: 100%; box-sizing: border-box; background: var(--bg-elev-1); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; color: #fff; font-family: var(--font-sans); font-size: 13px; outline: none;" />
           </div>
         </div>
         <div>
@@ -3841,7 +4100,7 @@ function openFtpModal() {
 
       <div style="display: flex; justify-content: flex-end; gap: 10px;">
         <button type="button" class="modal-btn" id="ftp-modal-cancel">Cancel</button>
-        <button type="button" class="modal-btn modal-btn-primary" id="ftp-modal-connect">Connect Drive</button>
+        <button type="button" class="modal-btn modal-btn-primary" id="ftp-modal-connect">${isEdit ? "Save & Reconnect" : "Connect Drive"}</button>
       </div>
     </div>
   `;
@@ -3897,8 +4156,10 @@ function openFtpModal() {
         host: rawHost,
         port,
         user: userInput.value.trim() || undefined,
-        password: passInput.value || undefined,
+        // When editing with hasPassword and user left pass blank, send sentinel so backend keeps existing password
+        password: passInput.value || (isEdit && existingDev?.hasPassword ? "__KEEP__" : undefined),
         name: nameInput.value.trim() || undefined,
+        editingId: isEdit ? existingDev.id : undefined,
       });
 
       if (!res.ok) {
@@ -4020,7 +4281,7 @@ async function loadExplorerDirectory(deviceId, path) {
           ${hint ? `<div style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">${escapeHtml(hint)}</div>` : ""}
           <div style="display: flex; justify-content: center; gap: 10px;">
             <button class="modal-btn" onclick="refreshExplorer()" style="padding: 6px 16px;">Retry Connection</button>
-            <button class="modal-btn" onclick="openFtpModal()" style="padding: 6px 16px; border-color: var(--accent-color); color: var(--accent-color);">Edit / Reconnect</button>
+            <button class="modal-btn" onclick="openFtpModal(explorerState.devices?.find(d=>d.id===explorerState.currentDeviceId))" style="padding: 6px 16px; border-color: var(--accent-color); color: var(--accent-color);">Edit / Reconnect</button>
           </div>
         </div>
       `;
@@ -4092,15 +4353,22 @@ async function triggerExplorerSearch(query) {
   }
 }
 
-function renderExplorerBreadcrumbs(currentPath) {
-  const bc = document.getElementById("explorer-breadcrumbs");
+function renderExplorerBreadcrumbs(currentPath, opts) {
+  const bc = document.getElementById(opts?.containerId || "explorer-breadcrumbs");
   if (!bc) return;
   bc.innerHTML = "";
 
-  const isPhone = currentPath.startsWith("phone://");
-  const isFtp = currentPath.startsWith("ftp://");
+  const isPhone = opts ? false : currentPath.startsWith("phone://");
+  const isFtp = opts ? true : currentPath.startsWith("ftp://");
   let segments = [];
-  if (isFtp) {
+  const navTo = (idx) => {
+    if (opts?.navigate) return opts.navigate(idx);
+    explorerState.historyStack.push(explorerState.currentPath);
+    loadExplorerDirectory(explorerState.currentDeviceId, getTargetPath(idx));
+  };
+  if (opts?.segments) {
+    segments = opts.segments;
+  } else if (isFtp) {
     // e.g. ftp://ftp-192_168_1_50-2121/foo/bar
     const afterScheme = currentPath.replace(/^ftp:\/\//, "");
     const parts = afterScheme.split("/").filter(Boolean);
@@ -4260,13 +4528,7 @@ function renderExplorerBreadcrumbs(currentPath) {
     el.innerHTML = `<span class="pl-in">${icon ? `<span class="pl-seg-icon">${icon}</span>` : ""}<span class="pl-seg-label">${escapeHtml(seg)}</span></span>`;
     attachShape(el, isFirst, isLast);
     el.addEventListener("click", () => {
-      if (!isLast) {
-        explorerState.historyStack.push(explorerState.currentPath);
-        loadExplorerDirectory(
-          explorerState.currentDeviceId,
-          getTargetPath(idx),
-        );
-      }
+      if (!isLast) navTo(idx);
     });
     return el;
   };
@@ -4328,8 +4590,7 @@ function renderExplorerBreadcrumbs(currentPath) {
       item.addEventListener("click", (e) => {
         e.stopPropagation();
         dropdown.style.display = "none";
-        explorerState.historyStack.push(explorerState.currentPath);
-        loadExplorerDirectory(explorerState.currentDeviceId, getTargetPath(i));
+        navTo(i);
       });
       dropdown.appendChild(item);
     }
@@ -4614,7 +4875,7 @@ function updateExplorerSelectionUI() {
       </button>
       <button type="button" class="explorer-batch-btn-clear" id="explorer-batch-clear-btn">Deselect</button>
     `;
-    const expBody = document.querySelector(".explorer-body") || document.body;
+    const expBody = document.getElementById("explorer-list")?.closest(".explorer-body") || document.body; // scoped: never leak into Stream Vault
     expBody.appendChild(bar);
 
     bar.querySelector("#explorer-batch-clear-btn")?.addEventListener("click", (e) => {
@@ -4641,6 +4902,89 @@ function updateExplorerSelectionUI() {
       bar.classList.remove("active");
     }
   }
+}
+
+function updateSplitSelectionUI(side) {
+  const pane = explorerState[side === "left" ? "splitLeft" : "splitRight"];
+  const listEl = document.getElementById(`explorer-${side}-list`);
+  if (!pane || !listEl) return;
+  const count = pane.selectedPaths.size;
+  let bar = document.getElementById(`split-batch-bar-${side}`);
+  if (count === 0) {
+    if (bar) bar.style.display = "none";
+    return;
+  }
+  const isLocal = !pane.deviceId || !String(pane.deviceId).startsWith("ftp");
+  const otherSide = side === "left" ? "right" : "left";
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = `split-batch-bar-${side}`;
+    bar.style.cssText = "position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 10px;margin:0 auto 4px;width:fit-content;border-radius:20px;background:rgba(10,20,15,0.92);border:1px solid rgba(0,210,130,0.18);backdrop-filter:blur(8px);";
+    listEl.prepend(bar);
+  }
+  bar.style.display = "flex";
+  const btnStyle = "background:none;border:none;cursor:pointer;padding:5px;border-radius:5px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;transition:color .15s,background .15s;";
+  const delBtnStyle = btnStyle + "color:#ff6b6b88;";
+  bar.innerHTML = `
+    <span style="font-size:11px;font-weight:500;color:var(--accent-color);opacity:0.7;padding:0 4px;margin-right:2px;">${count}</span>
+    <button type="button" data-act="transfer" data-tip="Transfer to other pane" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>
+    <button type="button" data-act="copy" data-tip="Copy path" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    ${isLocal ? `<button type="button" data-act="delete" data-tip="Delete" style="${delBtnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>` : ""}
+    <button type="button" data-act="clear" data-tip="Clear selection" style="${btnStyle}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  `;
+  bar.querySelectorAll("button").forEach(b => {
+    const isDelBtn = b.dataset.act === "delete";
+    b.addEventListener("mouseover", () => { b.style.background = isDelBtn ? "rgba(255,107,107,0.12)" : "rgba(255,255,255,0.07)"; b.style.color = isDelBtn ? "#ff6b6b" : "var(--text-primary)"; });
+    b.addEventListener("mouseout", () => { b.style.background = "none"; b.style.color = isDelBtn ? "#ff6b6b88" : "var(--text-muted)"; });
+  });
+  bar.querySelector('[data-act="transfer"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    executeSplitTransfer(side, otherSide);
+  });
+  bar.querySelector('[data-act="copy"]')?.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
+    try {
+      await navigator.clipboard.writeText(sel.map((i) => i.path).join("\n"));
+      if (typeof showToast === "function") showToast(sel.length > 1 ? "Paths copied" : "Path copied");
+    } catch {}
+  });
+  bar.querySelector('[data-act="delete"]')?.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
+    if (!sel.length) return;
+    const ok = await showExplorerConfirmModal({
+      title: "Move to Recycle Bin",
+      message: sel.length > 1 ? `Move ${sel.length} items to Recycle Bin?` : `Move "${sel[0].name}" to Recycle Bin?`,
+      confirmText: "Delete",
+    });
+    if (!ok) return;
+    toast(`Deleting ${sel.length > 1 ? sel.length + " items" : `"${sel[0].name}"`}...`);
+    let failed = 0;
+    for (const it of sel) {
+      const res = await window.lanbeam.explorer.deleteItem(it.path);
+      if (!res?.ok) failed++;
+    }
+    pane.selectedPaths.clear();
+    updateSplitSelectionUI(side);
+    await loadSplitPaneDirectory(side, pane.deviceId, pane.currentPath);
+    if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+    if (failed) {
+      toast(`Failed to delete ${failed} item(s)`);
+    } else {
+      toast(`Moved to Recycle Bin`);
+    }
+  });
+  bar.querySelector('[data-act="clear"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    pane.selectedPaths.clear();
+    listEl.querySelectorAll(".explorer-row.selected").forEach((r) => {
+      r.classList.remove("selected");
+      const cb = r.querySelector(".explorer-checkbox");
+      if (cb) cb.checked = false;
+    });
+    updateSplitSelectionUI(side);
+  });
 }
 
 function attachGenericLasso({
@@ -4827,6 +5171,17 @@ function initExplorerLasso() {
 function renderExplorerList(items) {
   const listEl = document.getElementById("explorer-list");
   if (!listEl) return;
+  if (!listEl._ctxBound) {
+    listEl._ctxBound = true;
+    const onEmptyCtx = (e) => {
+      if (e.target.closest(".explorer-row, button, input")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showExplorerContextMenu(e.clientX, e.clientY, null);
+    };
+    listEl.addEventListener("contextmenu", onEmptyCtx);
+    listEl.parentElement?.addEventListener("contextmenu", onEmptyCtx);
+  }
   listEl.innerHTML = "";
 
   if (!explorerState.selectedPaths) explorerState.selectedPaths = new Set();
@@ -4864,7 +5219,7 @@ function renderExplorerList(items) {
       <span class="col-name">${iconSvg} <span>${escapeHtml(item.name)}</span></span>
       <span class="col-size">${sizeText}</span>
       <span class="col-date">${dateText}</span>
-      <span class="col-actions" style="margin-left: 12px; display: inline-flex; gap: 6px;">
+      <span class="col-actions">
         <button type="button" class="explorer-row-action-btn" data-tip="Transfer">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         </button>
@@ -4892,6 +5247,55 @@ function renderExplorerList(items) {
     actionBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       showTransferTargetModal(item, explorerState.currentDeviceId);
+    });
+
+    // Native OS drag-out for local files
+    row.draggable = false;
+    row.addEventListener("mousedown", (e) => {
+      if (!e.target.closest(".col-check, .explorer-row-checkbox, .explorer-row-action-btn, button")) {
+        row.draggable = true;
+      } else {
+        row.draggable = false;
+      }
+    });
+    row.addEventListener("dragend", () => { row.draggable = false; });
+    row.addEventListener("dragstart", (e) => {
+      if (!row.draggable || document._lassoDragging) { e.preventDefault(); return; }
+      const isLocal = !String(explorerState.currentDeviceId || "").startsWith("ftp");
+      if (!isLocal || item.isDirectory) { e.preventDefault(); return; }
+      const draggedItems = explorerState.selectedPaths.has(item.path)
+        ? (listEl._explorerItems || [item]).filter(it => explorerState.selectedPaths.has(it.path) && !it.isDirectory)
+        : [item];
+      const paths = draggedItems.map(it => it.path);
+      if (!paths.length) { e.preventDefault(); return; }
+      e.preventDefault(); // let Electron handle the native drag
+      // Ghost badge
+      const badge = document.createElement("div");
+      badge.style.cssText = "position:absolute;top:-1000px;left:-1000px;padding:6px 12px;background:#181920;border:1px solid rgba(var(--accent-rgb),0.5);border-radius:8px;color:#fff;font-size:12px;display:flex;align-items:center;gap:6px;pointer-events:none;";
+      badge.innerHTML = `<span>${paths.length > 1 ? "📁" : "📄"}</span><span>${paths.length > 1 ? `${paths.length} items` : escapeHtml(item.name)}</span>`;
+      document.body.appendChild(badge);
+      setTimeout(() => badge.remove(), 0);
+      window.lanbeam?.app?.startDrag(paths.length === 1 ? paths[0] : paths);
+    });
+
+    // Right-click context menu
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let tempSelect = null;
+      if (!explorerState.selectedPaths.has(item.path)) {
+        explorerState.selectedPaths.clear();
+        listEl.querySelectorAll(".explorer-row.selected").forEach((r) => r.classList.remove("selected"));
+        explorerState.selectedPaths.add(item.path);
+        row.classList.add("selected");
+        updateExplorerSelectionUI();
+        tempSelect = () => {
+          explorerState.selectedPaths.delete(item.path);
+          row.classList.remove("selected");
+          updateExplorerSelectionUI();
+        };
+      }
+      showExplorerContextMenu(e.clientX, e.clientY, item, { onDismiss: tempSelect });
     });
 
     // Double-click always navigates folder even if selection is active
@@ -5475,7 +5879,7 @@ async function loadSplitPaneDirectory(side, deviceId, dirPath) {
       const isFtp = deviceId && deviceId.startsWith("ftp-");
       const reconnectHtml = isFtp
         ? `<button type="button" class="explorer-reconnect-btn" id="explorer-${side}-reconnect-btn">
-             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+             <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path fill="none" d="M0 0h24v24H0z"></path><path d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z"></path></svg>
              <span>Reconnect FTP</span>
            </button>`
         : '';
@@ -5501,10 +5905,31 @@ function renderSplitPaneList(side) {
   if (!listEl) return;
   listEl.innerHTML = "";
 
-  // Track which pane is active for Ctrl+A — attach only once per element
+  // Track which pane is active for Ctrl+A and empty-space context menu — attach only once per element
   if (!listEl._splitSideTracked) {
     listEl._splitSideTracked = true;
     listEl.addEventListener("mouseenter", () => { document._lassoActiveSplitSide = side; });
+    const onSplitEmptyCtx = (e) => {
+      if (e.target.closest(".explorer-row, button, input")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showExplorerContextMenu(e.clientX, e.clientY, null, {
+        side,
+        deviceId: paneState.deviceId,
+        currentPath: paneState.currentPath,
+      });
+    };
+    listEl.addEventListener("contextmenu", onSplitEmptyCtx);
+    listEl.parentElement?.addEventListener("contextmenu", onSplitEmptyCtx);
+  }
+
+  updateSplitSelectionUI(side);
+  if (!listEl.dataset.selBarBound) {
+    listEl.dataset.selBarBound = "1";
+    const sync = () => setTimeout(() => updateSplitSelectionUI(side), 0);
+    listEl.addEventListener("click", sync, true);
+    listEl.addEventListener("change", sync, true);
+    listEl.addEventListener("mouseup", sync, true);
   }
 
   const items = paneState.items;
@@ -5546,6 +5971,29 @@ function renderSplitPaneList(side) {
       <span class="col-size" style="width: 70px; font-size: 11px;">${sizeText}</span>
     `;
 
+    // Right-click context menu
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let tempSelect = null;
+      if (!paneState.selectedPaths.has(item.path)) {
+        paneState.selectedPaths.clear();
+        listEl.querySelectorAll(".explorer-row.selected").forEach((r) => r.classList.remove("selected"));
+        paneState.selectedPaths.add(item.path);
+        row.classList.add("selected");
+        tempSelect = () => {
+          paneState.selectedPaths.delete(item.path);
+          row.classList.remove("selected");
+        };
+      }
+      showExplorerContextMenu(e.clientX, e.clientY, item, {
+        side,
+        deviceId: paneState.deviceId,
+        currentPath: paneState.currentPath,
+        onDismiss: tempSelect,
+      });
+    });
+
     // Double-click always navigates folder regardless of selection state
     row.addEventListener("dblclick", (e) => {
       if (item.isDirectory) {
@@ -5569,6 +6017,7 @@ function renderSplitPaneList(side) {
         cb.setAttribute("data-tip", "Selected");
       }
       lastClickedIndex = index;
+      updateSplitSelectionUI(side);
     });
 
     // Row click: supports Ctrl+click, Shift+click, dynamic toggle when selected, and normal click
@@ -5665,12 +6114,20 @@ function renderSplitPaneList(side) {
       e.dataTransfer.setDragImage(dragBadge, 15, 15);
       setTimeout(() => dragBadge.remove(), 0);
 
-      e.dataTransfer.setData("application/json", JSON.stringify({
-        sourceSide: side,
-        sourceDeviceId: paneState.deviceId,
-        items: draggedItems,
-      }));
-      e.dataTransfer.effectAllowed = "copy";
+      const isPaneLocal = !String(paneState.deviceId || "").startsWith("ftp");
+      if (isPaneLocal && !item.isDirectory) {
+        // Native OS drag-out: preventDefault + send to main synchronously
+        e.preventDefault();
+        const paths = draggedItems.filter(it => !it.isDirectory).map(it => it.path);
+        if (paths.length) window.lanbeam?.app?.startDrag(paths.length === 1 ? paths[0] : paths);
+      } else {
+        e.dataTransfer.setData("application/json", JSON.stringify({
+          sourceSide: side,
+          sourceDeviceId: paneState.deviceId,
+          items: draggedItems,
+        }));
+        e.dataTransfer.effectAllowed = "copy";
+      }
     });
 
     listEl.appendChild(row);
@@ -6001,6 +6458,12 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
       }
     });
 
+    const unbindWarning = window.lanbeam.transfer.onWarning?.((w) => {
+      if (w.transferId === tid) {
+        toast(w.message);
+      }
+    });
+
     updateTransferCard(
       {
         fileId: tid,
@@ -6033,6 +6496,7 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
       failTransferCard(err.message || "Transfer error", tid);
     } finally {
       try { unbindProgress(); } catch {}
+      try { unbindWarning?.(); } catch {}
       if (liveRow) {
         liveRow.classList.remove("is-transferring");
       }
@@ -6224,8 +6688,15 @@ async function bindCloudSync() {
 
   root.querySelector("#cloud-source-refresh")?.addEventListener("click", () => _loadCloudSourceFiles());
   root.querySelector("#cloud-source-up")?.addEventListener("click", () => {
-    if (!_cloudState.sourcePath) return;
-    const isWindows = _cloudState.sourcePath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.sourcePath);
+    if (!_cloudState.sourcePath || _cloudState.sourcePath === "/" || _cloudState.sourcePath === "\\") {
+      _cloudState.sourcePath = "";
+      const input = root.querySelector("#cloud-source-path");
+      if (input) input.value = "/";
+      _saveCloudPersistence();
+      _loadCloudSourceFiles();
+      return;
+    }
+    const isWindows = _cloudState.sourceRemote === "LOCAL" && (_cloudState.sourcePath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.sourcePath));
     const sep = isWindows ? "\\" : "/";
     const parts = _cloudState.sourcePath.replace(/\\/g, "/").split("/").filter(Boolean);
     parts.pop();
@@ -6236,13 +6707,15 @@ async function bindCloudSync() {
     }
     _saveCloudPersistence();
     const input = root.querySelector("#cloud-source-path");
-    if (input) input.value = _cloudState.sourcePath;
+    if (input) input.value = _cloudState.sourcePath || "/";
     _loadCloudSourceFiles();
   });
 
   root.querySelector("#cloud-source-path")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
-      _cloudState.sourcePath = e.target.value.trim();
+      let p = e.target.value.trim();
+      if (p === "/" || p === "\\") p = "";
+      _cloudState.sourcePath = p;
       _saveCloudPersistence();
       _loadCloudSourceFiles();
     }
@@ -6273,8 +6746,15 @@ async function bindCloudSync() {
 
   root.querySelector("#cloud-dest-refresh")?.addEventListener("click", () => _loadCloudDestFiles());
   root.querySelector("#cloud-dest-up")?.addEventListener("click", () => {
-    if (!_cloudState.destPath) return;
-    const isWindows = _cloudState.destPath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.destPath);
+    if (!_cloudState.destPath || _cloudState.destPath === "/" || _cloudState.destPath === "\\") {
+      _cloudState.destPath = "";
+      const input = root.querySelector("#cloud-dest-path");
+      if (input) input.value = "/";
+      _saveCloudPersistence();
+      _loadCloudDestFiles();
+      return;
+    }
+    const isWindows = _cloudState.destRemote === "LOCAL" && (_cloudState.destPath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.destPath));
     const sep = isWindows ? "\\" : "/";
     const parts = _cloudState.destPath.replace(/\\/g, "/").split("/").filter(Boolean);
     parts.pop();
@@ -6285,13 +6765,15 @@ async function bindCloudSync() {
     }
     _saveCloudPersistence();
     const input = root.querySelector("#cloud-dest-path");
-    if (input) input.value = _cloudState.destPath;
+    if (input) input.value = _cloudState.destPath || "/";
     _loadCloudDestFiles();
   });
 
   root.querySelector("#cloud-dest-path")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
-      _cloudState.destPath = e.target.value.trim();
+      let p = e.target.value.trim();
+      if (p === "/" || p === "\\") p = "";
+      _cloudState.destPath = p;
       _saveCloudPersistence();
       _loadCloudDestFiles();
     }
@@ -6356,6 +6838,44 @@ async function refreshCloudSync() {
   _loadCloudDestFiles();
 }
 
+function _renderCloudBreadcrumbs(containerId, currentPath, isLocal, onNavigate) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = "";
+
+  const rootCrumb = document.createElement("span");
+  rootCrumb.className = "cloud-crumb-item";
+  rootCrumb.textContent = isLocal ? "Root" : "Drive";
+  rootCrumb.addEventListener("click", () => onNavigate(""));
+  container.appendChild(rootCrumb);
+
+  if (!currentPath || currentPath === "/" || currentPath === "\\") return;
+
+  const parts = currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
+  let accumulated = isLocal && currentPath.includes(":") && /^[a-zA-Z]:/.test(parts[0]) ? parts[0] + "\\" : "";
+
+  for (let i = (isLocal && currentPath.includes(":") ? 1 : 0); i < parts.length; i++) {
+    const part = parts[i];
+    const sep = document.createElement("span");
+    sep.className = "cloud-crumb-sep";
+    sep.textContent = " / ";
+    container.appendChild(sep);
+
+    if (isLocal) {
+      accumulated = accumulated ? (accumulated.endsWith("\\") ? `${accumulated}${part}` : `${accumulated}\\${part}`) : part;
+    } else {
+      accumulated = accumulated ? `${accumulated}/${part}` : part;
+    }
+
+    const targetPath = accumulated;
+    const crumb = document.createElement("span");
+    crumb.className = "cloud-crumb-item";
+    crumb.textContent = part;
+    crumb.addEventListener("click", () => onNavigate(targetPath));
+    container.appendChild(crumb);
+  }
+}
+
 async function _loadCloudSourceFiles() {
   const root = _panes["cloudsync"];
   if (!root || !_cloudState.profile) return;
@@ -6385,6 +6905,11 @@ async function _loadCloudSourceFiles() {
     });
     _cloudState.sourceFiles = items;
     _cloudState.sourceSelected.clear();
+    _renderCloudBreadcrumbs("cloud-source-breadcrumbs", _cloudState.sourcePath, _cloudState.sourceRemote === "LOCAL", (p) => {
+      _cloudState.sourcePath = p;
+      _saveCloudPersistence();
+      _loadCloudSourceFiles();
+    });
     _renderCloudFiles(listEl, items, true);
   } catch (err) {
     const isAuth = err.message && (err.message.includes("unauthenticated") || err.message.includes("please re-login") || err.message.includes("invalid_grant"));
@@ -6430,6 +6955,11 @@ async function _loadCloudDestFiles() {
       subPath: _cloudState.destPath
     });
     _cloudState.destFiles = items;
+    _renderCloudBreadcrumbs("cloud-dest-breadcrumbs", _cloudState.destPath, _cloudState.destRemote === "LOCAL", (p) => {
+      _cloudState.destPath = p;
+      _saveCloudPersistence();
+      _loadCloudDestFiles();
+    });
     _renderCloudFiles(listEl, items, false);
   } catch (err) {
     const isAuth = err.message && (err.message.includes("unauthenticated") || err.message.includes("please re-login") || err.message.includes("invalid_grant"));
@@ -6626,4 +7156,543 @@ function _formatCloudBytes(bytes) {
   const sizes = ["B", "KiB", "MiB", "GiB", "TiB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+// ─── Explorer Context Menu ──────────────────────────────────────────────────
+let _ctxOnDismiss = null;
+function closeExplorerContextMenu() {
+  const existing = document.getElementById("explorer-ctx-menu");
+  if (existing) existing.remove();
+  if (_ctxOnDismiss) {
+    const fn = _ctxOnDismiss;
+    _ctxOnDismiss = null;
+    fn();
+  }
+}
+
+document.addEventListener("click", closeExplorerContextMenu);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeExplorerContextMenu();
+});
+
+function showExplorerContextMenu(x, y, item, ctx = {}) {
+  closeExplorerContextMenu();
+  _ctxOnDismiss = ctx.onDismiss || null;
+  const deviceId = ctx.deviceId !== undefined ? ctx.deviceId : explorerState.currentDeviceId;
+  const currentPath = ctx.currentPath !== undefined ? ctx.currentPath : explorerState.currentPath;
+  const isLocal = !deviceId || !String(deviceId).startsWith("ftp");
+  const reload = () => {
+    if (ctx.side) loadSplitPaneDirectory(ctx.side, deviceId, currentPath);
+    else loadExplorerDirectory(deviceId, currentPath);
+  };
+  const menu = document.createElement("div");
+  menu.id = "explorer-ctx-menu";
+  menu.className = "explorer-ctx-menu";
+
+  const addBtn = (label, onClick, danger = false) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "explorer-ctx-item" + (danger ? " danger" : "");
+    btn.textContent = label;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      _ctxOnDismiss = null;
+      closeExplorerContextMenu();
+      onClick();
+    });
+    menu.appendChild(btn);
+  };
+
+  const addSep = () => {
+    const sep = document.createElement("div");
+    sep.className = "explorer-ctx-sep";
+    menu.appendChild(sep);
+  };
+
+  if (item) {
+    const pane = ctx.side ? explorerState[ctx.side === "left" ? "splitLeft" : "splitRight"] : explorerState;
+    const selSet = pane?.selectedPaths;
+    const allItems = pane?.items || [];
+    const selectedItems = (selSet && selSet.size > 1 && selSet.has(item.path))
+      ? allItems.filter((i) => selSet.has(i.path))
+      : [item];
+    const isMulti = selectedItems.length > 1;
+
+    const hdr = document.createElement("div");
+    hdr.className = "explorer-ctx-header";
+    hdr.textContent = isMulti ? `${selectedItems.length} items selected` : item.name;
+    hdr.title = isMulti ? `${selectedItems.length} items selected` : item.name;
+    menu.appendChild(hdr);
+    addSep();
+    if (!isMulti && isLocal) {
+      addBtn("Open", () => window.lanbeam.explorer.openItem(item.path));
+    } else if (!isMulti && !item.isDirectory) {
+      // FTP file: Add Stream in VLC option
+      const mediaExts = ['.mp4','.mkv','.avi','.mov','.webm','.ts','.flv','.mp3','.flac','.m4a','.aac','.ogg','.opus','.wav'];
+      const ext = (item.name || '').slice((item.name || '').lastIndexOf('.')).toLowerCase();
+      if (mediaExts.includes(ext)) {
+        addBtn("▶ Stream in VLC", async () => {
+          try {
+            const rawPath = item.path.replace(/^ftp:\/\/[^/]+/, '') || ('/' + item.name);
+            await svPlay(deviceId, rawPath, item.name);
+          } catch (e) {
+            console.error('[Stream Vault] Open VLC error:', e);
+            if (typeof showToast === 'function') showToast('Failed to stream in VLC: ' + e.message);
+          }
+        });
+        addBtn("Copy Stream Link", async () => {
+          try {
+            const rawPath = item.path.replace(/^ftp:\/\/[^/]+/, '') || ('/' + item.name);
+            const url = await window.lanbeam.ftpStream.getUrl({ deviceId, remotePath: rawPath });
+            await navigator.clipboard.writeText(url);
+            if (typeof showToast === 'function') showToast('Stream link copied to clipboard');
+          } catch {}
+        });
+        addSep();
+      }
+    }
+    addBtn(isLocal ? "Send to phone / Transfer" : "Transfer", () => {
+      if (isMulti) showBatchTransferTargetModal(selectedItems, deviceId);
+      else showTransferTargetModal(item, deviceId);
+    });
+    addBtn(isMulti ? "Copy paths" : "Copy path", async () => {
+      try {
+        await navigator.clipboard.writeText(selectedItems.map((i) => i.path).join("\n"));
+        if (typeof showToast === "function") showToast(isMulti ? "Paths copied" : "Path copied");
+      } catch {}
+      ctx.onDismiss?.();
+    });
+
+    if (isLocal) {
+      if (!isMulti) {
+        addSep();
+        addBtn("Rename", async () => {
+          const nextName = await showExplorerInputModal({
+            title: "Rename",
+            defaultValue: item.name,
+            confirmText: "Rename",
+          });
+          if (!nextName || nextName === item.name) return;
+          const res = await window.lanbeam.explorer.renameItem({ targetPath: item.path, newName: nextName });
+          if (res?.ok) {
+            reload();
+          } else if (typeof showToast === "function") {
+            showToast(res?.error || "Rename failed");
+          }
+        });
+      }
+      addSep();
+      addBtn(isMulti ? `Delete (${selectedItems.length})` : "Delete", async () => {
+        const ok = await showExplorerConfirmModal({
+          title: "Move to Recycle Bin",
+          message: isMulti
+            ? `Move ${selectedItems.length} items to Recycle Bin?`
+            : `Move "${item.name}" to Recycle Bin?`,
+          confirmText: "Delete",
+        });
+        if (!ok) return;
+        toast(`Deleting ${selectedItems.length > 1 ? selectedItems.length + " items" : `"${item.name}"`}...`);
+        let failed = 0;
+        for (const it of selectedItems) {
+          const res = await window.lanbeam.explorer.deleteItem(it.path);
+          if (!res?.ok) failed++;
+        }
+        if (selSet) selSet.clear();
+        if (!ctx.side) updateExplorerSelectionUI();
+        await reload();
+        if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+        if (failed) {
+          toast(`Failed to delete ${failed} item(s)`);
+        } else {
+          toast(`Moved to Recycle Bin`);
+        }
+      }, true);
+    }
+  } else if (currentPath) {
+    if (isLocal) {
+      addBtn("New folder", async () => {
+        const folderName = await showExplorerInputModal({
+          title: "New folder",
+          defaultValue: "New Folder",
+          confirmText: "Create",
+        });
+        if (!folderName) return;
+        const res = await window.lanbeam.explorer.createFolder({ parentPath: currentPath, folderName });
+        if (res?.ok) {
+          reload();
+        } else if (typeof showToast === "function") {
+          showToast(res?.error || "Create folder failed");
+        }
+      });
+    }
+    addBtn("Copy folder path", async () => {
+      try {
+        await navigator.clipboard.writeText(currentPath);
+        if (typeof showToast === "function") showToast("Path copied");
+      } catch {}
+    });
+  }
+
+  document.body.appendChild(menu);
+  const rect = menu.getBoundingClientRect();
+  const left = Math.min(x, window.innerWidth - rect.width - 8);
+  const top = Math.min(y, window.innerHeight - rect.height - 8);
+  menu.style.left = Math.max(8, left) + "px";
+  menu.style.top = Math.max(8, top) + "px";
+}
+
+function showExplorerInputModal({ title, defaultValue = "", confirmText = "OK" }) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "explorer-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="explorer-modal-card">
+        <div class="explorer-modal-title">${escapeHtml(title)}</div>
+        <input type="text" class="explorer-modal-input" value="${escapeHtml(defaultValue)}" />
+        <div class="explorer-modal-actions">
+          <button type="button" class="explorer-modal-btn cancel">Cancel</button>
+          <button type="button" class="explorer-modal-btn primary">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+    const input = backdrop.querySelector(".explorer-modal-input");
+    const close = (val) => { backdrop.remove(); resolve(val); };
+    backdrop.querySelector(".cancel").addEventListener("click", () => close(null));
+    backdrop.querySelector(".primary").addEventListener("click", () => close(input.value.trim() || null));
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(null); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") close(input.value.trim() || null);
+      if (e.key === "Escape") close(null);
+    });
+    document.body.appendChild(backdrop);
+    input.focus();
+    input.select();
+  });
+}
+
+function showExplorerConfirmModal({ title, message, confirmText = "Delete" }) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "explorer-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="explorer-modal-card">
+        <div class="explorer-modal-title">${escapeHtml(title)}</div>
+        <div class="explorer-modal-msg">${escapeHtml(message)}</div>
+        <div class="explorer-modal-actions">
+          <button type="button" class="explorer-modal-btn cancel">Cancel</button>
+          <button type="button" class="explorer-modal-btn danger">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+    const close = (val) => { backdrop.remove(); resolve(val); };
+    backdrop.querySelector(".cancel").addEventListener("click", () => close(false));
+    backdrop.querySelector(".danger").addEventListener("click", () => close(true));
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(false); });
+    document.body.appendChild(backdrop);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Stream Vault: FTP Media Streamer
+// ---------------------------------------------------------------------------
+let svBarOff = null;
+async function svPlay(deviceId, remotePath, name) {
+  const r = await window.lanbeam.ftpStream.play({ deviceId, remotePath, name });
+  if (r && r.error && typeof showToast === 'function') showToast(r.error);
+}
+function svEnsureBar() {
+  if (svBarOff) return;
+  const bar = document.createElement('div');
+  bar.id = 'sv-nowplaying';
+  bar.innerHTML = '<span class="sv-np-eq"><i></i><i></i><i></i></span><span class="sv-np-text"><b>Playing in VLC</b><span class="sv-np-name"></span></span><button type="button" class="sv-np-stop" data-tip="Stop">Stop</button>';
+  bar.querySelector('.sv-np-stop').addEventListener('click', () => window.lanbeam.ftpStream.stop());
+  document.body.appendChild(bar);
+  svBarOff = window.lanbeam.ftpStream.onState((s) => {
+    bar.classList.toggle('show', !!s.playing);
+    if (s.playing) bar.querySelector('.sv-np-name').textContent = s.name || '';
+    if (s.error && typeof showToast === 'function') showToast(s.error);
+  });
+}
+svEnsureBar();
+let streamVaultState = {
+  currentDeviceId: localStorage.getItem('lanbeam:sv:deviceId') || '',
+  currentPath: localStorage.getItem('lanbeam:sv:path') || '/',
+  _tok: 0,
+  items: [],
+  filter: '',
+  selected: new Set(),
+};
+
+function bindStreamVault() {
+  const root = document.getElementById('dropdown-sv-device');
+  const trigger = root?.querySelector('.dropdown-trigger');
+  const refreshBtn = document.getElementById('sv-refresh-btn');
+  const upBtn = document.getElementById('sv-up-btn');
+
+  trigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.custom-dropdown.open').forEach((d) => {
+      if (d !== root) d.classList.remove('open');
+    });
+    root.classList.toggle('open');
+  });
+
+  refreshBtn?.addEventListener('click', async () => {
+    if (refreshBtn.classList.contains('spinning')) return;
+    refreshBtn.classList.add('spinning');
+    const t0 = Date.now();
+    try {
+      await loadStreamVaultDevices();
+      await loadStreamVaultFiles();
+    } finally {
+      setTimeout(() => refreshBtn.classList.remove('spinning'), Math.max(0, 500 - (Date.now() - t0)));
+    }
+  });
+
+  const svSearch = document.getElementById('sv-search-input');
+  const svClear = document.getElementById('sv-search-clear-btn');
+  svSearch?.addEventListener('input', () => {
+    streamVaultState.filter = svSearch.value.trim().toLowerCase();
+    if (svClear) svClear.style.display = svSearch.value ? 'flex' : 'none';
+    renderStreamVaultList();
+  });
+  svClear?.addEventListener('click', () => {
+    svSearch.value = '';
+    streamVaultState.filter = '';
+    svClear.style.display = 'none';
+    renderStreamVaultList();
+  });
+
+  upBtn?.addEventListener('click', () => {
+    let p = streamVaultState.currentPath;
+    if (p === '/' || !p) return;
+    const parts = p.split('/').filter(Boolean);
+    parts.pop();
+    streamVaultState.currentPath = parts.length ? '/' + parts.join('/') : '/';
+    loadStreamVaultFiles();
+  });
+
+  window.lanbeam.explorer?.onDevicesUpdated?.(() => refreshStreamVault());
+  refreshStreamVault();
+}
+
+async function refreshStreamVault() {
+  await loadStreamVaultDevices();
+  const devId = streamVaultState.currentDeviceId;
+  if (devId) {
+    const ep = explorerState.devicePaths?.[devId];
+    if (ep && String(ep).startsWith('ftp://')) streamVaultState.currentPath = svNorm(ep);
+    loadStreamVaultFiles();
+  }
+}
+
+async function loadStreamVaultDevices() {
+  const root = document.getElementById('dropdown-sv-device');
+  if (!root) return;
+  const label = root.querySelector('.dropdown-selected');
+  const menu = root.querySelector('.dropdown-menu');
+  if (!label || !menu) return;
+  try {
+    const devices = await window.lanbeam.ftpStream.getDevices();
+    const exDev = String(explorerState.currentDeviceId || '').startsWith('ftp-') ? explorerState.currentDeviceId : '';
+    const curVal = streamVaultState.currentDeviceId || exDev;
+    const currentDev = devices.find((d) => d.id === curVal) || devices[0];
+    if (currentDev) {
+      if (curVal && currentDev.id !== curVal) streamVaultState.currentPath = '/';
+      streamVaultState.currentDeviceId = currentDev.id;
+      root.dataset.value = currentDev.id;
+      label.textContent = `📱 ${currentDev.name} (${currentDev.host}:${currentDev.port})`;
+    } else {
+      streamVaultState.currentDeviceId = '';
+      root.dataset.value = '';
+      label.textContent = 'Select FTP Device...';
+    }
+
+    menu.innerHTML = '';
+    devices.forEach((d) => {
+      const item = document.createElement('div');
+      item.className = 'dropdown-item' + (d.id === streamVaultState.currentDeviceId ? ' selected' : '');
+      item.dataset.value = d.id;
+      item.textContent = `📱 ${d.name} (${d.host}:${d.port})`;
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        streamVaultState.currentDeviceId = d.id;
+        streamVaultState.currentPath = '/';
+        root.dataset.value = d.id;
+        label.textContent = item.textContent;
+        menu.querySelectorAll('.dropdown-item').forEach((it) => it.classList.toggle('selected', it === item));
+        root.classList.remove('open');
+        loadStreamVaultFiles();
+      });
+      menu.appendChild(item);
+    });
+
+  } catch (e) {
+    console.error('[Stream Vault] load devices error:', e);
+  }
+}
+
+function svNorm(p) {
+  let s = String(p || '/').replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').replace(/\\/g, '/').trim();
+  if (!s.startsWith('/')) s = '/' + s;
+  return s.length > 1 ? s.replace(/\/+$/, '') || '/' : s;
+}
+
+function svJoin(name) {
+  const base = streamVaultState.currentPath.endsWith('/') ? streamVaultState.currentPath : streamVaultState.currentPath + '/';
+  return base + name;
+}
+
+function svErrorHtml(msg) {
+  return `<div style="margin:auto; color:var(--accent-danger, #ff4444); font-size:13px; text-align:center; padding:32px;">${escapeHtml(msg)}<div style="display:flex; justify-content:center; gap:10px; margin-top:16px;"><button class="modal-btn" onclick="loadStreamVaultFiles()" style="padding:6px 16px;">Retry Connection</button><button class="modal-btn" onclick="openFtpModal(explorerState.devices?.find(d=>d.id===explorerState.currentDeviceId))" style="padding:6px 16px; border-color:var(--accent-color); color:var(--accent-color);">Edit / Reconnect</button></div></div>`;
+}
+
+function svMsgHtml(msg) {
+  return `<div style="padding:32px; text-align:center; color:var(--text-muted); font-size:13px;">${msg}</div>`;
+}
+
+function renderStreamVaultChrome() {
+  const parts = streamVaultState.currentPath.split('/').filter(Boolean);
+  renderExplorerBreadcrumbs(streamVaultState.currentPath, {
+    containerId: 'sv-breadcrumbs',
+    segments: ['FTP', ...parts],
+    navigate: (idx) => {
+      streamVaultState.currentPath = idx === 0 ? '/' : '/' + parts.slice(0, idx).join('/');
+      loadStreamVaultFiles();
+    },
+  });
+
+  const bar = document.getElementById('sv-quick-bar');
+  if (!bar) return;
+  const devId = streamVaultState.currentDeviceId;
+  bar.innerHTML = '';
+  if (!devId) return;
+  const label = document.createElement('span');
+  label.className = 'explorer-quick-label';
+  label.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Quick:';
+  bar.appendChild(label);
+  getExplorerQuickShortcuts(devId.startsWith('ftp-') ? devId : 'ftp-sv').forEach((sc) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'explorer-quick-chip';
+    chip.innerHTML = `<span>${sc.icon}</span> <span>${escapeHtml(sc.name)}</span>`;
+    chip.addEventListener('click', () => {
+      streamVaultState.currentPath = svNorm(sc.path);
+      loadStreamVaultFiles();
+    });
+    bar.appendChild(chip);
+  });
+}
+
+function renderStreamVaultList() {
+  const container = document.getElementById('sv-file-list');
+  if (!container) return;
+  const items = streamVaultState.items || [];
+  if (!items.length) { container.innerHTML = svMsgHtml('This folder is empty.'); return; }
+
+  const mediaExts = ['.mp4','.mkv','.avi','.mov','.webm','.ts','.flv','.mp3','.flac','.m4a','.aac','.ogg','.opus','.wav','.m2ts'];
+  const q = streamVaultState.filter || '';
+  const filtered = items.filter((item) => {
+    if (q && !(item.name || '').toLowerCase().includes(q)) return false;
+    if (item.isDirectory) return true;
+    const ext = (item.name || '').slice((item.name || '').lastIndexOf('.')).toLowerCase();
+    return mediaExts.includes(ext);
+  });
+  if (!filtered.length) {
+    container.innerHTML = svMsgHtml(q ? 'No matches in this folder.' : 'No video or audio media files found in this directory.');
+    return;
+  }
+
+  const folderIcon = '<span class="item-icon folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>';
+  const fileIcon = '<span class="item-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></span>';
+  const playSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6Q5 3 7.5 4.6L16.5 10.4Q19 12 16.5 13.6L7.5 19.4Q5 21 5 18Z"/></svg>';
+  const linkSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+
+  container.innerHTML = '';
+  filtered.forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'explorer-row';
+    const key = svJoin(item.name);
+    const dateText = item.mtime ? new Date(item.mtime).toLocaleDateString() : '';
+    row.innerHTML = `
+      <span class="col-name">${item.isDirectory ? folderIcon : fileIcon} <span>${escapeHtml(item.name)}</span></span>
+      <span class="col-size">${item.isDirectory ? '--' : formatBytes(item.size || 0)}</span>
+      <span class="col-date">${dateText}</span>
+      <span class="col-actions" style="width:66px; gap:4px;">${item.isDirectory ? '' : `<button type="button" class="explorer-row-action-btn sv-vlc" data-tip="Stream in VLC" style="opacity:1; color:var(--accent-color); background:rgba(var(--accent-rgb),0.12); border-color:rgba(var(--accent-rgb),0.35);">${playSvg}</button><button type="button" class="explorer-row-action-btn sv-copy" data-tip="Copy stream link" style="opacity:1;">${linkSvg}</button>`}</span>
+    `;
+
+    const getUrl = () => window.lanbeam.ftpStream.getUrl({ deviceId: streamVaultState.currentDeviceId, remotePath: key });
+
+    if (item.isDirectory) {
+      row.addEventListener('click', (e) => {
+        streamVaultState.currentPath = key;
+        loadStreamVaultFiles();
+      });
+    } else {
+      const play = async (e) => {
+        e.stopPropagation();
+        try {
+          await svPlay(streamVaultState.currentDeviceId, key, item.name);
+        } catch (err) {
+          console.error('[Stream Vault] Open VLC error:', err);
+          if (typeof showToast === 'function') showToast('Failed to open VLC: ' + err.message);
+        }
+      };
+      row.querySelector('.sv-vlc').addEventListener('click', play);
+      row.addEventListener('click', (e) => { if (!e.target.closest('button')) play(e); });
+      row.querySelector('.sv-copy').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(await getUrl());
+          if (typeof showToast === 'function') showToast('Stream link copied to clipboard');
+        } catch {}
+      });
+    }
+    container.appendChild(row);
+  });
+}
+
+async function loadStreamVaultFiles() {
+  const container = document.getElementById('sv-file-list');
+  if (!container) return;
+  streamVaultState.selected = new Set();
+  streamVaultState.currentPath = svNorm(streamVaultState.currentPath);
+  try {
+    // Keep Explorer in sync: same device -> same remembered path
+    if (streamVaultState.currentDeviceId && typeof explorerState !== 'undefined') {
+      explorerState.devicePaths = explorerState.devicePaths || {};
+      explorerState.devicePaths[streamVaultState.currentDeviceId] = 'ftp://' + streamVaultState.currentDeviceId + streamVaultState.currentPath;
+      saveExplorerPersistence();
+    }
+  } catch {}
+  try {
+    localStorage.setItem('lanbeam:sv:deviceId', streamVaultState.currentDeviceId || '');
+    localStorage.setItem('lanbeam:sv:path', streamVaultState.currentPath || '/');
+  } catch {}
+  const tok = ++streamVaultState._tok;
+  renderStreamVaultChrome();
+
+  if (!streamVaultState.currentDeviceId) {
+    container.innerHTML = svMsgHtml('Select a connected FTP device above to stream files.');
+    return;
+  }
+  container.innerHTML = svMsgHtml('Loading media list...');
+
+  try {
+    const res = await window.lanbeam.ftpStream.list({
+      deviceId: streamVaultState.currentDeviceId,
+      path: streamVaultState.currentPath,
+    });
+    if (tok !== streamVaultState._tok) return;
+    if (!res.ok) {
+      container.innerHTML = svErrorHtml('Error listing directory: ' + (res.error || 'Unknown error'));
+      return;
+    }
+    if (tok !== streamVaultState._tok) return;
+    streamVaultState.items = res.items || [];
+    renderStreamVaultList();
+  } catch (err) {
+    console.error('[Stream Vault] error:', err);
+    container.innerHTML = svErrorHtml('Error: ' + (err.message || String(err)));
+  }
 }

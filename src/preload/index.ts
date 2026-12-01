@@ -1,3 +1,4 @@
+
 /**
  * LANBeam — preload bridge.
  *
@@ -58,6 +59,11 @@ const api = {
       ipcRenderer.on('transfer:event', sub);
       return () => ipcRenderer.removeListener('transfer:event', sub);
     },
+    onWarning: (cb: (warn: { transferId: string; message: string }) => void) => {
+      const sub = (_e: any, w: any) => cb(w);
+      ipcRenderer.on('transfer:warning', sub);
+      return () => ipcRenderer.removeListener('transfer:warning', sub);
+    },
   },
   share: {
     getPending: () => ipcRenderer.invoke('share:get-pending'),
@@ -94,6 +100,9 @@ const api = {
     getDevices: () => ipcRenderer.invoke('explorer:get-devices'),
     listDirectory: (opts?: { deviceId?: string; path?: string }) => ipcRenderer.invoke('explorer:list-dir', opts),
     openItem: (targetPath: string) => ipcRenderer.invoke('explorer:open-item', targetPath),
+    renameItem: (opts: { targetPath: string; newName: string }) => ipcRenderer.invoke('explorer:rename', opts),
+    deleteItem: (targetPath: string) => ipcRenderer.invoke('explorer:delete', targetPath),
+    createFolder: (opts: { parentPath: string; folderName: string }) => ipcRenderer.invoke('explorer:mkdir', opts),
     search: (opts: { scope: 'folder' | 'drive'; targetPath: string; query: string; deviceId?: string }) => ipcRenderer.invoke('explorer:search', opts),
     addFtpDevice: (config: { host: string; port?: number; user?: string; password?: string; name?: string }) => ipcRenderer.invoke('explorer:add-ftp', config),
     removeFtpDevice: (id: string) => ipcRenderer.invoke('explorer:remove-ftp', id),
@@ -126,6 +135,20 @@ const api = {
     toggleMaximize: () => ipcRenderer.invoke('app:toggle-maximize'),
     // Prevent display sleep/dim while the enlarged QR lightbox is open.
     setPowerSave: (on: boolean) => ipcRenderer.invoke('app:power-save', on),
+    startDrag: (filePaths: string | string[]) => ipcRenderer.send('app:start-drag', filePaths),
+    openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
+  },
+  ftpStream: {
+    getUrl: (opts: { deviceId: string; remotePath: string }) => ipcRenderer.invoke('ftp-stream:get-url', opts),
+    play: (opts: { deviceId: string; remotePath: string; name?: string }) => ipcRenderer.invoke('ftp-stream:play', opts),
+    stop: () => ipcRenderer.invoke('ftp-stream:stop'),
+    onState: (cb: (s: { playing: boolean; name?: string; error?: string }) => void) => {
+      const sub = (_e: any, s: any) => cb(s);
+      ipcRenderer.on('ftp-stream:state', sub);
+      return () => ipcRenderer.removeListener('ftp-stream:state', sub);
+    },
+    getDevices: () => ipcRenderer.invoke('ftp-stream:get-devices'),
+    list: (opts: { deviceId: string; path?: string }) => ipcRenderer.invoke('ftp-stream:list', opts),
   },
   update: {
     check: () => ipcRenderer.invoke('update:check'),
@@ -173,6 +196,17 @@ const api = {
       const sub = (_e: any, status: any) => cb(status);
       ipcRenderer.on('cloud:transfer-progress', sub);
       return () => ipcRenderer.removeListener('cloud:transfer-progress', sub);
+    },
+  },
+  speedtest: {
+    run: () => ipcRenderer.invoke('speedtest:run'),
+    getTargets: () => ipcRenderer.invoke('speedtest:get-targets'),
+    startLan: (targetId: string) => ipcRenderer.invoke('speedtest:start-lan', targetId),
+    stop: () => ipcRenderer.invoke('speedtest:stop'),
+    onProgress: (cb: (data: any) => void) => {
+      const sub = (_e: any, data: any) => cb(data);
+      ipcRenderer.on('speedtest:progress', sub);
+      return () => ipcRenderer.removeListener('speedtest:progress', sub);
     },
   },
 };

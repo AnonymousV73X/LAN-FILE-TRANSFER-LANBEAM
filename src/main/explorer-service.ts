@@ -5,7 +5,7 @@ import * as os from 'os';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { app } from 'electron';
-import { SimpleFtpClient, FtpConfig } from './ftp-client';
+import { SimpleFtpClient, FtpConfig, FtpDownloadJob, FtpUploadJob } from './ftp-client';
 
 const execAsync = promisify(exec);
 
@@ -67,12 +67,21 @@ class ExplorerService {
           if (match) {
             const letter = match[1].toUpperCase();
             const driveLetter = letter + '\\';
+            let freeBytes: number | undefined;
+            let totalBytes: number | undefined;
+            try {
+              const st = await fs.statfs(driveLetter);
+              freeBytes = st.bavail * st.bsize;
+              totalBytes = st.blocks * st.bsize;
+            } catch {}
             devices.push({
               id: 'pc-' + letter.replace(':', ''),
               name: `Local Disk (${letter})`,
               kind: 'pc',
               rootPath: driveLetter,
-            });
+              freeBytes,
+              totalBytes,
+            } as any);
           }
         }
       } catch {
@@ -102,6 +111,17 @@ class ExplorerService {
     }
 
     return devices;
+  }
+
+  invalidateDirCache(dirPath?: string) {
+    if (dirPath) {
+      this.dirCache.delete(dirPath);
+      // Also invalidate parent dir if applicable
+      const parent = path.dirname(dirPath);
+      if (parent && parent !== dirPath) this.dirCache.delete(parent);
+    } else {
+      this.dirCache.clear();
+    }
   }
 
   async listPcDirectory(targetPath?: string, forceRefresh = false): Promise<{ currentPath: string; items: FileItem[] }> {
@@ -304,7 +324,12 @@ class ExplorerService {
     let normalizedPath = remotePath.replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').trim();
     if (!normalizedPath || normalizedPath === '.') normalizedPath = '/';
     if (!normalizedPath.startsWith('/')) normalizedPath = '/' + normalizedPath;
-    const entries = await client.list(normalizedPath);
+    let entries;
+    try {
+      entries = await client.list(normalizedPath);
+    } finally {
+      client.closeAll();
+    }
 
     const items: FileItem[] = entries.map(e => {
       const cleanDir = normalizedPath.endsWith('/') ? normalizedPath : normalizedPath + '/';
@@ -473,86 +498,80 @@ class ExplorerService {
     const localTarget = path.join(localDestDir, process.platform === 'win32' ? sanitizeWindowsFilename(finalFileName) : finalFileName);
 
     console.log('[FTP Download] remotePath:', remotePath, 'normalized:', normalizedRemote, 'target:', localTarget);
-    let isDir = false;
-    try {
-      // 1. Try direct listing of the remote path — if it succeeds, it's a directory!
-      await client.list(normalizedRemote);
-      isDir = true;
-    } catch (_) {
-      // 2. Otherwise check parent listing
-      try {
-        const parentDir = path.posix.dirname(normalizedRemote);
-        const siblings = await client.list(parentDir === '.' ? '/' : parentDir);
-        const normalizeClean = (s: string) => s.replace(/[\uFFFD\u00A0\s_+\-\[\]().#]/g, '').toLowerCase();
-        const targetClean = normalizeClean(remoteBaseName);
-        const targetEntry = siblings.find(s => {
-          if (s.name === remoteBaseName) return true;
-          return targetClean.length > 3 && normalizeClean(s.name) === targetClean;
-        });
-        if (targetEntry && targetEntry.isDirectory) isDir = true;
-      } catch (e) {
-        console.warn('[FTP Download] directory check failed, assuming file:', e);
-      }
-    }
-
     const skippedFiles: Array<{ name: string; reason: string }> = [];
-
-    if (isDir) {
-      // Pre-calculate total folder bytes so progress reflects true folder size
-      let folderTotalBytes = 0;
-      const absentFilter = conflictOpts?.absentFilesOnly && conflictOpts.absentFilesOnly.length > 0
-        ? new Set(conflictOpts.absentFilesOnly.map(f => f.toLowerCase()))
-        : null;
-
-      const scanFolderBytes = async (dir: string) => {
-        try {
-          const items = await client.list(dir);
-          for (const it of items) {
-            if (absentFilter && !absentFilter.has(it.name.toLowerCase())) {
-              continue;
-            }
-            if (it.isDirectory) {
-              await scanFolderBytes(dir.endsWith('/') ? dir + it.name : dir + '/' + it.name);
-            } else if (it.size > 0) {
-              folderTotalBytes += it.size;
-            }
-          }
-        } catch (_) {}
-      };
-      await scanFolderBytes(normalizedRemote);
-      if (folderTotalBytes > 0 && (onProgress as any)?.setTotalBytes) {
-        (onProgress as any).setTotalBytes(folderTotalBytes);
+    try {
+      const restSupported = await client.checkRestSupport();
+      if (!restSupported && (onProgress as any)?.notifyWarning) {
+        (onProgress as any).notifyWarning('Phone FTP server does not support REST/multi-stream. Download running in single-stream mode.');
       }
-      const walkDownload = async (remDir: string, locDir: string, isTopLevel = false) => {
-        await fs.mkdir(locDir, { recursive: true });
-        const list = await client.list(remDir);
-        for (const item of list) {
-          if (isTopLevel && absentFilter && !absentFilter.has(item.name.toLowerCase())) {
-            continue; // Skip conflicting items when merging
-          }
-          const itemRem = remDir.endsWith('/') ? remDir + item.name : remDir + '/' + item.name;
-          const cleanItemName = process.platform === 'win32' ? sanitizeWindowsFilename(item.name) : item.name;
-          const itemLoc = path.join(locDir, cleanItemName);
-          if (item.isDirectory) {
-            await walkDownload(itemRem, itemLoc, false);
-          } else {
-            try {
-              await client.downloadFile(itemRem, itemLoc, onProgress);
-            } catch (err: any) {
-              const errMsg = err?.message || String(err);
-              let reason = errMsg;
-              if (item.name.includes('?') || errMsg.includes('550')) {
-                reason = "Phone's FTP server rejects files with special/trademark characters (?) in their name.";
-              }
-              skippedFiles.push({ name: item.name, reason });
-              console.warn(`[FTP Download] Skipped file "${item.name}":`, reason);
-            }
+      let isDir = false;
+      // Don't query directory or parent list if it has a common file extension
+      const hasFileExt = path.posix.extname(remoteBaseName).length > 1;
+      if (!hasFileExt) {
+        try {
+          await client.list(normalizedRemote);
+          isDir = true;
+        } catch (_) {
+          try {
+            const parentDir = path.posix.dirname(normalizedRemote);
+            const siblings = await client.list(parentDir === '.' ? '/' : parentDir);
+            const normalizeClean = (s: string) => s.replace(/[\uFFFD\u00A0\s_+\-\[\]().#]/g, '').toLowerCase();
+            const targetClean = normalizeClean(remoteBaseName);
+            const targetEntry = siblings.find(s => {
+              if (s.name === remoteBaseName) return true;
+              return targetClean.length > 3 && normalizeClean(s.name) === targetClean;
+            });
+            if (targetEntry && targetEntry.isDirectory) isDir = true;
+          } catch (e) {
+            console.warn('[FTP Download] directory check failed, assuming file:', e);
           }
         }
-      };
-      await walkDownload(normalizedRemote, localTarget, true);
-    } else {
-      await client.downloadFile(normalizedRemote, localTarget, onProgress);
+      }
+
+      if (isDir) {
+        const absentFilter = conflictOpts?.absentFilesOnly && conflictOpts.absentFilesOnly.length > 0
+          ? new Set(conflictOpts.absentFilesOnly.map(f => f.toLowerCase()))
+          : null;
+
+        // Single-pass tree scan: sizes + job list, then parallel download.
+        const jobs: FtpDownloadJob[] = [];
+        const localDirs: string[] = [];
+        let folderTotalBytes = 0;
+        const scan = async (remDir: string, locDir: string, isTopLevel: boolean) => {
+          localDirs.push(locDir);
+          const list = await client.list(remDir);
+          for (const item of list) {
+            if (isTopLevel && absentFilter && !absentFilter.has(item.name.toLowerCase())) continue;
+            const itemRem = remDir.endsWith('/') ? remDir + item.name : remDir + '/' + item.name;
+            const cleanItemName = process.platform === 'win32' ? sanitizeWindowsFilename(item.name) : item.name;
+            const itemLoc = path.join(locDir, cleanItemName);
+            if (item.isDirectory) {
+              await scan(itemRem, itemLoc, false);
+            } else {
+              jobs.push({ remote: itemRem, local: itemLoc, size: item.size, name: item.name });
+              if (item.size > 0) folderTotalBytes += item.size;
+            }
+          }
+        };
+        await scan(normalizedRemote, localTarget, true);
+        for (const d of localDirs) await fs.mkdir(d, { recursive: true });
+        if (folderTotalBytes > 0 && (onProgress as any)?.setTotalBytes) {
+          (onProgress as any).setTotalBytes(folderTotalBytes);
+        }
+        await client.downloadMany(jobs, onProgress, (job, err: any) => {
+          const errMsg = err?.message || String(err);
+          let reason = errMsg;
+          if (job.name.includes('?') || errMsg.includes('550')) {
+            reason = "Phone's FTP server rejects files with special/trademark characters (?) in their name.";
+          }
+          skippedFiles.push({ name: job.name, reason });
+          console.warn(`[FTP Download] Skipped file "${job.name}":`, reason);
+        });
+      } else {
+        await client.downloadFile(normalizedRemote, localTarget, onProgress);
+      }
+    } finally {
+      client.closeAll();
     }
 
     return { skippedFiles };
@@ -577,31 +596,42 @@ class ExplorerService {
     const stat = await fs.stat(localSourcePath);
     const baseName = conflictOpts?.targetFileName || path.basename(localSourcePath);
 
-    if (stat.isDirectory()) {
-      const absentFilter = conflictOpts?.absentFilesOnly && conflictOpts.absentFilesOnly.length > 0
-        ? new Set(conflictOpts.absentFilesOnly.map(f => f.toLowerCase()))
-        : null;
+    try {
+      const restUploadSupported = await client.checkUploadRestSupport(normalizedRemoteDir);
+      if (!restUploadSupported && (onProgress as any)?.notifyWarning) {
+        (onProgress as any).notifyWarning('Phone FTP server does not support parallel upload (REST/APPE). Upload running in single-stream mode.');
+      }
+      if (stat.isDirectory()) {
+        const absentFilter = conflictOpts?.absentFilesOnly && conflictOpts.absentFilesOnly.length > 0
+          ? new Set(conflictOpts.absentFilesOnly.map(f => f.toLowerCase()))
+          : null;
 
-      const walkUpload = async (locDir: string, remDir: string, isTopLevel = false) => {
-        const files = await fs.readdir(locDir, { withFileTypes: true });
-        for (const f of files) {
-          if (isTopLevel && absentFilter && !absentFilter.has(f.name.toLowerCase())) {
-            continue; // Skip conflicting items in merge mode
+        const jobs: FtpUploadJob[] = [];
+        const walkUpload = async (locDir: string, remDir: string, isTopLevel = false) => {
+          const files = await fs.readdir(locDir, { withFileTypes: true });
+          for (const f of files) {
+            if (isTopLevel && absentFilter && !absentFilter.has(f.name.toLowerCase())) {
+              continue; // Skip conflicting items in merge mode
+            }
+            const locChild = path.join(locDir, f.name);
+            const remChild = remDir.endsWith('/') ? remDir + f.name : remDir + '/' + f.name;
+            if (f.isDirectory()) {
+              await walkUpload(locChild, remChild, false);
+            } else {
+              const st = await fs.stat(locChild);
+              jobs.push({ local: locChild, remote: remChild, size: st.size, name: f.name });
+            }
           }
-          const locChild = path.join(locDir, f.name);
-          const remChild = remDir.endsWith('/') ? remDir + f.name : remDir + '/' + f.name;
-          if (f.isDirectory()) {
-            await walkUpload(locChild, remChild, false);
-          } else {
-            await client.uploadFile(locChild, remChild, onProgress);
-          }
-        }
-      };
-      const destFolder = normalizedRemoteDir.endsWith('/') ? normalizedRemoteDir + baseName : normalizedRemoteDir + '/' + baseName;
-      await walkUpload(localSourcePath, destFolder, true);
-    } else {
-      const destFile = normalizedRemoteDir.endsWith('/') ? normalizedRemoteDir + baseName : normalizedRemoteDir + '/' + baseName;
-      await client.uploadFile(localSourcePath, destFile, onProgress);
+        };
+        const destFolder = normalizedRemoteDir.endsWith('/') ? normalizedRemoteDir + baseName : normalizedRemoteDir + '/' + baseName;
+        await walkUpload(localSourcePath, destFolder, true);
+        await client.uploadMany(jobs, onProgress);
+      } else {
+        const destFile = normalizedRemoteDir.endsWith('/') ? normalizedRemoteDir + baseName : normalizedRemoteDir + '/' + baseName;
+        await client.uploadFile(localSourcePath, destFile, onProgress);
+      }
+    } finally {
+      client.closeAll();
     }
   }
 
@@ -644,6 +674,104 @@ class ExplorerService {
     });
 
     return { currentPath: `phone://${deviceId}/${cleanSub}`, items };
+  }
+
+  /** Stream a byte range of an FTP file directly to a Writable (e.g. HTTP response).
+   *  Returns the total file size (from SIZE command) for Content-Range headers.
+   *  Throws if device is unknown or SIZE fails. */
+  async streamFtpRange(
+    deviceId: string,
+    remotePath: string,
+    start: number,
+    end: number | null,
+    dest: import('stream').Writable,
+    signal?: AbortSignal
+  ): Promise<number> {
+    const cfg = this.ftpConfigs.get(deviceId);
+    if (!cfg) throw new Error(`FTP device ${deviceId} not found`);
+    const client = new SimpleFtpClient(cfg);
+    try {
+      const size = await (client as any).getSize(remotePath);
+      const rangeEnd = end !== null ? Math.min(end, size - 1) : size - 1;
+      const length = rangeEnd - start + 1;
+
+      // Open a fresh control session
+      const s = await (client as any).acquire() as any;
+      try {
+        const dir = require('path').posix.dirname(remotePath);
+        const name = require('path').posix.basename(remotePath);
+        await (client as any).cd(s, dir);
+
+        // PASV
+        const { dataHost, dataPort } = await (client as any).pasv(s.sendCmd.bind(s));
+        const net = require('net') as typeof import('net');
+        const dataSock: import('net').Socket = await new Promise((resolve, reject) => {
+          const d = net.createConnection(dataPort, dataHost, () => resolve(d));
+          d.once('error', reject);
+        });
+
+        // REST (seek)
+        if (start > 0) {
+          const rr = await s.sendCmd(`REST ${start}`);
+          if (rr.code !== 350) {
+            dataSock.destroy();
+            throw new Error(`REST rejected: ${rr.code} ${rr.text}`);
+          }
+        }
+
+        const retrReply = await s.sendCmd(`RETR ${name}`);
+        if (retrReply.code >= 400) {
+          dataSock.destroy();
+          throw new Error(`RETR failed: ${retrReply.code} ${retrReply.text}`);
+        }
+
+        let sent = 0;
+        await new Promise<void>((resolve, reject) => {
+          if (signal) signal.addEventListener('abort', () => { dataSock.destroy(); reject(new Error('aborted')); }, { once: true });
+          dataSock.on('data', (chunk: Buffer) => {
+            if (sent >= length) { dataSock.destroy(); return; }
+            const slice = sent + chunk.length > length ? chunk.subarray(0, length - sent) : chunk;
+            sent += slice.length;
+            if (!dest.write(slice)) dataSock.pause();
+          });
+          dest.on('drain', () => dataSock.resume());
+          dataSock.on('end', () => resolve());
+          dataSock.on('error', reject);
+          dest.on('error', () => dataSock.destroy());
+        });
+
+        try { await s.readReply(); } catch {}
+        (client as any).release(s, true);
+      } catch (e) {
+        (client as any).release(s, false);
+        throw e;
+      }
+      return size;
+    } finally {
+      client.closeAll();
+    }
+  }
+
+  /** List FTP directory for Stream Vault (returns raw FtpEntry array). */
+  async listFtpForStream(deviceId: string, remotePath: string): Promise<import('./ftp-client').FtpEntry[]> {
+    const cfg = this.ftpConfigs.get(deviceId);
+    if (!cfg) throw new Error(`FTP device ${deviceId} not found`);
+    const client = new SimpleFtpClient(cfg);
+    let normalizedPath = (remotePath || '/').replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').trim();
+    if (!normalizedPath || normalizedPath === '.') normalizedPath = '/';
+    if (!normalizedPath.startsWith('/')) normalizedPath = '/' + normalizedPath;
+    try {
+      return await client.list(normalizedPath);
+    } finally {
+      client.closeAll();
+    }
+  }
+
+  /** Get registered FTP device IDs + names for Stream Vault picker. */
+  getFtpDevices(): { id: string; name: string; host: string; port: number }[] {
+    return Array.from(this.ftpConfigs.entries()).map(([id, cfg]) => ({
+      id, name: cfg.name, host: cfg.host, port: cfg.port,
+    }));
   }
 }
 

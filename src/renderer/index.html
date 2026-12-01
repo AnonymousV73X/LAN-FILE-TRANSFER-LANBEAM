@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,10 +39,11 @@
           };
           if (t.fc && FV[t.fc]) rs.setProperty("--font-sans", FV[t.fc]);
         }
-      } catch (e) {}
+      } catch (e) { }
     })();
   </script>
 </head>
+
 <body>
   <div class="window">
 
@@ -49,8 +51,9 @@
     <!-- ===== Header row ===== -->
     <header class="header">
       <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+        <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
         </svg>
         <span class="brand-word">LANBeam</span>
         <span class="brand-divider"></span>
@@ -58,16 +61,23 @@
       </div>
       <div class="header-right">
         <div class="status">
-          
+
         </div>
       </div>
     </header>
 
     <!-- Custom Window Controls (NovaTune spec) -->
     <div class="win-controls">
-      <button class="win-btn" id="win-min" aria-label="Minimize"><svg viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6"/></svg></button>
-      <button class="win-btn" id="win-max" aria-label="Maximize"><svg viewBox="0 0 12 12"><rect x="1.75" y="1.75" width="8.5" height="8.5" rx="1.2"/></svg></button>
-      <button class="win-btn win-close" id="win-close" aria-label="Close"><svg viewBox="0 0 12 12"><line x1="1.75" y1="1.75" x2="10.25" y2="10.25"/><line x1="10.25" y1="1.75" x2="1.75" y2="10.25"/></svg></button>
+      <button class="win-btn" id="win-min" aria-label="Minimize"><svg viewBox="0 0 12 12">
+          <line x1="1.5" y1="6" x2="10.5" y2="6" />
+        </svg></button>
+      <button class="win-btn" id="win-max" aria-label="Maximize"><svg viewBox="0 0 12 12">
+          <rect x="1.75" y="1.75" width="8.5" height="8.5" rx="1.2" />
+        </svg></button>
+      <button class="win-btn win-close" id="win-close" aria-label="Close"><svg viewBox="0 0 12 12">
+          <line x1="1.75" y1="1.75" x2="10.25" y2="10.25" />
+          <line x1="10.25" y1="1.75" x2="1.75" y2="10.25" />
+        </svg></button>
     </div>
 
     <!-- ===== Body: sidebar + content ===== -->
@@ -76,44 +86,61 @@
       <nav class="sidebar">
         <div class="nav-items">
           <button class="nav-item active" data-view="home" aria-label="Home" data-tip="Home">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
           </button>
           <button class="nav-item" data-view="explorer" aria-label="Explorer" data-tip="Explorer">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
           </button>
-          <button class="nav-item" data-view="cloudsync" aria-label="Cloud Sync" data-tip="Cloud Sync (PikPak / GDrive)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          <button class="nav-item" data-view="cloudsync" aria-label="Cloud Sync"
+            data-tip="Cloud Sync (PikPak / GDrive)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            </svg>
+          </button>
+          <button class="nav-item" data-view="streamvault" aria-label="Stream Vault"
+            data-tip="Stream Vault (FTP Media Stream)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 6Q5 3 7.5 4.6L16.5 10.4Q19 12 16.5 13.6L7.5 19.4Q5 21 5 18Z" stroke-linejoin="round" />
             </svg>
           </button>
           <button class="nav-item" data-view="devices" aria-label="Devices" data-tip="Devices">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-              <line x1="8" y1="21" x2="16" y2="21"/>
-              <line x1="12" y1="17" x2="12" y2="21"/>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
             </svg>
           </button>
-          <button class="nav-item" data-view="history" id="nav-history-btn" style="display:none" aria-label="History" data-tip="History">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <polyline points="12 6 12 12 16 14"/>
+          <button class="nav-item" data-view="history" id="nav-history-btn" style="display:none" aria-label="History"
+            data-tip="History">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
             </svg>
           </button>
           <button class="nav-item" data-view="speedtest" aria-label="Speed Test" data-tip="Speed Test">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round">
               <path d="M18.54 19.79a9.25 9.25 0 1 0-13.08 0"></path>
               <path d="m12 13.25 4-4"></path>
             </svg>
           </button>
           <button class="nav-item" data-view="settings" aria-label="Settings" data-tip="Settings">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
         </div>
@@ -130,513 +157,927 @@
 
 
 
-  <!-- Explorer view template -->
-  <template id="view-explorer">
-    <div class="explorer-container">
-      <div class="explorer-header">
-        <div class="explorer-devices-tabs" id="explorer-devices-bar">
-          <!-- Dynamic storage device tabs -->
+    <!-- Explorer view template -->
+    <template id="view-explorer">
+      <div class="explorer-container">
+        <div class="explorer-header">
+          <div class="explorer-devices-tabs" id="explorer-devices-bar">
+            <!-- Dynamic storage device tabs -->
+          </div>
+          <div class="explorer-quick-bar" id="explorer-quick-bar">
+            <!-- Learned / quick access routes -->
+          </div>
+          <div class="explorer-breadcrumbs-bar">
+            <button id="explorer-up-btn" class="explorer-btn-icon" data-tip="Up Directory">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <div class="explorer-breadcrumbs" id="explorer-breadcrumbs"></div>
+            <div class="explorer-search-box">
+              <span class="explorer-search-icon">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <input type="text" id="explorer-search-input" placeholder="Search folder..." autocomplete="off"
+                spellcheck="false" />
+              <button id="explorer-search-scope-btn" class="explorer-scope-pill"
+                data-tip="Toggle: Search Current Folder vs Whole Drive">In Folder</button>
+              <button id="explorer-search-clear-btn" class="explorer-search-clear" data-tip="Clear search">✕</button>
+            </div>
+            <button id="explorer-refresh-btn" class="explorer-btn-icon" data-tip="Refresh">
+              <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                <path fill="none" d="M0 0h24v24H0z"></path>
+                <path
+                  d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                </path>
+              </svg>
+            </button>
+            <button id="explorer-split-btn" class="explorer-btn-icon" data-tip="Toggle Split Screen (Side-by-Side)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <line x1="12" y1="3" x2="12" y2="21" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="explorer-quick-bar" id="explorer-quick-bar">
-          <!-- Learned / quick access routes -->
+        <div class="explorer-body" id="explorer-single-body">
+          <div class="explorer-table-header">
+            <span class="col-check"></span>
+            <span class="col-name">Name</span>
+            <span class="col-size">Size</span>
+            <span class="col-date">Modified</span>
+            <span class="col-actions"></span>
+          </div>
+          <div class="explorer-list" id="explorer-list">
+            <!-- Items will be populated here -->
+          </div>
         </div>
-        <div class="explorer-breadcrumbs-bar">
-          <button id="explorer-up-btn" class="explorer-btn-icon" data-tip="Up Directory">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <!-- Split View Dual Pane Layout -->
+        <div id="explorer-split-toolbar" style="display:none; align-items:center; gap:6px; flex-shrink:0;">
+          <button id="explorer-split-btn-2" class="explorer-btn-icon" data-tip="Exit Split Screen">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="12" y1="3" x2="12" y2="21" />
+            </svg>
           </button>
-          <div class="explorer-breadcrumbs" id="explorer-breadcrumbs"></div>
-          <div class="explorer-search-box">
-            <span class="explorer-search-icon">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <div class="explorer-split-container" id="explorer-split-container" style="display: none;">
+          <!-- Left Pane (PC / Source) -->
+          <div class="explorer-pane card" id="explorer-pane-left">
+            <div class="explorer-pane-header">
+              <div class="explorer-pane-title-group">
+                <div class="custom-dropdown" id="dropdown-explorer-left-device">
+                  <button type="button" class="dropdown-trigger">
+                    <span class="dropdown-selected">Select storage...</span>
+                    <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  <div class="dropdown-menu"></div>
+                </div>
+              </div>
+              <div class="explorer-pane-actions">
+                <button class="explorer-btn-icon" id="explorer-left-up-btn" data-tip="Up Directory">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button class="explorer-btn-icon" id="explorer-left-refresh-btn" data-tip="Refresh">
+                  <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                    <path fill="none" d="M0 0h24v24H0z"></path>
+                    <path
+                      d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                    </path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="explorer-split-quick-bar" id="explorer-left-quick-bar"></div>
+            <div class="explorer-pane-path-bar" id="explorer-left-path-bar"></div>
+            <div class="explorer-pane-search">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="explorer-left-search" placeholder="Search..." autocomplete="off" />
+            </div>
+            <div class="explorer-table-header">
+              <span class="col-check"></span>
+              <span class="col-name">Name</span>
+              <span class="col-size">Size</span>
+            </div>
+            <div class="explorer-list" id="explorer-left-list"></div>
+          </div>
+
+          <!-- Transfer Center Action Column -->
+          <div class="explorer-split-center-col">
+            <button class="cloud-beam-btn" id="explorer-split-transfer-right"
+              data-tip="Transfer Selected Items to Right Pane">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+            <button class="cloud-beam-btn" id="explorer-split-transfer-left"
+              data-tip="Transfer Selected Items to Left Pane">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Right Pane (FTP / Destination) -->
+          <div class="explorer-pane card" id="explorer-pane-right">
+            <div class="explorer-pane-header">
+              <div class="explorer-pane-title-group">
+                <div class="custom-dropdown" id="dropdown-explorer-right-device">
+                  <button type="button" class="dropdown-trigger">
+                    <span class="dropdown-selected">Select storage...</span>
+                    <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  <div class="dropdown-menu"></div>
+                </div>
+              </div>
+              <div class="explorer-pane-actions">
+                <button class="explorer-btn-icon" id="explorer-right-up-btn" data-tip="Up Directory">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <button class="explorer-btn-icon" id="explorer-right-refresh-btn" data-tip="Refresh">
+                  <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                    <path fill="none" d="M0 0h24v24H0z"></path>
+                    <path
+                      d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                    </path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="explorer-split-quick-bar" id="explorer-right-quick-bar"></div>
+            <div class="explorer-pane-path-bar" id="explorer-right-path-bar"></div>
+            <div class="explorer-pane-search">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="explorer-right-search" placeholder="Search..." autocomplete="off" />
+            </div>
+            <div class="explorer-table-header">
+              <span class="col-check"></span>
+              <span class="col-name">Name</span>
+              <span class="col-size">Size</span>
+            </div>
+            <div class="explorer-list" id="explorer-right-list"></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- Templates for views (kept in DOM but swapped into .content) -->
+    <template id="view-home">
+      <!-- Top row: drop zone (70%) + QR panel (30%) -->
+      <section class="top-row">
+        <div class="dropzone" id="dropzone">
+          <svg class="dropzone-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <h2 class="dropzone-title">Drop files here or click to browse</h2>
+          <p class="dropzone-sub">Images, videos, documents, archives and more…</p>
+          <input type="file" id="dropzone-input" multiple style="display:none" />
+        </div>
+        <div class="qr-panel">
+          <div class="qr-protocol-toggle" id="qr-proto-toggle">
+            <button type="button" class="qr-proto-btn active" id="qr-proto-http" data-proto="http">HTTP</button>
+            <button type="button" class="qr-proto-btn" id="qr-proto-https" data-proto="https">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>HTTPS
+            </button>
+          </div>
+          <div class="qr-frame" id="qr-frame" role="button" tabindex="0" aria-label="Enlarge QR code">
+            <div id="qr-skeleton" class="skeleton-shimmer"
+              style="position:absolute;inset:0;border-radius:inherit;z-index:0;min-height:100px"></div>
+            <img id="qr-image" alt="" style="position:relative;z-index:1;display:none" />
+            <span class="qr-tip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                <line x1="11" y1="8.5" x2="11" y2="13.5" />
+                <line x1="8.5" y1="11" x2="13.5" y2="11" />
+              </svg>
+              <span>Click to enlarge</span>
             </span>
-            <input type="text" id="explorer-search-input" placeholder="Search folder..." autocomplete="off" spellcheck="false" />
-            <button id="explorer-search-scope-btn" class="explorer-scope-pill" data-tip="Toggle: Search Current Folder vs Whole Drive">In Folder</button>
-            <button id="explorer-search-clear-btn" class="explorer-search-clear" data-tip="Clear search">✕</button>
+            <span class="qr-expand-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                <line x1="11" y1="8.5" x2="11" y2="13.5" />
+                <line x1="8.5" y1="11" x2="13.5" y2="11" />
+              </svg>
+            </span>
           </div>
-          <button id="explorer-refresh-btn" class="explorer-btn-icon" data-tip="Refresh">
-            <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-              <path fill="none" d="M0 0h24v24H0z"></path>
-              <path d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z"></path>
-            </svg>
-          </button>
-          <button id="explorer-split-btn" class="explorer-btn-icon" data-tip="Toggle Split Screen (Side-by-Side)">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-              <line x1="12" y1="3" x2="12" y2="21"/>
-            </svg>
-          </button>
+          <p class="qr-caption" id="qr-caption">Scan to pair with your phone · click the code to enlarge</p>
+          <div class="qr-url-row">
+            <input type="text" id="qr-url-text" readonly class="qr-url-input" aria-label="Pairing link" />
+            <button id="qr-copy-btn" class="qr-copy-btn" aria-label="Copy pairing link">Copy</button>
+          </div>
+          <p class="qr-alt-url" id="qr-alt-url" hidden></p>
         </div>
-      </div>
-      <div class="explorer-body" id="explorer-single-body">
-        <div class="explorer-table-header">
-          <span class="col-check"></span>
-          <span class="col-name">Name</span>
-          <span class="col-size">Size</span>
-          <span class="col-date">Modified</span>
+      </section>
+
+      <!-- Connected devices -->
+      <section class="devices-section">
+        <div class="section-header">
+          <h3>Connected Devices</h3>
+          <div class="section-meta">
+            <span class="status-dot status-dot-online"></span>
+            <span id="device-count">0 devices online</span>
+          </div>
         </div>
-        <div class="explorer-list" id="explorer-list">
-          <!-- Items will be populated here -->
-        </div>
-      </div>
-      <!-- Split View Dual Pane Layout -->
-      <div class="explorer-split-container" id="explorer-split-container" style="display: none;">
-        <!-- Left Pane (PC / Source) -->
-        <div class="explorer-pane card" id="explorer-pane-left">
-          <div class="explorer-pane-header">
-            <div class="explorer-pane-title-group">
-              <div class="custom-dropdown" id="dropdown-explorer-left-device">
-                <button type="button" class="dropdown-trigger">
-                  <span class="dropdown-selected">Select storage...</span>
-                  <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div class="dropdown-menu"></div>
-              </div>
-            </div>
-            <div class="explorer-pane-actions">
-              <button class="explorer-btn-icon" id="explorer-left-up-btn" data-tip="Up Directory">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button class="explorer-btn-icon" id="explorer-left-refresh-btn" data-tip="Refresh">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-              </button>
+        <div class="device-cards" id="device-cards">
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);margin-bottom:8px">
+            <div class="skeleton-shimmer" style="width:40px;height:40px;border-radius:50%;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
             </div>
           </div>
-          <div class="explorer-split-quick-bar" id="explorer-left-quick-bar"></div>
-          <div class="explorer-pane-path-bar" id="explorer-left-path-bar"></div>
-          <div class="explorer-pane-search">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="explorer-left-search" placeholder="Search..." autocomplete="off" />
-          </div>
-          <div class="explorer-table-header">
-            <span class="col-check"></span>
-            <span class="col-name">Name</span>
-            <span class="col-size">Size</span>
-          </div>
-          <div class="explorer-list" id="explorer-left-list"></div>
-        </div>
-
-        <!-- Transfer Center Action Column -->
-        <div class="explorer-split-center-col">
-          <button class="cloud-beam-btn" id="explorer-split-transfer-right" data-tip="Transfer Selected Items to Right Pane">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
-          <button class="cloud-beam-btn" id="explorer-split-transfer-left" data-tip="Transfer Selected Items to Left Pane">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Right Pane (FTP / Destination) -->
-        <div class="explorer-pane card" id="explorer-pane-right">
-          <div class="explorer-pane-header">
-            <div class="explorer-pane-title-group">
-              <div class="custom-dropdown" id="dropdown-explorer-right-device">
-                <button type="button" class="dropdown-trigger">
-                  <span class="dropdown-selected">Select storage...</span>
-                  <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div class="dropdown-menu"></div>
-              </div>
-            </div>
-            <div class="explorer-pane-actions">
-              <button class="explorer-btn-icon" id="explorer-right-up-btn" data-tip="Up Directory">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button class="explorer-btn-icon" id="explorer-right-refresh-btn" data-tip="Refresh">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-              </button>
-            </div>
-          </div>
-          <div class="explorer-split-quick-bar" id="explorer-right-quick-bar"></div>
-          <div class="explorer-pane-path-bar" id="explorer-right-path-bar"></div>
-          <div class="explorer-pane-search">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="explorer-right-search" placeholder="Search..." autocomplete="off" />
-          </div>
-          <div class="explorer-table-header">
-            <span class="col-check"></span>
-            <span class="col-name">Name</span>
-            <span class="col-size">Size</span>
-          </div>
-          <div class="explorer-list" id="explorer-right-list"></div>
-        </div>
-      </div>
-    </div>
-  </template>
-
-  <!-- Templates for views (kept in DOM but swapped into .content) -->
-  <template id="view-home">
-    <!-- Top row: drop zone (70%) + QR panel (30%) -->
-    <section class="top-row">
-      <div class="dropzone" id="dropzone">
-        <svg class="dropzone-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-        <h2 class="dropzone-title">Drop files here or click to browse</h2>
-        <p class="dropzone-sub">Images, videos, documents, archives and more…</p>
-        <input type="file" id="dropzone-input" multiple style="display:none" />
-      </div>
-      <div class="qr-panel">
-        <div class="qr-protocol-toggle" id="qr-proto-toggle">
-          <button type="button" class="qr-proto-btn active" id="qr-proto-http" data-proto="http">HTTP</button>
-          <button type="button" class="qr-proto-btn" id="qr-proto-https" data-proto="https">
-            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>HTTPS
-          </button>
-        </div>
-        <div class="qr-frame" id="qr-frame" role="button" tabindex="0" aria-label="Enlarge QR code">
-          <div id="qr-skeleton" class="skeleton-shimmer" style="position:absolute;inset:0;border-radius:inherit;z-index:0;min-height:100px"></div>
-          <img id="qr-image" alt="" style="position:relative;z-index:1;display:none" />
-          <span class="qr-tip" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="11" y1="8.5" x2="11" y2="13.5"/><line x1="8.5" y1="11" x2="13.5" y2="11"/></svg>
-            <span>Click to enlarge</span>
-          </span>
-          <span class="qr-expand-chip" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="11" y1="8.5" x2="11" y2="13.5"/><line x1="8.5" y1="11" x2="13.5" y2="11"/></svg>
-          </span>
-        </div>
-        <p class="qr-caption" id="qr-caption">Scan to pair with your phone · click the code to enlarge</p>
-        <div class="qr-url-row">
-          <input type="text" id="qr-url-text" readonly class="qr-url-input" aria-label="Pairing link" />
-          <button id="qr-copy-btn" class="qr-copy-btn" aria-label="Copy pairing link">Copy</button>
-        </div>
-        <p class="qr-alt-url" id="qr-alt-url" hidden></p>
-      </div>
-    </section>
-
-    <!-- Connected devices -->
-    <section class="devices-section">
-      <div class="section-header">
-        <h3>Connected Devices</h3>
-        <div class="section-meta">
-          <span class="status-dot status-dot-online"></span>
-          <span id="device-count">0 devices online</span>
-        </div>
-      </div>
-      <div class="device-cards" id="device-cards"><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);margin-bottom:8px"><div class="skeleton-shimmer" style="width:40px;height:40px;border-radius:50%;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div><div style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);margin-bottom:8px"><div class="skeleton-shimmer" style="width:40px;height:40px;border-radius:50%;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div></div>
-    </section>
-
-    <!-- Active transfer cards container (supports multiple parallel/sequential cards) -->
-    <section class="transfer-section" id="transfer-section" style="display:none"></section>
-  </template>
-
-  <template id="view-devices">
-    <section class="page">
-      <div class="page-head-row">
-        <div>
-          <h2 class="page-title">Devices</h2>
-          <p class="page-sub">Paired devices on this LAN. Click a device to send files.</p>
-        </div>
-        <button type="button" class="ghost-btn" id="clear-offline-btn" data-tip="Remove every offline device from the list">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-          <span>Clear offline</span>
-        </button>
-      </div>
-      <div class="device-cards" id="device-cards-page"><div class="device-card" style="opacity:.5;pointer-events:none"><div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div><div class="device-card" style="opacity:.5;pointer-events:none"><div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div><div class="device-card" style="opacity:.5;pointer-events:none"><div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div></div>
-      <h3 class="page-subtitle">Discovered Peers</h3>
-      <div class="device-cards" id="peer-cards-page"><div class="device-card" style="opacity:.5;pointer-events:none"><div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px"><div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div></div></div></div>
-    </section>
-  </template>
-
-  <template id="view-history">
-    <section class="page">
-      <h2 class="page-title">History</h2>
-      <p class="page-sub">Recent transfers with throughput and integrity.</p>
-      <div class="history-list" id="history-list"><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div></div><div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div></div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div></div><div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div></div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div></div><div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div></div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div></div><div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div></div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:7px"><div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div><div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div></div><div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div></div></div>
-    </section>
-  </template>
-
-  <template id="view-speedtest">
-    <section class="page">
-      <h2 class="page-title">Speed Test</h2>
-      <p class="page-sub">Measure the transfer engine and your real Wi-Fi link.</p>
-
-      <h3 class="page-subtitle">Transfer engine (this PC)</h3>
-      <p class="st-note">Pushes 32MB of incompressible data through the real LAN server stack — first as a single stream (the small-file path), then as 6 parallel lanes. Large PC→phone sends now use the multi-lane path, so this is the ceiling your PC pushes before Wi-Fi even gets involved.</p>
-      <button class="bench-btn" id="st-run">Run engine test</button>
-      <div class="bench-results" id="st-results"></div>
-
-      <h3 class="page-subtitle">Real Wi-Fi speed (PC → phone)</h3>
-      <p class="st-note">Open LANBeam on your phone on the same Wi-Fi and tap “Speed test” in the footer — the phone measures the true over-the-air receive rate, single stream vs up to 12 parallel lanes across two addresses of this PC: exactly the paths PC→phone sends use (small files stream, files ≥8MB go multi-lane).</p>
-    </section>
-  </template>
-
-  <template id="view-settings">
-    <section class="page">
-      <h2 class="page-title">Settings</h2>
-      <p class="page-sub">Tune the transfer engine and theme.</p>
-      <div class="settings-grid">
-        <label class="setting">
-          <span class="setting-label">Chunk size (MB)</span>
-          <input type="range" min="1" max="16" step="1" id="setting-chunk" />
-          <span class="setting-value" id="setting-chunk-val">4</span>
-          <span class="setting-hint" style="font-size: 11px; opacity: 0.6; margin-top: 4px;">4 MB is recommended for lowest latency & memory.</span>
-        </label>
-        <label class="setting">
-          <span class="setting-label">Max parallel streams</span>
-          <input type="range" min="1" max="32" step="1" id="setting-streams" />
-          <span class="setting-value" id="setting-streams-val">4</span>
-          <span class="setting-hint" style="font-size: 11px; opacity: 0.6; margin-top: 4px;">4 streams is the sweet spot for Wi-Fi & hotspot stability.</span>
-        </label>
-        <div class="setting">
-          <span class="setting-label">Compression</span>
-          <div class="custom-dropdown" id="dropdown-compression" data-value="auto">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">Auto (entropy-based)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item selected" data-value="auto">Auto (entropy-based)</div>
-              <div class="dropdown-item" data-value="on">Always on</div>
-              <div class="dropdown-item" data-value="off">Always off</div>
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);margin-bottom:8px">
+            <div class="skeleton-shimmer" style="width:40px;height:40px;border-radius:50%;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
             </div>
           </div>
         </div>
-        <div class="setting">
-          <span class="setting-label">Font</span>
-          <div class="custom-dropdown" id="dropdown-font" data-value="figtree">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">Figtree (Default)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item selected" data-value="figtree">Figtree (Default)</div>
-              <div class="dropdown-item" data-value="outfit">Outfit</div>
-              <div class="dropdown-item" data-value="system">System Default</div>
-            </div>
-          </div>
-        </div>
-        <div class="setting">
-          <span class="setting-label">UI scale (4K / 2K panels)</span>
-          <div class="custom-dropdown" id="dropdown-uiscale" data-value="auto">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">Auto (recommended)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item selected" data-value="auto">Auto (recommended)</div>
-              <div class="dropdown-item" data-value="1.0">100%</div>
-              <div class="dropdown-item" data-value="1.25">125%</div>
-              <div class="dropdown-item" data-value="1.5">150%</div>
-              <div class="dropdown-item" data-value="1.75">175%</div>
-              <div class="dropdown-item" data-value="2.0">200%</div>
-            </div>
-          </div>
-        </div>
-        <div class="setting">
-          <span class="setting-label">Receiving</span>
-          <div class="custom-dropdown" id="dropdown-receive" data-value="auto">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">Auto-receive (instant)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item selected" data-value="auto">Auto-receive (instant)</div>
-              <div class="dropdown-item" data-value="ask">Ask every time</div>
-            </div>
-          </div>
-        </div>
-        <div class="setting">
-          <span class="setting-label">Multi-file sending</span>
-          <div class="custom-dropdown" id="dropdown-sendmode" data-value="sequential">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">Sequential (one by one)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item selected" data-value="sequential">Sequential (one by one)</div>
-              <div class="dropdown-item" data-value="simultaneous">Simultaneous (parallel)</div>
-            </div>
-          </div>
-        </div>
-        <div class="setting" style="grid-column:1/-1">
-          <span class="setting-label">Save received files to</span>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input type="text" id="setting-downloaddir" readonly style="flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit;font-size:12px;text-overflow:ellipsis" />
-            <button type="button" class="ghost-btn" id="setting-downloaddir-pick">Choose / create…</button>
-            <button type="button" class="ghost-btn" id="setting-downloaddir-reset">Default</button>
-          </div>
-        </div>
-        <div class="setting">
-          <span class="setting-label">Speed unit</span>
-          <div class="custom-dropdown" id="dropdown-speed" data-value="mBps">
-            <button type="button" class="dropdown-trigger">
-              <span class="dropdown-selected">MB/s (Default)</span>
-              <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="dropdown-menu">
-              <div class="dropdown-item" data-value="mbps">Mbps</div>
-              <div class="dropdown-item selected" data-value="mBps">MB/s (Default)</div>
-              <div class="dropdown-item" data-value="gBps">GB/s</div>
-              <div class="dropdown-item" data-value="gbps">Gbps</div>
-            </div>
-          </div>
-        </div>
-        <label class="setting">
-          <span class="setting-label">WiFi slow-link warning</span>
-          <label class="custom-switch">
-            <input type="checkbox" id="setting-warn" />
-            <span class="switch-slider"></span>
-          </label>
-        </label>
-        <label class="setting">
-          <span class="setting-label">Show Transfer History tab</span>
-          <label class="custom-switch">
-            <input type="checkbox" id="setting-history" />
-            <span class="switch-slider"></span>
-          </label>
-        </label>
-      </div>
-      <h3 class="page-subtitle">Accent color</h3>
-      <div class="settings-swatches" id="settings-swatches">
-        <button class="swatch active" data-color="#00E5FF" style="background:#00E5FF"></button>
-        <button class="swatch" data-color="#8B5CF6" style="background:#8B5CF6"></button>
-        <button class="swatch" data-color="#F59E0B" style="background:#F59E0B"></button>
-        <button class="swatch" data-color="#EC4899" style="background:#EC4899"></button>
-        <button class="swatch" data-color="#10B981" style="background:#10B981"></button>
-        <label class="custom-color-picker-label" title="Pick any color from gradient / spectrum">
-          <input type="color" id="settings-custom-color" value="#00E5FF" class="custom-color-picker-input" />
-          <span class="custom-color-swatch-disc" id="settings-custom-swatch"></span>
-        </label>
-      </div>
-      <h3 class="page-subtitle">Benchmark</h3>
-      <button class="bench-btn" id="bench-run">Run benchmark</button>
-      <div class="bench-results" id="bench-results"></div>
-    </section>
-  </template>
+      </section>
 
-  <script src="main.js"></script>
+      <!-- Active transfer cards container (supports multiple parallel/sequential cards) -->
+      <section class="transfer-section" id="transfer-section" style="display:none"></section>
+    </template>
 
-  <!-- Cloud Sync template -->
-  <template id="view-cloudsync">
-    <div class="cloud-container">
-      <div class="cloud-header">
-        <div class="cloud-title-group">
-          <h2 class="cloud-title">Cloud Beam</h2>
-          <span class="cloud-badge">Rclone Direct Pipe</span>
-        </div>
-        <div class="cloud-actions">
-          <button class="cloud-btn-subtle" id="cloud-btn-profiles">Configure Remotes</button>
-        </div>
-      </div>
-
-      <div class="cloud-bridge-grid">
-        <!-- Source Pane -->
-        <div class="cloud-pane card">
-          <div class="cloud-pane-header">
-            <div class="cloud-pane-title">Source</div>
-            <div class="custom-dropdown" id="dropdown-cloud-source-remote" data-value="PIKKY">
-              <button type="button" class="dropdown-trigger">
-                <span class="dropdown-selected">PikPak (Loopback Bridge)</span>
-                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <div class="dropdown-menu">
-                <div class="dropdown-item selected" data-value="PIKKY">PikPak (Loopback Bridge)</div>
-                <div class="dropdown-item" data-value="GDRIVE">Google Drive</div>
-                <div class="dropdown-item" data-value="LOCAL">Local Storage</div>
-              </div>
-            </div>
-          </div>
-          <div class="cloud-path-bar">
-            <button class="cloud-btn-icon" id="cloud-source-up" data-tip="Up directory"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <input type="text" class="cloud-path-input" id="cloud-source-path" value="" placeholder="/" />
-            <button class="cloud-btn-icon" id="cloud-source-pick-dir" data-tip="Choose local directory" style="display:none;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
-            <button class="cloud-btn-icon" id="cloud-source-refresh" data-tip="Refresh files"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button>
-          </div>
-          <div class="cloud-file-list" id="cloud-source-files">
-            <div class="cloud-empty">Select or load files...</div>
-          </div>
-        </div>
-
-        <!-- Transfer Center Action -->
-        <div class="cloud-transfer-col">
-          <button class="cloud-beam-btn" id="cloud-start-btn" data-tip="Beam Selected Items to Destination">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
-              <path opacity="0.25" d="M3 12C3 4.5885 4.5885 3 12 3C19.4115 3 21 4.5885 21 12C21 19.4115 19.4115 21 12 21C4.5885 21 3 19.4115 3 12Z" fill="currentColor"></path>
-              <path d="M3 12C3 4.5885 4.5885 3 12 3C19.4115 3 21 4.5885 21 12C21 19.4115 19.4115 21 12 21C4.5885 21 3 19.4115 3 12Z" stroke="currentColor" stroke-width="2"></path>
-              <path d="M16 12L8 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-              <path d="M13 15L15.913 12.087V12.087C15.961 12.039 15.961 11.961 15.913 11.913V11.913L13 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Destination Pane -->
-        <div class="cloud-pane card">
-          <div class="cloud-pane-header">
-            <div class="cloud-pane-title">Destination</div>
-            <div class="custom-dropdown" id="dropdown-cloud-dest-remote" data-value="GDRIVE">
-              <button type="button" class="dropdown-trigger">
-                <span class="dropdown-selected">Google Drive</span>
-                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <div class="dropdown-menu">
-                <div class="dropdown-item selected" data-value="GDRIVE">Google Drive</div>
-                <div class="dropdown-item" data-value="PIKKY">PikPak</div>
-                <div class="dropdown-item" data-value="LOCAL">Local Storage</div>
-              </div>
-            </div>
-          </div>
-          <div class="cloud-path-bar">
-            <button class="cloud-btn-icon" id="cloud-dest-up" data-tip="Up directory"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <input type="text" class="cloud-path-input" id="cloud-dest-path" value="" placeholder="/" />
-            <button class="cloud-btn-icon" id="cloud-dest-pick-dir" data-tip="Choose local directory" style="display:none;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
-            <button class="cloud-btn-icon" id="cloud-dest-refresh" data-tip="Refresh files"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button>
-          </div>
-          <div class="cloud-file-list" id="cloud-dest-files">
-            <div class="cloud-empty">Select destination path...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Live Job Dashboard -->
-      <div class="cloud-job-card card" id="cloud-job-card" style="display:none;">
-        <div class="cloud-job-header">
+    <template id="view-devices">
+      <section class="page">
+        <div class="page-head-row">
           <div>
-            <span class="cloud-job-title" id="cloud-job-status-text">Transferring</span>
-            <span class="cloud-job-path" id="cloud-job-desc"></span>
+            <h2 class="page-title">Devices</h2>
+            <p class="page-sub">Paired devices on this LAN. Click a device to send files.</p>
           </div>
-          <button class="cloud-btn-stop" id="cloud-cancel-btn">Stop</button>
+          <button type="button" class="ghost-btn" id="clear-offline-btn"
+            data-tip="Remove every offline device from the list">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span>Clear offline</span>
+          </button>
         </div>
-        <div class="cloud-progress-track">
-          <div class="cloud-progress-bar" id="cloud-progress-bar" style="width: 0%;"></div>
+        <div class="device-cards" id="device-cards-page">
+          <div class="device-card" style="opacity:.5;pointer-events:none">
+            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
+            </div>
+          </div>
+          <div class="device-card" style="opacity:.5;pointer-events:none">
+            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
+            </div>
+          </div>
+          <div class="device-card" style="opacity:.5;pointer-events:none">
+            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
+            </div>
+          </div>
         </div>
-        <div class="cloud-stats-grid">
-          <div>Transferred: <span id="cloud-stat-transferred">0 B</span> / <span id="cloud-stat-total">0 B</span></div>
-          <div>Speed: <span id="cloud-stat-speed">0 B/s</span></div>
-          <div>ETA: <span id="cloud-stat-eta">—</span></div>
+        <h3 class="page-subtitle">Discovered Peers</h3>
+        <div class="device-cards" id="peer-cards-page">
+          <div class="device-card" style="opacity:.5;pointer-events:none">
+            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
+              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
+            </div>
+          </div>
         </div>
-        <div class="cloud-log-line" id="cloud-live-log" style="margin-top:8px; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Starting engine...</div>
-      </div>
-    </div>
+      </section>
+    </template>
 
-    <!-- Remote Profile Modal -->
-    <div class="cloud-modal-backdrop" id="cloud-profile-modal" style="display:none;">
-      <div class="cloud-modal-content card">
-        <div class="cloud-modal-header">
-          <h3>Rclone Remote Configurations</h3>
-          <button class="modal-close" id="cloud-modal-close">&times;</button>
-        </div>
-        <div class="cloud-modal-body">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:12px;">
-            <p class="setting-hint" style="margin:0; font-size:12px; line-height:1.4;">Configure PIKKY (WebDAV) & GDRIVE remotes:</p>
-            <label class="cloud-btn-subtle" style="white-space:nowrap; flex-shrink:0;">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <span>Upload rclone.conf</span>
-              <input type="file" id="cloud-conf-file-input" accept=".conf,.txt" style="display:none;" />
-            </label>
+    <template id="view-history">
+      <section class="page">
+        <div class="page-head-row" style="margin-bottom: 18px;">
+          <div>
+            <h2 class="page-title">History</h2>
+            <p class="page-sub" style="margin-bottom: 0;">Recent transfers with throughput and integrity.</p>
           </div>
-          <textarea class="cloud-conf-editor" id="cloud-conf-text" rows="10" placeholder="[PIKKY]&#10;type = webdav&#10;url = https://dav.mypikpak.com&#10;user = ...&#10;pass = ...&#10;&#10;[GDRIVE]&#10;type = drive&#10;token = {...}"></textarea>
-          <div class="cloud-modal-actions">
-            <button class="cloud-btn-action" id="cloud-conf-save-btn">Save Configuration</button>
+          <div class="history-total-badge" id="history-total-stat" style="display: none;">
+            <span class="history-total-label">Total Transferred</span>
+            <span class="history-total-val" id="history-total-val">0.0 GB</span>
+          </div>
+        </div>
+        <div class="history-list" id="history-list">
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div>
+          </div>
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div>
+          </div>
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div>
+          </div>
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div>
+          </div>
+          <div
+            style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
+            <div class="skeleton-shimmer" style="width:36px;height:36px;border-radius:8px;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px">
+              <div class="skeleton-shimmer" style="height:13px;width:65%;border-radius:4px"></div>
+              <div class="skeleton-shimmer" style="height:10px;width:40%;border-radius:4px"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:60px;height:22px;border-radius:12px"></div>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <template id="view-speedtest">
+      <div class="st-page-container">
+        <div class="st-topbar">
+          <div>
+            <h2 class="page-title">LAN Speed Test</h2>
+            <p class="page-sub">Direct benchmark of your local Wi-Fi and device bandwidth.</p>
+          </div>
+          <div class="st-network-badge" id="st-network-badge">
+            <span class="st-wifi-dot"></span>
+            <span id="st-wifi-label">Detecting link...</span>
+          </div>
+        </div>
+
+        <!-- Target Selector & Quick Info -->
+        <div class="st-controls-bar">
+          <div class="st-target-select-wrap">
+            <label class="st-control-label" for="st-target-dropdown">TARGET DEVICE</label>
+            <div class="custom-dropdown" id="dropdown-st-target" data-value="">
+              <button type="button" class="dropdown-trigger" style="min-width: 280px;">
+                <span class="dropdown-selected" id="st-target-selected-name">Detecting targets...</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu" id="st-target-menu"></div>
+            </div>
+          </div>
+          <div class="st-ip-pill">
+            <span class="st-ip-label">LOCAL IP</span>
+            <span class="st-ip-val" id="st-local-ip">--</span>
+          </div>
+        </div>
+
+        <!-- Metric Badges Row -->
+        <div class="st-metrics-row">
+          <div class="st-metric-card" id="card-ping">
+            <span class="st-metric-name">PING</span>
+            <div class="st-metric-value-wrap">
+              <span class="st-metric-val" id="st-val-ping">--</span>
+              <span class="st-metric-unit">ms</span>
+            </div>
+          </div>
+          <div class="st-metric-card" id="card-jitter">
+            <span class="st-metric-name">JITTER</span>
+            <div class="st-metric-value-wrap">
+              <span class="st-metric-val" id="st-val-jitter">--</span>
+              <span class="st-metric-unit">ms</span>
+            </div>
+          </div>
+          <div class="st-metric-card" id="card-download">
+            <span class="st-metric-name">DOWNLOAD</span>
+            <div class="st-metric-value-wrap">
+              <span class="st-metric-val" id="st-val-download">--</span>
+              <span class="st-metric-unit">Mbps</span>
+            </div>
+          </div>
+          <div class="st-metric-card" id="card-upload">
+            <span class="st-metric-name">UPLOAD</span>
+            <div class="st-metric-value-wrap">
+              <span class="st-metric-val" id="st-val-upload">--</span>
+              <span class="st-metric-unit">Mbps</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Ookla-Style Gauge & Action -->
+        <div class="st-stage-container">
+          <div class="st-gauge-box">
+            <svg class="st-gauge-svg" viewBox="0 0 320 220" width="320" height="220">
+              <!-- Background Arc (track) -->
+              <path class="st-gauge-bg-arc" d="M 40 180 A 120 120 0 1 1 280 180" fill="none" stroke-width="14" stroke-linecap="round" />
+              <!-- Active Glow Progress Arc -->
+              <path class="st-gauge-fill-arc" id="st-gauge-fill" d="M 40 180 A 120 120 0 1 1 280 180" fill="none" stroke-width="14" stroke-linecap="round" />
+              <!-- Ticks -->
+              <text x="44" y="200" class="st-gauge-tick">0</text>
+              <text x="60" y="100" class="st-gauge-tick">50</text>
+              <text x="155" y="52" class="st-gauge-tick">250</text>
+              <text x="250" y="100" class="st-gauge-tick">500</text>
+              <text x="265" y="200" class="st-gauge-tick">1000+</text>
+            </svg>
+
+            <!-- Gauge Center HUD -->
+            <div class="st-hud-center">
+              <div class="st-hud-speed" id="st-hud-speed">0</div>
+              <div class="st-hud-unit">Mbps</div>
+              <div class="st-hud-phase" id="st-hud-phase">READY</div>
+            </div>
+
+            <!-- Start / Stop Button Placed Directly Below -->
+            <button class="st-action-button" id="st-action-btn">
+              <span id="st-btn-label">START TEST</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-time Sparkline Graph -->
+        <div class="st-graph-section">
+          <div class="st-graph-header">
+            <span class="st-graph-title">REAL-TIME BANDWIDTH</span>
+            <span class="st-verdict" id="st-verdict">Select target and click Start Test</span>
+          </div>
+          <div class="st-canvas-wrap">
+            <canvas id="st-speed-canvas" width="680" height="90"></canvas>
           </div>
         </div>
       </div>
-    </div>
-  </template>
+    </template>
+
+    <template id="view-settings">
+      <section class="page">
+        <h2 class="page-title">Settings</h2>
+        <p class="page-sub">Tune the transfer engine and theme.</p>
+        <div class="settings-grid">
+          <label class="setting">
+            <span class="setting-label">Chunk size (MB)</span>
+            <input type="range" min="1" max="16" step="1" id="setting-chunk" />
+            <span class="setting-value" id="setting-chunk-val">4</span>
+            <span class="setting-hint" style="font-size: 11px; opacity: 0.6; margin-top: 4px;">4 MB is recommended for
+              lowest latency & memory.</span>
+          </label>
+          <label class="setting">
+            <span class="setting-label">Max parallel streams</span>
+            <input type="range" min="1" max="32" step="1" id="setting-streams" />
+            <span class="setting-value" id="setting-streams-val">4</span>
+            <span class="setting-hint" style="font-size: 11px; opacity: 0.6; margin-top: 4px;">4 streams is the sweet
+              spot for Wi-Fi & hotspot stability.</span>
+          </label>
+          <div class="setting">
+            <span class="setting-label">Compression</span>
+            <div class="custom-dropdown" id="dropdown-compression" data-value="auto">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Auto (entropy-based)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="auto">Auto (entropy-based)</div>
+                <div class="dropdown-item" data-value="on">Always on</div>
+                <div class="dropdown-item" data-value="off">Always off</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting">
+            <span class="setting-label">Font</span>
+            <div class="custom-dropdown" id="dropdown-font" data-value="figtree">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Figtree (Default)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="figtree">Figtree (Default)</div>
+                <div class="dropdown-item" data-value="outfit">Outfit</div>
+                <div class="dropdown-item" data-value="system">System Default</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting">
+            <span class="setting-label">UI scale (4K / 2K panels)</span>
+            <div class="custom-dropdown" id="dropdown-uiscale" data-value="auto">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Auto (recommended)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="auto">Auto (recommended)</div>
+                <div class="dropdown-item" data-value="1.0">100%</div>
+                <div class="dropdown-item" data-value="1.25">125%</div>
+                <div class="dropdown-item" data-value="1.5">150%</div>
+                <div class="dropdown-item" data-value="1.75">175%</div>
+                <div class="dropdown-item" data-value="2.0">200%</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting">
+            <span class="setting-label">Receiving</span>
+            <div class="custom-dropdown" id="dropdown-receive" data-value="auto">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Auto-receive (instant)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="auto">Auto-receive (instant)</div>
+                <div class="dropdown-item" data-value="ask">Ask every time</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting">
+            <span class="setting-label">Multi-file sending</span>
+            <div class="custom-dropdown" id="dropdown-sendmode" data-value="sequential">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Sequential (one by one)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item selected" data-value="sequential">Sequential (one by one)</div>
+                <div class="dropdown-item" data-value="simultaneous">Simultaneous (parallel)</div>
+              </div>
+            </div>
+          </div>
+          <div class="setting" style="grid-column:1/-1">
+            <span class="setting-label">Save received files to</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" id="setting-downloaddir" readonly
+                style="flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit;font-size:12px;text-overflow:ellipsis" />
+              <button type="button" class="ghost-btn" id="setting-downloaddir-pick">Choose / create…</button>
+              <button type="button" class="ghost-btn" id="setting-downloaddir-reset">Default</button>
+            </div>
+          </div>
+          <div class="setting">
+            <span class="setting-label">Speed unit</span>
+            <div class="custom-dropdown" id="dropdown-speed" data-value="mBps">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">MB/s (Default)</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu">
+                <div class="dropdown-item" data-value="mbps">Mbps</div>
+                <div class="dropdown-item selected" data-value="mBps">MB/s (Default)</div>
+                <div class="dropdown-item" data-value="gBps">GB/s</div>
+                <div class="dropdown-item" data-value="gbps">Gbps</div>
+              </div>
+            </div>
+          </div>
+          <label class="setting">
+            <span class="setting-label">WiFi slow-link warning</span>
+            <label class="custom-switch">
+              <input type="checkbox" id="setting-warn" />
+              <span class="switch-slider"></span>
+            </label>
+          </label>
+          <label class="setting">
+            <span class="setting-label">Show Transfer History tab</span>
+            <label class="custom-switch">
+              <input type="checkbox" id="setting-history" />
+              <span class="switch-slider"></span>
+            </label>
+          </label>
+        </div>
+        <h3 class="page-subtitle">Accent color</h3>
+        <div class="settings-swatches" id="settings-swatches">
+          <button class="swatch active" data-color="#00E5FF" style="background:#00E5FF"></button>
+          <button class="swatch" data-color="#8B5CF6" style="background:#8B5CF6"></button>
+          <button class="swatch" data-color="#F59E0B" style="background:#F59E0B"></button>
+          <button class="swatch" data-color="#EC4899" style="background:#EC4899"></button>
+          <button class="swatch" data-color="#10B981" style="background:#10B981"></button>
+          <label class="custom-color-picker-label" title="Pick any color from gradient / spectrum">
+            <input type="color" id="settings-custom-color" value="#00E5FF" class="custom-color-picker-input" />
+            <span class="custom-color-swatch-disc" id="settings-custom-swatch"></span>
+          </label>
+        </div>
+        <h3 class="page-subtitle">Benchmark</h3>
+        <button class="bench-btn" id="bench-run">Run benchmark</button>
+        <div class="bench-results" id="bench-results"></div>
+      </section>
+    </template>
+
+    <script src="main.js"></script>
+
+    <!-- Cloud Sync template -->
+    <template id="view-cloudsync">
+      <div class="cloud-container">
+        <div class="cloud-header">
+          <div class="cloud-title-group">
+            <h2 class="cloud-title">Cloud Beam</h2>
+            <span class="cloud-badge">Rclone Direct Pipe</span>
+          </div>
+          <div class="cloud-actions">
+            <button class="cloud-btn-subtle" id="cloud-btn-profiles">Configure Remotes</button>
+          </div>
+        </div>
+
+        <div class="cloud-bridge-grid">
+          <!-- Source Pane -->
+          <div class="cloud-pane card">
+            <div class="cloud-pane-header">
+              <div class="cloud-pane-title">Source</div>
+              <div class="custom-dropdown" id="dropdown-cloud-source-remote" data-value="PIKKY">
+                <button type="button" class="dropdown-trigger">
+                  <span class="dropdown-selected">PikPak (Loopback Bridge)</span>
+                  <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                <div class="dropdown-menu">
+                  <div class="dropdown-item selected" data-value="PIKKY">PikPak (Loopback Bridge)</div>
+                  <div class="dropdown-item" data-value="GDRIVE">Google Drive</div>
+                  <div class="dropdown-item" data-value="LOCAL">Local Storage</div>
+                </div>
+              </div>
+            </div>
+            <div class="cloud-path-bar">
+              <button class="cloud-btn-icon" id="cloud-source-up" data-tip="Up directory"><svg viewBox="0 0 24 24"
+                  width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg></button>
+              <div class="cloud-breadcrumbs" id="cloud-source-breadcrumbs"></div>
+              <input type="text" class="cloud-path-input" id="cloud-source-path" value="" placeholder="/"
+                style="display:none;" />
+              <button class="cloud-btn-icon" id="cloud-source-pick-dir" data-tip="Choose local directory"
+                style="display:none;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg></button>
+              <button class="cloud-btn-icon" id="cloud-source-refresh" data-tip="Refresh files"><svg
+                  class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                  <path fill="none" d="M0 0h24v24H0z"></path>
+                  <path
+                    d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                  </path>
+                </svg></button>
+            </div>
+            <div class="cloud-file-list" id="cloud-source-files">
+              <div class="cloud-empty">Select or load files...</div>
+            </div>
+          </div>
+
+          <!-- Transfer Center Action -->
+          <div class="cloud-transfer-col">
+            <button class="cloud-beam-btn" id="cloud-start-btn" data-tip="Beam Selected Items to Destination">
+              <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor">
+                <path d="M16,30 C8.268,30 2,23.73 2,16 C2,8.27 8.268,2 16,2 C23.732,2 30,8.27 30,16 C30,23.73 23.732,30 16,30 Z M16,0 C7.163,0 0,7.16 0,16 C0,24.84 7.163,32 16,32 C24.837,32 32,24.84 32,16 C32,7.16 24.837,0 16,0 Z M22.535,15.12 L16.879,9.46 C16.488,9.07 15.855,9.07 15.465,9.46 C15.074,9.86 15.074,10.49 15.465,10.88 L19.586,15 L9,15 C8.447,15 8,15.45 8,16 C8,16.55 8.447,17 9,17 L19.586,17 L15.465,21.12 C15.074,21.51 15.074,22.15 15.465,22.54 C15.855,22.93 16.488,22.93 16.879,22.54 L22.535,16.88 C22.775,16.64 22.85,16.31 22.795,16 C22.85,15.69 22.775,15.36 22.535,15.12 Z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Destination Pane -->
+          <div class="cloud-pane card">
+            <div class="cloud-pane-header">
+              <div class="cloud-pane-title">Destination</div>
+              <div class="custom-dropdown" id="dropdown-cloud-dest-remote" data-value="GDRIVE">
+                <button type="button" class="dropdown-trigger">
+                  <span class="dropdown-selected">Google Drive</span>
+                  <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                <div class="dropdown-menu">
+                  <div class="dropdown-item selected" data-value="GDRIVE">Google Drive</div>
+                  <div class="dropdown-item" data-value="PIKKY">PikPak</div>
+                  <div class="dropdown-item" data-value="LOCAL">Local Storage</div>
+                </div>
+              </div>
+            </div>
+            <div class="cloud-path-bar">
+              <button class="cloud-btn-icon" id="cloud-dest-up" data-tip="Up directory"><svg viewBox="0 0 24 24"
+                  width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg></button>
+              <div class="cloud-breadcrumbs" id="cloud-dest-breadcrumbs"></div>
+              <input type="text" class="cloud-path-input" id="cloud-dest-path" value="" placeholder="/"
+                style="display:none;" />
+              <button class="cloud-btn-icon" id="cloud-dest-pick-dir" data-tip="Choose local directory"
+                style="display:none;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg></button>
+              <button class="cloud-btn-icon" id="cloud-dest-refresh" data-tip="Refresh files"><svg class="refresh-icon"
+                  viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                  <path fill="none" d="M0 0h24v24H0z"></path>
+                  <path
+                    d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                  </path>
+                </svg></button>
+            </div>
+            <div class="cloud-file-list" id="cloud-dest-files">
+              <div class="cloud-empty">Select destination path...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Job Dashboard -->
+        <div class="cloud-job-card card" id="cloud-job-card" style="display:none;">
+          <div class="cloud-job-header">
+            <div>
+              <span class="cloud-job-title" id="cloud-job-status-text">Transferring</span>
+              <span class="cloud-job-path" id="cloud-job-desc"></span>
+            </div>
+            <button class="cloud-btn-stop" id="cloud-cancel-btn">Stop</button>
+          </div>
+          <div class="cloud-progress-track">
+            <div class="cloud-progress-bar" id="cloud-progress-bar" style="width: 0%;"></div>
+          </div>
+          <div class="cloud-stats-grid">
+            <div>Transferred: <span id="cloud-stat-transferred">0 B</span> / <span id="cloud-stat-total">0 B</span>
+            </div>
+            <div>Speed: <span id="cloud-stat-speed">0 B/s</span></div>
+            <div>ETA: <span id="cloud-stat-eta">—</span></div>
+          </div>
+          <div class="cloud-log-line" id="cloud-live-log"
+            style="margin-top:8px; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            Starting engine...</div>
+        </div>
+      </div>
+
+      <!-- Remote Profile Modal -->
+      <div class="cloud-modal-backdrop" id="cloud-profile-modal" style="display:none;">
+        <div class="cloud-modal-content card">
+          <div class="cloud-modal-header">
+            <h3>Rclone Remote Configurations</h3>
+            <button class="modal-close" id="cloud-modal-close">&times;</button>
+          </div>
+          <div class="cloud-modal-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:12px;">
+              <p class="setting-hint" style="margin:0; font-size:12px; line-height:1.4;">Configure PIKKY (WebDAV) &
+                GDRIVE remotes:</p>
+              <label class="cloud-btn-subtle" style="white-space:nowrap; flex-shrink:0;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>Upload rclone.conf</span>
+                <input type="file" id="cloud-conf-file-input" accept=".conf,.txt" style="display:none;" />
+              </label>
+            </div>
+            <textarea class="cloud-conf-editor" id="cloud-conf-text" rows="10"
+              placeholder="[PIKKY]&#10;type = webdav&#10;url = https://dav.mypikpak.com&#10;user = ...&#10;pass = ...&#10;&#10;[GDRIVE]&#10;type = drive&#10;token = {...}"></textarea>
+            <div class="cloud-modal-actions">
+              <button class="cloud-btn-action" id="cloud-conf-save-btn">Save Configuration</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- Stream Vault template -->
+    <template id="view-streamvault">
+      <div class="streamvault-container explorer-container">
+        <div class="streamvault-header"
+          style="display:flex; align-items:center; justify-content:space-between; flex-shrink:0; padding:0;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <h2 style="font-size:20px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
+              <svg viewBox="0 0 24 24" width="22" height="22" style="margin-left:-4px;" fill="none"
+                stroke="var(--accent-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 6Q5 3 7.5 4.6L16.5 10.4Q19 12 16.5 13.6L7.5 19.4Q5 21 5 18Z" stroke-linejoin="round" />
+              </svg>
+              Stream Vault
+            </h2>
+            <span
+              style="font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(var(--accent-rgb),0.12); color:var(--accent-color); border:1px solid rgba(var(--accent-rgb),0.3);">
+              HTTP Range Proxy &bull; Fast Seek
+            </span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="custom-dropdown" id="dropdown-sv-device">
+              <button type="button" class="dropdown-trigger">
+                <span class="dropdown-selected">Select FTP Device...</span>
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="dropdown-menu"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="explorer-header">
+          <div class="explorer-quick-bar" id="sv-quick-bar"></div>
+          <div class="explorer-breadcrumbs-bar">
+            <button id="sv-up-btn" class="explorer-btn-icon" data-tip="Up Directory">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <div class="explorer-breadcrumbs" id="sv-breadcrumbs"></div>
+            <div class="explorer-search-box">
+              <span class="explorer-search-icon">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <input type="text" id="sv-search-input" placeholder="Search folder..." autocomplete="off"
+                spellcheck="false" />
+              <button type="button" class="explorer-scope-pill" style="pointer-events:none;">In Folder</button>
+              <button id="sv-search-clear-btn" class="explorer-search-clear" data-tip="Clear search">✕</button>
+            </div>
+            <button id="sv-refresh-btn" class="explorer-btn-icon" data-tip="Refresh">
+              <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                <path fill="none" d="M0 0h24v24H0z"></path>
+                <path
+                  d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="explorer-body">
+          <div class="explorer-table-header">
+            <span class="col-name">Name</span>
+            <span class="col-size">Size</span>
+            <span class="col-date">Modified</span>
+            <span class="col-actions" style="width:66px;"></span>
+          </div>
+          <div class="explorer-list" id="sv-file-list">
+            <div style="padding:32px; text-align:center; color:var(--text-muted); font-size:13px;">Select a connected
+              phone or FTP server above to stream media directly without downloading.</div>
+          </div>
+        </div>
+      </div>
+    </template>
 
 </body>
+
 </html>

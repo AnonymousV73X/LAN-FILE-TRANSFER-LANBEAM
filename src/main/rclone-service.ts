@@ -298,6 +298,9 @@ export class RcloneService {
         '--fast-list',
         '--no-modtime',
         '--no-mimetype',
+        '--max-depth', '1',
+        '--drive-chunk-size', '64M',
+        '--drive-pacer-min-sleep', '10ms',
         'lsjson', effectiveTarget
       ];
       const proc = spawn(rclone, args, { windowsHide: true });
@@ -380,10 +383,15 @@ export class RcloneService {
 
       let effectiveSource = sourceRemote === 'LOCAL' 
         ? path.normalize(sourceSubPath || app.getPath('downloads') || app.getPath('home')) 
-        : `${sourceRemote}:${sourceSubPath}`;
+        : (sourceSubPath ? `${sourceRemote}:${sourceSubPath}` : `${sourceRemote}:`);
       let effectiveDest = destRemote === 'LOCAL' 
         ? path.normalize(destSubPath || app.getPath('downloads') || app.getPath('home')) 
-        : `${destRemote}:${destSubPath}`;
+        : (destSubPath ? `${destRemote}:${destSubPath}` : `${destRemote}:`);
+
+      // For LOCAL source: strip trailing separator so --files-from-raw resolves names correctly
+      if (sourceRemote === 'LOCAL') {
+        effectiveSource = effectiveSource.replace(/[\\/]+$/, '');
+      }
 
       // If reading from PIKKY, spawn local WebDAV bridge to bypass server-side throttling
       if (sourceRemote === 'PIKKY') {
@@ -418,7 +426,170 @@ export class RcloneService {
       record.status.logs.push(`[Transfer] Connecting ${sourceRemote} -> ${destRemote}...`);
       record.onProgress?.(record.status);
 
-      // Prepare copy command flags
+      // When files are explicitly selected, use a temp-dir with hardlinks so rclone
+      // scans the dir directly — avoids rclone's Windows Unicode matching bug with
+      // --files-from-raw where chars like ： (U+FF1A) fail to match on disk.
+      if (selectedItems && selectedItems.length > 0) {
+        const tmpDir = path.join(this.configDir, `tmp_xfer_${jobId}`);
+        let srcForRclone = effectiveSource; // fallback
+        let usingTmpDir = false;
+
+        if (sourceRemote === 'LOCAL') {
+          try {
+            fs.mkdirSync(tmpDir, { recursive: true });
+            let allLinked = true;
+
+            for (const item of selectedItems) {
+              const cleanItem = item.replace(/^[/\\]+/, '');
+              const srcPath = path.join(effectiveSource, cleanItem);
+              const dstPath = path.join(tmpDir, cleanItem);
+              try {
+                const stat = fs.statSync(srcPath);
+                if (!stat.isDirectory()) {
+                  fs.linkSync(srcPath, dstPath); // hardlink: instant, zero extra space
+                }
+              } catch {
+                allLinked = false;
+                break;
+              }
+            }
+
+            if (allLinked) {
+              srcForRclone = tmpDir;
+              usingTmpDir = true;
+              console.log('[Rclone Transfer] Using hardlink tmpdir:', tmpDir);
+            }
+          } catch (e) {
+            console.warn('[Rclone Transfer] Hardlink tmpdir failed, falling back to files-from-raw:', e);
+          }
+        }
+
+        const cleanupTmp = () => {
+          this.cleanupBridge(record);
+          if (usingTmpDir) {
+            try {
+              for (const f of fs.readdirSync(tmpDir)) fs.unlinkSync(path.join(tmpDir, f));
+              fs.rmdirSync(tmpDir);
+            } catch {}
+          }
+        };
+
+        // Build rclone args — no --files-from-raw needed when using tmpDir
+        const transferArgs: string[] = [
+          '--config', configPath,
+          'copy', srcForRclone, effectiveDest,
+          '--use-json-log',
+          '--log-level', 'INFO',
+          '--stats', '300ms',
+          '--stats-log-level', 'INFO',
+          '--stats-one-line-date=false',
+          '--transfers', '4',
+          '--checkers', '4',
+          '--buffer-size', '64M'
+        ];
+
+        // When source is LOCAL and we isolated items into tmpDir, skip checking dest
+        if (usingTmpDir) {
+          transferArgs.splice(4, 0, '--no-check-dest');
+        }
+
+        if (!usingTmpDir) {
+          // Fallback: files-from-raw (may miss Unicode filenames on Windows)
+          const tempFileList = path.join(this.configDir, `transfer_list_${Date.now()}.txt`);
+          const fileContent = selectedItems.map(it => it.replace(/^[/\\]+/, '')).join('\n');
+          fs.writeFileSync(tempFileList, fileContent, 'utf8');
+          transferArgs.splice(4, 0, '--files-from-raw', tempFileList);
+          console.log('[Rclone Transfer] Fallback files-from-raw:\n' + fileContent);
+        }
+
+        if (sourceRemote === 'GDRIVE' || destRemote === 'GDRIVE') {
+          transferArgs.push('--drive-chunk-size', '64M');
+          transferArgs.push('--drive-upload-cutoff', '64M');
+          transferArgs.push('--drive-acknowledge-abuse');
+        }
+
+        record.status.logs.push(`[Transfer] Sending ${selectedItems.length} item(s) to ${effectiveDest}...`);
+        record.onProgress?.(record.status);
+        console.log('[Rclone Transfer] CMD:', rclone, transferArgs.join(' '));
+
+        const proc = spawn(rclone, transferArgs, { windowsHide: true });
+        record.process = proc;
+        let peakTotal = 0;
+        let peakTransferred = 0;
+        let smoothedSpeed = 0;
+
+        const handleOutput = (chunk: Buffer) => {
+          const lines = chunk.toString().split('\n');
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            try {
+              const data = JSON.parse(trimmed);
+              if (data.msg) console.log(`[Rclone] [${data.level}] ${data.msg}`);
+              if (data.stats) {
+                const totalBytes = data.stats.totalBytes || 0;
+                const bytes = data.stats.bytes || 0;
+                const spd = data.stats.speed || 0;
+                const eta = data.stats.eta;
+
+                if (totalBytes > peakTotal) peakTotal = totalBytes;
+                if (bytes > peakTransferred) peakTransferred = bytes;
+                if (spd > 0) smoothedSpeed = smoothedSpeed === 0 ? spd : smoothedSpeed * 0.7 + spd * 0.3;
+
+                const pct = peakTotal > 0 ? Math.min(100, Math.round((peakTransferred / peakTotal) * 100)) : 0;
+                record.status.stats = {
+                  transferred: this.formatBytes(peakTransferred),
+                  total: this.formatBytes(peakTotal),
+                  progressPct: pct,
+                  speed: smoothedSpeed > 0 ? `${this.formatBytes(smoothedSpeed)}/s` : '0 B/s',
+                  eta: this.formatEta(eta)
+                };
+                record.onProgress?.(record.status);
+              } else if (data.msg && (data.level === 'error' || data.level === 'warning')) {
+                record.status.logs.push(`[${data.level}] ${data.msg}`);
+                record.onProgress?.(record.status);
+              }
+            } catch {}
+          }
+        };
+
+        proc.stdout.on('data', handleOutput);
+        proc.stderr.on('data', handleOutput);
+
+        proc.on('close', (code) => {
+          this.cleanupBridge(record);
+          cleanupTmp();
+          if (code === 0) {
+            record.status.status = 'completed';
+            record.status.stats.progressPct = 100;
+            record.status.stats.speed = '0 B/s';
+            record.status.stats.eta = '0s';
+            record.status.logs.push('✓ Cloud transfer completed successfully');
+          } else if (code === 9) {
+            record.status.status = 'stopped';
+          } else {
+            record.status.status = 'failed';
+            record.status.stats.speed = '0 B/s';
+            const lastError = record.status.logs.filter(l => l.match(/\[(error|warning)\]/i)).pop() || `rclone exit ${code}`;
+            record.status.logs.push(`✗ Failed: ${lastError}`);
+          }
+          record.onProgress?.(record.status);
+          this.activeJobs.delete(jobId);
+        });
+
+        proc.on('error', (err) => {
+          this.cleanupBridge(record);
+          cleanupTmp();
+          record.status.status = 'failed';
+          record.status.logs.push(`[Fatal] ${err.message}`);
+          record.onProgress?.(record.status);
+          this.activeJobs.delete(jobId);
+        });
+
+        return;
+      }
+
+      const filterFile = path.join(this.configDir, `files_${jobId}.txt`);
       const transferArgs = [
         '--config', configPath,
         'copy', effectiveSource, effectiveDest,
@@ -429,32 +600,13 @@ export class RcloneService {
         '--stats-one-line-date=false',
         '--transfers', '4',
         '--checkers', '4',
-        '--buffer-size', '32M'
+        '--buffer-size', '64M'
       ];
 
-      // Add Drive specific flags only if Google Drive is involved
       if (sourceRemote === 'GDRIVE' || destRemote === 'GDRIVE') {
         transferArgs.push('--drive-chunk-size', '64M');
+        transferArgs.push('--drive-upload-cutoff', '64M');
         transferArgs.push('--drive-acknowledge-abuse');
-      }
-
-      // Add file/folder selection filters if specified
-      if (selectedItems && selectedItems.length > 0) {
-        for (const item of selectedItems) {
-          // Normalize separators, strip leading slash
-          const clean = item.replace(/\\/g, '/').replace(/^\/+/, '');
-          // Escape rclone glob special chars: [ ] { } * ? \
-          const escaped = clean.replace(/[\[\]{}*?\\]/g, '\\$&');
-          const isFile = /\.[^/]{1,10}$/.test(clean); // has extension → file
-          if (isFile) {
-            transferArgs.push('--include', escaped);
-          } else {
-            // folder: include all contents + the folder itself
-            transferArgs.push('--include', `${escaped}/**`);
-            transferArgs.push('--include', escaped);
-          }
-        }
-        transferArgs.push('--exclude', '*');
       }
 
       const cmdStr = `${effectiveSource} → ${effectiveDest}`;
@@ -481,13 +633,12 @@ export class RcloneService {
               const eta = data.stats.eta;
               const transferring = data.stats.transferring || [];
 
-              // rclone data.stats.bytes is ALREADY cumulative total bytes transferred across all files (including active streams).
-              // data.stats.totalBytes is the full expected payload size.
+              if (rawTotal > 0 || rawTransferred > 0 || transferring.length > 0) {
+                if (rawTotal > peakTotal) peakTotal = rawTotal;
+                if (rawTransferred > peakTransferred) peakTransferred = rawTransferred;
+              }
               const total = rawTotal > peakTotal ? rawTotal : peakTotal;
-              if (rawTotal > peakTotal) peakTotal = rawTotal;
-
               const transferred = rawTransferred > peakTransferred ? rawTransferred : peakTransferred;
-              if (rawTransferred > peakTransferred) peakTransferred = rawTransferred;
 
               // Smoothing speed
               if (instantSpeed > 0) {
@@ -557,15 +708,23 @@ export class RcloneService {
 
       proc.on('close', code => {
         this.cleanupBridge(record);
+        const filesFromFile = path.join(this.configDir, `files_${jobId}.txt`);
+        try { if (fs.existsSync(filesFromFile)) fs.unlinkSync(filesFromFile); } catch (_) {}
         if (record.status.status === 'completed') return; // already marked done
         if (code === 0) {
-          record.status.status = 'completed';
-          record.status.stats.progressPct = 100;
-          record.status.stats.speed = '0 B/s';
-          record.status.stats.eta = '0s';
-          const xferred = record.status.stats.transferred;
-          const tot = record.status.stats.total;
-          record.status.logs.push(`✓ Transfer complete (${xferred} of ${tot})`);
+          if (peakTotal === 0 && selectedItems && selectedItems.length > 0) {
+            record.status.status = 'failed';
+            record.status.error = 'No matching files found to transfer';
+            record.status.logs.push('✗ Transfer finished with 0 files transferred (no match found)');
+          } else {
+            record.status.status = 'completed';
+            record.status.stats.progressPct = 100;
+            record.status.stats.speed = '0 B/s';
+            record.status.stats.eta = '0s';
+            const xferred = record.status.stats.transferred;
+            const tot = record.status.stats.total;
+            record.status.logs.push(`✓ Transfer complete (${xferred} of ${tot})`);
+          }
         } else if (record.status.status !== 'stopped') {
           record.status.status = 'failed';
           const lastErr = record.status.logs.filter((l: string) => l.startsWith('[error]') || l.startsWith('[warning]')).pop();

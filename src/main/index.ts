@@ -26,8 +26,10 @@ import { explorerService } from './explorer-service';
 import { MdnsService } from './mdns';
 import { PairingManager } from './pairing';
 import { startHttpServer } from './http-server';
+import { launchVlc, stopVlc, ftpSize } from './ftp-stream';
 import { TransferOrchestrator, OrchestratorEvent } from './transfer-orchestrator';
 import { queryWifiInfo } from './wifi-info';
+import { LanSpeedtestService, SpeedtestProgressEvent } from './speedtest-lan';
 import { runBenchmark } from './benchmark';
 import { isNativeCoreAvailable } from './core-loader';
 import { initLogger, log } from './logger';
@@ -75,16 +77,31 @@ async function queueShares(paths: string[]) {
   mainWindow.focus();
   mainWindow.webContents.send('share:pending', await shareInfo());
 }
+const activeNotifs = new Set<Notification>();
+async function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) { await createWindow(); }
+  const w = mainWindow as BrowserWindow | null;
+  if (!w || w.isDestroyed()) return;
+  if (w.isMinimized()) w.restore();
+  if (!w.isVisible()) w.show();
+  w.setAlwaysOnTop(true);
+  w.show();
+  w.focus();
+  w.setAlwaysOnTop(false);
+  app.focus({ steal: true });
+}
 let mdns: MdnsService | null = null;
 let orchestrator: TransferOrchestrator | null = null;
 let pairManager: PairingManager | null = null;
 let store: StateStore | null = null;
 let httpPort = 0;
+let serverReady: Promise<void> = Promise.resolve(); // resolves once HTTP/HTTPS URLs are final
 let baseUrl = '';
 let httpClose: (() => Promise<void>) | null = null; // HTTP server shutdown handle
 // Shared secret for the built-in speed test endpoint — lets the desktop
 // self-test its own transfer engine without being a paired device.
 let speedtestKey = randomBytes(24).toString('base64url');
+let lanSpeedtestService: LanSpeedtestService | null = null;
 let lanBeamIpUrl = '';   // direct-IP fallback link shown under the QR
 let lanBeamHttpsUrl = ''; // HTTPS URL for secure-context features (folder picker / Drive)
 
@@ -133,6 +150,7 @@ async function createWindow() {
     minWidth: 420,
     minHeight: 480,
     backgroundColor: '#000000',
+    show: false,
     icon: windowIcon,
     titleBarStyle: 'hidden',
     titleBarOverlay:
@@ -152,6 +170,7 @@ async function createWindow() {
   });
 
   mainWindow.removeMenu();
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
 
   await mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   if (process.env.NODE_ENV === 'development') mainWindow.webContents.openDevTools({ mode: 'detach' });
@@ -229,7 +248,7 @@ async function refreshQr() {
 }
 
 function registerIpc() {
-  ipcMain.handle('state:get', () => ({
+  ipcMain.handle('state:get', async () => { await serverReady; return {
     settings: store!.settings,
     pairedDevices: store!.pairedDevices,
     history: store!.history.slice(0, 100),
@@ -242,7 +261,7 @@ function registerIpc() {
     nativeCoreAvailable: isNativeCoreAvailable(),
     appVersion: APP_VERSION,
     qr: currentQr,
-  }));
+  }; });
 
   ipcMain.handle('settings:update', (_e, patch) => {
     const next = store!.updateSettings(patch);
@@ -384,11 +403,97 @@ function registerIpc() {
     };
   });
 
+  // Real LAN Speedtest IPC (Ookla-style LAN benchmark)
+  ipcMain.handle('speedtest:get-targets', async () => {
+    if (!lanSpeedtestService && store) {
+      lanSpeedtestService = new LanSpeedtestService(store, httpPort || 0, speedtestKey);
+    }
+    if (!lanSpeedtestService) return { targets: [], wifi: { connected: false } };
+    return await lanSpeedtestService.getTargets();
+  });
+
+  ipcMain.handle('speedtest:start-lan', async (_e, targetId: string) => {
+    if (!lanSpeedtestService && store) {
+      lanSpeedtestService = new LanSpeedtestService(store, httpPort || 0, speedtestKey);
+    }
+    if (!lanSpeedtestService) throw new Error('Speedtest service unavailable');
+    await lanSpeedtestService.runTest(targetId, (progress: SpeedtestProgressEvent) => {
+      mainWindow?.webContents.send('speedtest:progress', progress);
+    });
+    return { ok: true };
+  });
+
+  ipcMain.handle('speedtest:stop', () => {
+    lanSpeedtestService?.abort();
+    return { ok: true };
+  });
+
+  // startDrag MUST be synchronous — use ipcMain.on + event.sender.startDrag
+  ipcMain.on('app:start-drag', (event, filePaths: string | string[]) => {
+    const paths = (Array.isArray(filePaths) ? filePaths : [filePaths]).filter(Boolean);
+    if (!paths.length) return;
+    const iconPath = path.join(__dirname, '../../assets/icon.png');
+    const icon = nativeImage.createFromPath(iconPath).isEmpty()
+      ? nativeImage.createEmpty()
+      : nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 });
+    event.sender.startDrag({ file: paths[0], icon });
+  });
+
   ipcMain.handle('app:minimize', () => mainWindow?.minimize());
   ipcMain.handle('app:close', () => mainWindow?.close());
   ipcMain.handle('app:toggle-maximize', () => {
     if (!mainWindow) return;
     if (mainWindow.isMaximized()) mainWindow.unmaximize(); else mainWindow.maximize();
+  });
+
+  // Stream Vault IPC
+  // Saved FTP devices (with credentials) live in the store; make sure they are
+  // registered with the explorer service so Stream Vault works on cold start
+  // without visiting the Explorer first.
+  const ensureStoredFtpRegistered = () => {
+    if (!store) return;
+    for (const ftp of store.ftpDevices) {
+      explorerService.registerFtpDevice(ftp.id, ftp.name, {
+        host: ftp.host,
+        port: ftp.port,
+        user: ftp.user,
+        password: ftp.password,
+      });
+    }
+  };
+  ensureStoredFtpRegistered();
+  ipcMain.handle('app:open-external', (_e, targetUrl: string) => shell.openExternal(targetUrl));
+  ipcMain.handle('ftp-stream:get-url', (_e, opts: { deviceId: string; remotePath: string }) => {
+    ensureStoredFtpRegistered();
+    let rp = (opts.remotePath || '/').replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').trim();
+    if (!rp.startsWith('/')) rp = '/' + rp;
+    const encoded = encodeURIComponent(rp);
+    return `http://127.0.0.1:${httpPort}/ftp-stream?device=${opts.deviceId}&path=${encoded}`;
+  });
+  ipcMain.handle('ftp-stream:play', async (_e, opts: { deviceId: string; remotePath: string; name?: string }) => {
+    ensureStoredFtpRegistered();
+    let rp = (opts.remotePath || '/').replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').trim();
+    if (!rp.startsWith('/')) rp = '/' + rp;
+    const fcfg = (explorerService as any).ftpConfigs?.get(opts.deviceId);
+    if (fcfg) await ftpSize(fcfg, rp).catch(() => -1); // warm: size + REST probe + pooled session before VLC asks
+    const url = `http://127.0.0.1:${httpPort}/ftp-stream?device=${opts.deviceId}&path=${encodeURIComponent(rp)}`;
+    return launchVlc(url, opts.name || rp.split('/').pop() || 'Stream', (s) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ftp-stream:state', s);
+    });
+  });
+  ipcMain.handle('ftp-stream:stop', () => { stopVlc(); });
+  ipcMain.handle('ftp-stream:get-devices', () => {
+    ensureStoredFtpRegistered();
+    return explorerService.getFtpDevices();
+  });
+  ipcMain.handle('ftp-stream:list', async (_e, opts: { deviceId: string; path?: string }) => {
+    try {
+      ensureStoredFtpRegistered();
+      const items = await explorerService.listFtpForStream(opts.deviceId, opts.path || '/');
+      return { ok: true, items };
+    } catch (err: any) {
+      return { ok: false, error: err.message || String(err), items: [] };
+    }
   });
 
   // Keep the display awake while the enlarged QR lightbox is open so the
@@ -483,7 +588,11 @@ function registerIpc() {
           name: ftp.name || `FTP (${ftp.host})`,
           kind: 'phone',
           rootPath: `ftp://${ftp.id}/`,
-        });
+          host: ftp.host,
+          port: ftp.port,
+          user: ftp.user ?? '',
+          hasPassword: !!ftp.password,
+        } as any);
       }
     }
     return localDevices;
@@ -503,7 +612,7 @@ function registerIpc() {
     return result;
   });
 
-  ipcMain.handle('explorer:add-ftp', async (_e, config: { host: string; port?: number; user?: string; password?: string; name?: string }) => {
+  ipcMain.handle('explorer:add-ftp', async (_e, config: { host: string; port?: number; user?: string; password?: string; name?: string; editingId?: string }) => {
     try {
       const host = (config.host || '').trim();
       const port = Number(config.port) || 21;
@@ -511,15 +620,28 @@ function registerIpc() {
       const id = 'ftp-' + host.replace(/[^a-zA-Z0-9]/g, '_') + '-' + port;
       const name = (config.name || '').trim() || `Phone FTP (${host})`;
 
+      // If editing and user left password blank (sentinel), preserve the saved one
+      let password = config.password;
+      if (password === '__KEEP__' && config.editingId && store) {
+        const existing = store.ftpDevices.find((d: any) => d.id === config.editingId);
+        password = existing?.password;
+      }
+
       const device = {
         id,
         name,
         host,
         port,
         user: config.user,
-        password: config.password,
+        password,
         addedAt: Date.now(),
       };
+
+      // If editing a different id (port changed), remove old entry first
+      if (config.editingId && config.editingId !== id) {
+        store?.removeFtpDevice(config.editingId);
+        explorerService.unregisterFtpDevice(config.editingId);
+      }
 
       // Register and test directory listing to verify credentials and connectivity immediately
       explorerService.registerFtpDevice(id, name, device);
@@ -586,6 +708,15 @@ function registerIpc() {
             try { s.destroy(); } catch {}
             if (open) {
               const id = 'ftp-' + host.replace(/[^a-zA-Z0-9]/g, '_') + '-' + port;
+              // Never overwrite a saved device: it holds the user's credentials/name.
+              const saved = store?.ftpDevices.find(d => d.id === id);
+              if (saved) {
+                explorerService.registerFtpDevice(id, saved.name, {
+                  host: saved.host, port: saved.port, user: saved.user, password: saved.password,
+                });
+                resolve({ found: true, device: { ...saved, password: undefined } });
+                return;
+              }
               const name = `Phone Storage (${host})`;
               const device = { id, name, host, port, addedAt: Date.now() };
               explorerService.registerFtpDevice(id, name, device);
@@ -691,13 +822,22 @@ function registerIpc() {
     let bytesSent = 0;
     const startTime = Date.now();
     let lastProgress = 0;
+    let windowStartTime = Date.now();
+    let windowBytesSent = 0;
 
     const sparklineHistory: number[] = [];
     let knownTotal = opts.totalBytes && opts.totalBytes > 0 ? opts.totalBytes : 0;
 
     const emitProgress = (b: number) => {
       bytesSent += b;
+      windowBytesSent += b;
       sendProgressEvent();
+    };
+    (emitProgress as any).notifyWarning = (warnMsg: string) => {
+      mainWindow?.webContents.send('transfer:warning', {
+        transferId: tid,
+        message: warnMsg,
+      });
     };
     (emitProgress as any).setTotalBytes = (newTotal: number) => {
       knownTotal = newTotal;
@@ -708,14 +848,19 @@ function registerIpc() {
       const now = Date.now();
       if (force || now - lastProgress > 100) {
         lastProgress = now;
-        const elapsedSec = (now - startTime) / 1000 || 0.001;
-        const mbps = (bytesSent * 8) / (elapsedSec * 1024 * 1024);
+        const totalElapsedSec = (now - startTime) / 1000 || 0.001;
+        const windowElapsedSec = (now - windowStartTime) / 1000 || 0.001;
+        const mbps = (windowBytesSent * 8) / (windowElapsedSec * 1024 * 1024);
+        if (windowElapsedSec >= 1.0) {
+          windowStartTime = now;
+          windowBytesSent = 0;
+        }
         sparklineHistory.push(mbps);
         if (sparklineHistory.length > 30) sparklineHistory.shift();
 
         const curTotal = knownTotal > 0 ? knownTotal : Math.max(bytesSent, 1);
         const remainingBytes = Math.max(0, curTotal - bytesSent);
-        const bytesPerSec = elapsedSec > 0 ? bytesSent / elapsedSec : 1;
+        const bytesPerSec = totalElapsedSec > 0 ? bytesSent / totalElapsedSec : 1;
         const etaMs = knownTotal > 0 && bytesPerSec > 0 ? Math.round((remainingBytes / bytesPerSec) * 1000) : 0;
 
         mainWindow?.webContents.send('transfer:event', {
@@ -858,6 +1003,44 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('explorer:rename', async (_e, opts: { targetPath: string; newName: string }) => {
+    if (!opts?.targetPath || !opts?.newName) return { ok: false, error: 'Missing path or name' };
+    try {
+      const dest = path.join(path.dirname(opts.targetPath), path.basename(opts.newName));
+      await fs.rename(opts.targetPath, dest);
+      explorerService.invalidateDirCache(path.dirname(opts.targetPath));
+      return { ok: true, newPath: dest };
+    } catch (err: any) {
+      log.error('Failed to rename item:', err);
+      return { ok: false, error: err?.message || 'Rename failed' };
+    }
+  });
+
+  ipcMain.handle('explorer:delete', async (_e, targetPath: string) => {
+    if (!targetPath) return { ok: false, error: 'Missing path' };
+    try {
+      await shell.trashItem(targetPath);
+      explorerService.invalidateDirCache(path.dirname(targetPath));
+      return { ok: true };
+    } catch (err: any) {
+      log.error('Failed to delete item:', err);
+      return { ok: false, error: err?.message || 'Delete failed' };
+    }
+  });
+
+  ipcMain.handle('explorer:mkdir', async (_e, opts: { parentPath: string; folderName: string }) => {
+    if (!opts?.parentPath || !opts?.folderName) return { ok: false, error: 'Missing path or folder name' };
+    try {
+      const dest = path.join(opts.parentPath, path.basename(opts.folderName));
+      await fs.mkdir(dest, { recursive: true });
+      explorerService.invalidateDirCache(opts.parentPath);
+      return { ok: true, path: dest };
+    } catch (err: any) {
+      log.error('Failed to create folder:', err);
+      return { ok: false, error: err?.message || 'Create folder failed' };
+    }
+  });
+
   ipcMain.handle('explorer:search', async (_e, opts: { scope: 'folder' | 'drive'; targetPath: string; query: string; deviceId?: string }) => {
     return await explorerService.searchFiles(opts);
   });
@@ -938,7 +1121,30 @@ function registerIpc() {
 
 
   // Forward orchestrator events to the renderer
+  // Progress events are coalesced to ~10/s per transfer (leading + trailing):
+  // fast LANs fire one per chunk, each a full IPC + renderer DOM update.
+  const progLast = new Map<string, number>();
+  const progPending = new Map<string, { ev: OrchestratorEvent; t: NodeJS.Timeout }>();
   orchestrator!.on('event', (ev: OrchestratorEvent) => {
+    const id = (ev as any).transferId as string;
+    if (ev.type === 'inbound:progress' || ev.type === 'outbound:progress') {
+      const now = Date.now();
+      const wait = 100 - (now - (progLast.get(id) ?? 0));
+      if (wait > 0) {
+        const p = progPending.get(id);
+        if (p) p.ev = ev;
+        else progPending.set(id, { ev, t: setTimeout(() => {
+          const q = progPending.get(id); progPending.delete(id);
+          if (q) { progLast.set(id, Date.now()); mainWindow?.webContents.send('transfer:event', q.ev); }
+        }, wait) });
+        return;
+      }
+      progLast.set(id, now);
+    } else if (id) {
+      const p = progPending.get(id);
+      if (p) { clearTimeout(p.t); progPending.delete(id); }
+      if (ev.type === 'inbound:complete' || ev.type === 'outbound:complete') progLast.delete(id);
+    }
     mainWindow?.webContents.send('transfer:event', ev);
 
     // OS notification + sound when transfer completes and app is not focused.
@@ -958,9 +1164,9 @@ function registerIpc() {
           icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
           silent: false,
         });
-        notif.on('click', () => {
-          if (win && !win.isDestroyed()) { win.show(); win.focus(); }
-        });
+        activeNotifs.add(notif);
+        notif.on('click', () => { activeNotifs.delete(notif); void showMainWindow(); });
+        notif.on('close', () => activeNotifs.delete(notif));
         notif.show();
       }
     }
@@ -1060,7 +1266,7 @@ function startNetworkWatcher() {
     // Let DHCP / adapter bring-up settle before re-deriving the address.
     settling = setTimeout(apply, 800);
   };
-  setInterval(check, 1000);
+  setInterval(check, 3000);
   powerMonitor.on('resume', () => setTimeout(check, 1500));
   powerMonitor.on('unlock-screen', () => setTimeout(check, 500));
 }
@@ -1113,6 +1319,13 @@ async function boot() {
   const httpPortConfigured = store.settings.httpPort || 54321;
   const lanIp = pickBestLanIp();
 
+  // Window + IPC go up NOW; state:get awaits serverReady so the renderer
+  // never sees an empty port/URL while cert gen / bind is still running.
+  let markReady!: () => void;
+  serverReady = new Promise<void>(r => { markReady = r; });
+  registerIpc();
+  const windowP = createWindow();
+
   const httpHandle = await startHttpServer({
     port: httpPortConfigured,
     hostname: lanIp,
@@ -1135,6 +1348,7 @@ async function boot() {
   });
   httpPort = httpHandle.port;
   httpClose = httpHandle.close;
+  lanSpeedtestService = new LanSpeedtestService(store!, httpPort, speedtestKey);
   if (httpHandle.httpsUrl) {
     lanBeamHttpsUrl = httpHandle.httpsUrl;
     log.info(`[https] secure context server: ${lanBeamHttpsUrl}`);
@@ -1147,15 +1361,14 @@ async function boot() {
   lanBeamIpUrl = ipUrl;
   if (httpHandle.httpsUrl) lanBeamHttpsUrl = httpHandle.httpsUrl.replace(/\/\/[^:]+/, `//${lanIp}`);
   log.info(`[boot] pairing URL: ${baseUrl}`);
-
-  await registerIpc();
+  markReady();
 
   // Instant Shell: the window goes up FIRST. QR generation (CPU-bound), the
   // mDNS announce/browse and the tray now OVERLAP the page load instead of
   // serializing ahead of it — on a cold HDD the window appears that much
   // earlier. The renderer receives the QR through the pairing:qr event
   // (subscribed before its first await), so nothing functional changes.
-  await createWindow();
+  await windowP;
 
   // Advertise via mDNS with the PERMANENT hostname (lanbeam.local A record).
   // The QUIC port (Rust core) is advertised separately when the core is built.
@@ -1261,6 +1474,7 @@ async function boot() {
 // ------------------------------------------------------------------
 async function bootBenchmark() {
   await app.whenReady();
+  if (process.platform === 'win32') app.setAppUserModelId('com.lanbeam.app');
   const storeB = new StateStore();
   const orch = new TransferOrchestrator(storeB);
   const outDir = path.join(app.getPath('userData'), 'benchmark-results');
@@ -1285,8 +1499,12 @@ if (process.argv.includes('--benchmark')) {
   if (!app.requestSingleInstanceLock()) {
     app.quit();
   } else {
+    if (process.platform === 'win32') app.setAppUserModelId('com.lanbeam.app');
     pendingShares.push(...sharesFromArgv(process.argv));
-    app.on('second-instance', (_e, argv) => { queueShares(sharesFromArgv(argv)); });
+    app.on('second-instance', (_e, argv) => {
+      void showMainWindow();
+      queueShares(sharesFromArgv(argv));
+    });
     app.whenReady().then(boot).catch(err => console.error('Boot failed:', err));
   }
 

@@ -14,8 +14,8 @@ const state = {
   deviceId: localStorage.getItem('lanbeam:deviceId') || randomDeviceId(),
   pairSecret: null,          // Remember-Me secret — reconnects WITHOUT the QR forever
   webTransportAvailable: false,
-  maxParallelStreams: 8,
-  defaultChunkSize: 4 * 1024 * 1024, // 4MB
+  maxParallelStreams: 16,
+  defaultChunkSize: 32 * 1024 * 1024, // 32MB max chunk saturation
   altOrigin: '',     // second address of the SAME PC (dual-origin lane sharding)
   pcWifi: null,      // PC's live radio state — powers the speed-test physics panel
   queue: [],  // { id, name, size, file, sent, total, status, chunks: [{idx, sent}], targetName? }
@@ -1276,10 +1276,9 @@ function xhrUpload(url, headers, body, onProgress, crossOrigin) {
     for (const k in headers) x.setRequestHeader(k, headers[k]);
     // Stall watchdog: a jammed Wi-Fi link can hang a socket forever. If no
     // bytes move for 25s, abort so the caller's retry opens a fresh connection.
-    // 8s stall watchdog — shorter than the previous 25s so retries start
-    // quickly when the mobile OS freezes or kills the connection.
-    let wd = setTimeout(() => x.abort(), 8000);
-    const kick = () => { clearTimeout(wd); wd = setTimeout(() => x.abort(), 8000); };
+    // 16s watchdog: ample cushion so massive 32MB chunks don't falsely abort on packet retransmits
+    let wd = setTimeout(() => x.abort(), 16000);
+    const kick = () => { clearTimeout(wd); wd = setTimeout(() => x.abort(), 16000); };
     // Abort immediately when the tab goes invisible — the OS will likely freeze
     // the XHR anyway; abort first so pump() retries the instant we come back.
     const _onHide = () => { if (document.visibilityState === 'hidden') x.abort(); };
@@ -1375,9 +1374,8 @@ async function pump() {
 
     // Use a single, reliable origin. Mobile hotspots choke when spraying
     // chunks across multiple addresses/hostnames (mDNS timeouts, radio congestion).
-    // 3 parallel workers on a single origin is the proven sweet spot for mobile Wi-Fi:
-    // saturates the link without bufferbloat or TCP packet collisions.
-    const maxConns = 3;
+    const origins = laneOrigins();
+    const maxConns = origins.length > 1 ? 12 : 6;
     let nextIdx = 0;
     next.doneBytes = 0;
     for (const i of have) if (chunks[i]) next.doneBytes += chunks[i].length;
@@ -1389,8 +1387,8 @@ async function pump() {
       const t = Date.now();
       if (t - _lastR > 100) { _lastR = t; renderQueue(); }
     };
-    const chunkPath = `/api/transfer/${transferId}/chunk`;
-    const workers = Array.from({ length: Math.max(1, Math.min(maxConns, totalChunks)) }, async () => {
+    const workers = Array.from({ length: Math.max(1, Math.min(maxConns, totalChunks)) }, async (_, workerIdx) => {
+      let useAlt = origins.length > 1 && (workerIdx % 2 === 1);
       while (true) {
         const idx = nextIdx++;
         if (idx >= totalChunks) break;
@@ -1400,16 +1398,22 @@ async function pump() {
         let status = 0, tries = 0;
         while (true) {
           try {
+            const chunkPath = `${(useAlt && state.altOrigin) ? state.altOrigin : ''}/api/transfer/${transferId}/chunk`;
             status = await xhrUpload(chunkPath, authHeaders({
               'Content-Type': 'application/octet-stream',
               'X-Chunk-Index': String(idx),
               'X-Compressed': chunk.compressed ? '1' : '0',
-            }), blob, (loaded) => { inflight[idx] = loaded; paint(); }, false);
+            }), blob, (loaded) => { inflight[idx] = loaded; paint(); }, useAlt);
             break;
           } catch (e) {
             delete inflight[idx];
+            if (useAlt) {
+              // Alt origin failed on mobile; silently failover back to primary origin
+              useAlt = false;
+              continue;
+            }
             if (++tries >= 5) throw e;
-            await new Promise(r => setTimeout(r, Math.min(3000, 300 * tries * tries)));
+            await new Promise(r => setTimeout(r, Math.min(2000, 200 * tries * tries)));
           }
         }
         delete inflight[idx];
@@ -1432,7 +1436,8 @@ async function pump() {
     next.phase = '';
     _idb.del(next.id);
     renderQueue();
-    toast(next.targetSelf ? `${next.name} sent` : `${next.name} sent to ${next.targetName}`);
+    const destName = next.targetName || (state.selfDevice?.name || 'This PC');
+    toast(next.targetSelf ? `${next.name} sent` : `${next.name} sent to ${destName}`);
   } catch (err) {
     console.error('[lanbeam] send failed:', err);
     if (err && err.fatal) {
@@ -2272,8 +2277,8 @@ function updateDownloadProgress(tid, sent) {
 const LANE_COUNT = 6;    // per ORIGIN — the browser's per-host HTTP/1.1 pool
 let _lanesBusy = false;  // true while lane traffic owns the connection budget
 let _pumpBusy = false;   // true while an upload pump owns the connection budget
-const LANE_MIN_SIZE = 8 * 1024 * 1024;   // below this a single stream is instant
-const LANE_MAX_RETRIES = 3;
+const LANE_MIN_SIZE = 4 * 1024 * 1024;   // 4MB+ triggers parallel matrix immediately
+const LANE_MAX_RETRIES = 5;
 
 /** True while a speed test, lane download or upload pump is actively moving
  *  bytes. Every background poll (/pending, the 1.2s status sync, heartbeat)
@@ -2422,7 +2427,7 @@ async function laneStreamDownload(tid, namePromise, totalSize, url) {
         if (useAlt) { useAlt = false; continue; }
         attempts++;
         if (attempts > LANE_MAX_RETRIES) throw err;
-        await new Promise(r => setTimeout(r, 350 * attempts));
+        await new Promise(r => setTimeout(r, Math.min(1500, 150 * attempts)));
         // pos is wherever this lane died → resume from exactly there
       }
     }

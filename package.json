@@ -1,10 +1,10 @@
 {
   "name": "lanbeam",
-  "version": "1.1.0",
+  "version": "2.0.2",
   "description": "LANBeam — Record-breaking zero-config LAN file transfer. Electron + Rust (napi-rs) + QUIC + BLAKE3 Merkle + zstd + mDNS.",
   "main": "dist/main/index.js",
   "author": "LANBeam",
-  "license": "TBD",
+  "license": "FOR SALE",
   "scripts": {
     "build:ts": "tsc -p tsconfig.json",
     "build:native": "node scripts/build-native.js",
@@ -15,6 +15,7 @@
     "dev": "npm run build:ts && npm run build:renderer && npm run build:phone && electron .",
     "start": "npm run build:ts && npm run build:renderer && npm run build:phone && electron .",
     "bench": "npm run build:ts && electron . --benchmark",
+    "zip": "node scripts/zip-checkpoint.js",
     "dist": "npm run build && electron-builder --win",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
