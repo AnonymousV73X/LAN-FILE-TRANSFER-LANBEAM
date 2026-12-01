@@ -6,6 +6,7 @@
  * Rust core read from when configuring the transfer engine.
  */
 import Store from 'electron-store';
+import { safeStorage } from 'electron';
 import { v4 as uuidv4 } from 'uuid';
 
 export interface FtpDevice {
@@ -101,6 +102,23 @@ const DEFAULT_SETTINGS: Settings = {
   sendQueueMode: 'sequential',
   speedUnit: 'mBps',
 };
+
+const FTP_ENC = 'enc:';
+function encryptSecret(p?: string): string | undefined {
+  if (!p || p.startsWith(FTP_ENC)) return p;
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      return FTP_ENC + safeStorage.encryptString(p).toString('base64');
+    }
+  } catch { /* fall through to plaintext */ }
+  return p;
+}
+function decryptSecret(p?: string): string | undefined {
+  if (!p || !p.startsWith(FTP_ENC)) return p;
+  try {
+    return safeStorage.decryptString(Buffer.from(p.slice(FTP_ENC.length), 'base64'));
+  } catch { return undefined; }
+}
 
 export class StateStore {
   private store: Store<AppState>;
@@ -278,14 +296,22 @@ export class StateStore {
     return this.read('localDeviceId');
   }
 
+  /** FTP devices with passwords decrypted (stored encrypted via OS keychain). */
   get ftpDevices(): FtpDevice[] {
-    return this.read('ftpDevices') || [];
+    const raw = this.read('ftpDevices') || [];
+    // One-time migration: encrypt any legacy plaintext passwords.
+    if (raw.some(d => d.password && !d.password.startsWith(FTP_ENC))) {
+      const migrated = raw.map(d => ({ ...d, password: encryptSecret(d.password) }));
+      if (migrated.some(d => d.password?.startsWith(FTP_ENC))) this.write('ftpDevices', migrated);
+    }
+    return (this.read('ftpDevices') || []).map(d => ({ ...d, password: decryptSecret(d.password) }));
   }
 
   addFtpDevice(device: FtpDevice): FtpDevice[] {
     const list = (this.read('ftpDevices') || []).filter(d => d.id !== device.id);
-    list.push(device);
+    list.push({ ...device, password: encryptSecret(device.password) });
     this.write('ftpDevices', list);
+    this.flush();
     return list;
   }
 

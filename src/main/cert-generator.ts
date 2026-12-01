@@ -3,8 +3,28 @@ const path = require('path');
 const fs = require('fs');
 
 export function getOrCreateCertificate(storageDir: string, extraHost?: string): { cert: string; key: string } {
-  const certFile = path.join(storageDir, 'lanbeam-cert.pem');
-  const keyFile = path.join(storageDir, 'lanbeam-key.pem');
+  const { app } = require('electron');
+  const pemDir = path.join(app.getPath('userData'), '.PEM');
+  const certFile = path.join(pemDir, 'lanbeam-cert.pem');
+  const keyFile = path.join(pemDir, 'lanbeam-key.pem');
+
+  // One-time migration: pull legacy PEMs out of the download folder
+  // (root and the interim <downloads>/.PEM) into userData/.PEM
+  try {
+    for (const dir of [storageDir, path.join(storageDir, '.PEM')]) {
+      for (const f of ['lanbeam-cert.pem', 'lanbeam-key.pem']) {
+        const old = path.join(dir, f);
+        if (!fs.existsSync(old)) continue;
+        fs.mkdirSync(pemDir, { recursive: true });
+        const dest = path.join(pemDir, f);
+        if (!fs.existsSync(dest)) {
+          try { fs.renameSync(old, dest); } catch { fs.copyFileSync(old, dest); fs.unlinkSync(old); }
+        } else fs.unlinkSync(old);
+      }
+    }
+    const legacyDir = path.join(storageDir, '.PEM');
+    if (fs.existsSync(legacyDir) && fs.readdirSync(legacyDir).length === 0) fs.rmdirSync(legacyDir);
+  } catch (_) {}
 
   try {
     if (fs.existsSync(certFile) && fs.existsSync(keyFile)) {
@@ -74,7 +94,7 @@ export function getOrCreateCertificate(storageDir: string, extraHost?: string): 
   const pemKey = pki.privateKeyToPem(keys.privateKey);
 
   try {
-    if (!fs.existsSync(storageDir)) fs.mkdirSync(storageDir, { recursive: true });
+    fs.mkdirSync(pemDir, { recursive: true });
     fs.writeFileSync(certFile, pemCert, 'utf8');
     fs.writeFileSync(keyFile, pemKey, 'utf8');
   } catch (err) {

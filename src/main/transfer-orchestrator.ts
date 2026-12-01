@@ -595,18 +595,24 @@ export class TransferOrchestrator extends EventEmitter {
     let integrityOk = true;
     try {
       const outPath = path.join(transfer.outputDir, transfer.manifest.fileName);
-      const handle = await fs.open(outPath, 'r');
-      try {
-        for (const chunk of transfer.manifest.chunks) {
-          const buf = Buffer.allocUnsafe(chunk.length);
-          await handle.read(buf, 0, chunk.length, chunk.offset);
-          const isFnvPlaceholder = typeof chunk.hash === 'string' && (chunk.hash.startsWith('fnv0') || (chunk.hash.length === 64 && chunk.hash.slice(0, 8).repeat(8) === chunk.hash));
-          if (!isFnvPlaceholder && !core.verifyChunk(buf, chunk.hash)) {
-            integrityOk = false;
-            break;
+      // Placeholder (fnv0) chunks have nothing to verify — never read them
+      // back. Previously every byte of a multi-GB file was re-read from disk
+      // for no check at all, which was the long hang at 100%.
+      const isPh = (h: any) => typeof h === 'string' && (h.startsWith('fnv0') || (h.length === 64 && h.slice(0, 8).repeat(8) === h));
+      const toVerify = transfer.manifest.chunks.filter((c: any) => !isPh(c.hash));
+      if (toVerify.length > 0) {
+        const handle = await fs.open(outPath, 'r');
+        try {
+          for (const chunk of toVerify) {
+            const buf = Buffer.allocUnsafe(chunk.length);
+            await handle.read(buf, 0, chunk.length, chunk.offset);
+            if (!core.verifyChunk(buf, chunk.hash)) {
+              integrityOk = false;
+              break;
+            }
           }
-        }
-      } finally { await handle.close(); }
+        } finally { await handle.close(); }
+      }
     } catch { integrityOk = false; }
 
     const outputPath = path.join(transfer.outputDir, transfer.manifest.fileName);

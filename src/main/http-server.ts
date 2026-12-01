@@ -23,6 +23,7 @@ import { explorerService } from './explorer-service';
  */
 import http from 'http';
 import https from 'https';
+import { ftpSize, pumpRange } from './ftp-stream';
 import { promises as fs, createReadStream, type Stats as FsStats } from 'fs';
 import * as path from 'path';
 import { URL } from 'url';
@@ -414,6 +415,48 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
           res.end(data);
         } catch {
           res.writeHead(404); res.end('Not found');
+        }
+        return;
+      }
+
+      // ---------------------------------------------------------------
+      // Stream Vault — FTP HTTP Range proxy (localhost only, no auth)
+      // GET /ftp-stream?device=<id>&path=<encoded>
+      // ---------------------------------------------------------------
+      if (pathname === '/ftp-stream' && (req.method === 'GET' || req.method === 'HEAD')) {
+        const ra = req.socket.remoteAddress ?? '';
+        if (!(ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1')) { res.writeHead(403); res.end('Forbidden'); return; }
+        const deviceId = parsed.searchParams.get('device') ?? '';
+        const remotePath = parsed.searchParams.get('path') ?? '';
+        const cfg = (explorerService as any).ftpConfigs?.get(deviceId);
+        if (!cfg || !remotePath) { res.writeHead(cfg ? 400 : 404); res.end(); return; }
+        try {
+          const size = await ftpSize(cfg, remotePath);
+          if (size < 0) { res.writeHead(502); res.end('SIZE failed'); return; }
+          let rs = 0, re = size - 1, partial = false;
+          const m = /bytes=(\d*)-(\d*)/.exec(String(req.headers['range'] ?? ''));
+          if (m && (m[1] || m[2])) {
+            partial = true;
+            if (m[1]) { rs = parseInt(m[1], 10); if (m[2]) re = Math.min(parseInt(m[2], 10), size - 1); }
+            else { rs = Math.max(0, size - parseInt(m[2], 10)); }
+          }
+          if (rs >= size || rs > re) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); res.end(); return; }
+          res.writeHead(partial ? 206 : 200, {
+            'Content-Type': mimeForFile(remotePath.split('/').pop() ?? ''),
+            'Content-Length': re - rs + 1,
+            ...(partial ? { 'Content-Range': `bytes ${rs}-${re}/${size}` } : {}),
+            'Accept-Ranges': 'bytes',
+            'Cache-Control': 'no-store',
+            'Connection': 'keep-alive',
+          });
+          if (req.method === 'HEAD') { res.end(); return; }
+          res.socket?.setNoDelay(true);
+          const ac = new AbortController();
+          res.on('close', () => ac.abort());
+          await pumpRange(cfg, remotePath, rs, re, res, ac.signal);
+          res.end();
+        } catch (e: any) {
+          if (!res.headersSent) { res.writeHead(502); res.end(String(e?.message ?? e)); } else res.destroy();
         }
         return;
       }
@@ -988,11 +1031,9 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
           // phone vanished part-way through.
           resp.on('close', () => opts.orchestrator.noteOutboundStreamClose(transferId));
         };
-        // 1MB read-ahead chunks: on a multi-hundred-Mbps LAN the 64KB
-        // default means ~16 syscalls + stream-ticks per MB, which throttles
-        // fast links. Bigger reads = fewer round trips through the event
-        // loop, same bytes, no buffering delay (disk read-ahead is µs-scale).
-        const READ_CHUNK = 1024 * 1024;
+        // 4MB read-ahead chunks: on a multi-hundred-Mbps LAN smaller buffers
+        // cause syscall bottlenecks in Node streams.
+        const READ_CHUNK = 4 * 1024 * 1024;
         const rangeMatch = rangeHdr ? rangeHdr.match(/^bytes=(\d*)-(\d*)$/) : null;
         if (rangeMatch) {
           let start = rangeMatch[1] ? parseInt(rangeMatch[1], 10) : 0;
@@ -1138,7 +1179,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
     }
   };
 
-  const server = http.createServer(requestHandler);
+  const server = http.createServer({ highWaterMark: 1024 * 1024 }, requestHandler);
 
   // -----------------------------------------------------------------
   // Throughput: give every accepted socket TCP_NODELAY (no Nagle small-
@@ -1209,7 +1250,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
         let httpsPortBound = boundPort + 1;
         try {
           const certs = getOrCreateCertificate(opts.downloadDir, opts.hostname);
-          httpsServer = https.createServer({ key: certs.key, cert: certs.cert }, requestHandler);
+          httpsServer = https.createServer({ key: certs.key, cert: certs.cert, highWaterMark: 1024 * 1024 }, requestHandler);
           httpsServer.requestTimeout = 0;
           httpsServer.headersTimeout = 60_000;
           httpsServer.keepAliveTimeout = 65_000;

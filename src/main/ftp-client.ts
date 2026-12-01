@@ -1,4 +1,3 @@
-
 export function sanitizeWindowsFilename(name: string): string {
   // Replace invalid Windows characters: <>:"/\|?* and control characters
   let clean = name.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
@@ -10,6 +9,10 @@ export function sanitizeWindowsFilename(name: string): string {
 import * as net from 'net';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
+import { execFile } from 'child_process';
+import type { FileHandle } from 'fs/promises';
+import { Readable, PassThrough } from 'stream';
 
 export interface FtpEntry {
   name: string;
@@ -26,8 +29,157 @@ export interface FtpConfig {
   password?: string;
 }
 
+export interface FtpDownloadJob {
+  remote: string;
+  local: string;
+  size: number;
+  name: string;
+}
+
+export interface FtpUploadJob {
+  local: string;
+  remote: string;
+  size: number;
+  name: string;
+}
+
+type Reply = { code: number; text: string };
+
+interface FtpSession {
+  socket: net.Socket;
+  sendCmd: (cmd: string | Buffer) => Promise<Reply>;
+  readReply: () => Promise<Reply>;
+  close: () => void;
+  dead: boolean;
+  cwd: string | null; // null = login dir (unknown)
+}
+
+/** Server refused another connection (too many sessions). Caller should drop concurrency. */
+export class FtpLimitError extends Error {}
+/** Server doesn't support REST (no resume / ranges). */
+class FtpRestError extends Error {}
+/** Data socket went silent; caller reconnects and resumes the range. */
+class FtpStallError extends Error {}
+const STALL_MS = 6000;
+
+const SEG_MIN = 8 * 1024 * 1024; // files >= this are split into parallel ranges
+const SEG_PART = 32 * 1024 * 1024; // target bytes per range (large = sequential disk/phone reads)
+const MAX_SEGS = 96;
+const SEG_WORKERS_MAX = 6;
+const SEG_WORKERS_START = 2;
+const segCount = (size: number) => Math.min(MAX_SEGS, Math.max(2, Math.ceil(size / SEG_PART)));
+type Seg = { start: number; len: number; last: boolean; st: { done: number } };
+const WRITE_BATCH = 4 * 1024 * 1024;
+const POOL_IDLE_MAX = 8;
+const MIB = 1024 * 1024;
+const MERGE_MAX = 16 * MIB;
+
+/** Global RAM write-behind budget shared by all active downloads. Sized from free memory, never huge. */
+const RAM = {
+  used: 0,
+  max: 512 * MIB,
+  waiters: [] as Array<() => void>,
+  refresh() {
+    if (this.used === 0) this.max = Math.max(256 * MIB, Math.min(2048 * MIB, Math.floor(os.freemem() * 0.4)));
+  },
+  full() {
+    return this.used >= this.max;
+  },
+  add(n: number) {
+    this.used += n;
+  },
+  sub(n: number) {
+    this.used -= n;
+    if (this.used <= this.max * 0.75 && this.waiters.length) {
+      const w = this.waiters;
+      this.waiters = [];
+      for (const f of w) f();
+    }
+  },
+  onLow(f: () => void) {
+    this.waiters.push(f);
+  },
+};
+
+/** One file's disk writer: blocks arrive from many sockets into RAM, one loop drains them in ascending offset order, merged. */
+class DiskWriter {
+  private q: Array<{ at: number; buf: Buffer; done: (e?: Error) => void }> = [];
+  private busy = false;
+  private err: Error | null = null;
+  private idle: Array<() => void> = [];
+  constructor(private fh: FileHandle) {
+    RAM.refresh();
+  }
+  enqueue(buf: Buffer, at: number, done: (e?: Error) => void) {
+    if (this.err) return void done(this.err);
+    this.q.push({ at, buf, done });
+    void this.pump();
+  }
+  private async pump() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      while (this.q.length) {
+        this.q.sort((a, b) => a.at - b.at);
+        const grp = [this.q.shift()!];
+        let end = grp[0].at + grp[0].buf.length;
+        let total = grp[0].buf.length;
+        while (this.q.length && this.q[0].at === end && total + this.q[0].buf.length <= MERGE_MAX) {
+          const n = this.q.shift()!;
+          grp.push(n);
+          end += n.buf.length;
+          total += n.buf.length;
+        }
+        let e: Error | undefined;
+        try {
+          const buf = grp.length === 1 ? grp[0].buf : Buffer.concat(grp.map((g) => g.buf), total);
+          let off = 0;
+          while (off < total) {
+            const { bytesWritten } = await this.fh.write(buf, off, total - off, grp[0].at + off);
+            off += bytesWritten;
+          }
+        } catch (err: any) {
+          e = err;
+          this.err = err;
+        }
+        for (const g of grp) g.done(e);
+        if (e) {
+          const rest = this.q;
+          this.q = [];
+          for (const g of rest) g.done(e);
+        }
+      }
+    } finally {
+      this.busy = false;
+      const w = this.idle;
+      this.idle = [];
+      for (const f of w) f();
+    }
+  }
+  drain(): Promise<void> {
+    const fin = () => (this.err ? Promise.reject(this.err) : Promise.resolve());
+    if (!this.busy && !this.q.length) return fin();
+    return new Promise<void>((res) => this.idle.push(res)).then(fin);
+  }
+  async truncate(n: number) {
+    await this.drain();
+    await this.fh.truncate(n);
+  }
+  async close() {
+    await this.drain().catch(() => {});
+    await this.fh.close().catch(() => {});
+  }
+}
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 export class SimpleFtpClient {
   private config: FtpConfig;
+  private idle: FtpSession[] = [];
+  private open = new Set<FtpSession>();
+  private restOk: boolean | null = null;
+  private static storRestCache = new Map<string, boolean>();
+  private madeDirs = new Set<string>();
+  private pauses = 0;
 
   constructor(config: FtpConfig) {
     this.config = {
@@ -38,46 +190,41 @@ export class SimpleFtpClient {
     };
   }
 
-  private connectControl(): Promise<{
-    socket: net.Socket;
-    sendCmd: (cmd: string | Buffer) => Promise<{ code: number; text: string }>;
-    readReply: () => Promise<{ code: number; text: string }>;
-    close: () => void;
-  }> {
+  // ───────────────────────── connection / pool ─────────────────────────
+
+  private connectControl(): Promise<FtpSession> {
     return new Promise((resolve, reject) => {
       const socket = new net.Socket();
       socket.setTimeout(60000);
+      socket.setNoDelay(true);
 
       let buffer = '';
-      const responseQueue: { code: number; text: string }[] = [];
-      const waiters: { resolve: (res: { code: number; text: string }) => void; reject: (err: Error) => void }[] = [];
+      let sess: FtpSession | null = null;
+      const responseQueue: Reply[] = [];
+      const waiters: { resolve: (res: Reply) => void; reject: (err: Error) => void }[] = [];
+      const failAll = (err: Error) => {
+        while (waiters.length > 0) waiters.shift()!.reject(err);
+      };
 
-      const onData = (chunk: Buffer) => {
-        socket.setTimeout(60000); // reset timeout on receiving any data
+      socket.on('data', (chunk: Buffer) => {
+        socket.setTimeout(60000);
         buffer += chunk.toString('utf8');
         const lines = buffer.split('\r\n');
         buffer = lines.pop() || '';
-
         for (const line of lines) {
           if (!line.trim()) continue;
           const match = line.match(/^(\d{3})\s+(.*)$/);
           if (match) {
             const res = { code: parseInt(match[1], 10), text: match[2] };
-            if (waiters.length > 0) {
-              const waiter = waiters.shift()!;
-              waiter.resolve(res);
-            } else {
-              responseQueue.push(res);
-            }
+            if (waiters.length > 0) waiters.shift()!.resolve(res);
+            else responseQueue.push(res);
           }
         }
-      };
-
-      socket.on('data', onData);
+      });
       socket.on('timeout', () => {
         socket.destroy();
         const err = new Error('FTP control socket timeout');
-        while (waiters.length > 0) waiters.shift()!.reject(err);
+        failAll(err);
         reject(err);
       });
       socket.on('error', (err: any) => {
@@ -88,20 +235,29 @@ export class SimpleFtpClient {
           msg = `Host unreachable at ${this.config.host}. Make sure PC and phone are on the same Wi-Fi.`;
         }
         const customErr = new Error(msg);
-        while (waiters.length > 0) waiters.shift()!.reject(customErr);
+        failAll(customErr);
         reject(customErr);
       });
-
-      const readReply = (): Promise<{ code: number; text: string }> => {
-        if (responseQueue.length > 0) {
-          return Promise.resolve(responseQueue.shift()!);
+      socket.on('close', () => {
+        if (sess) {
+          sess.dead = true;
+          this.open.delete(sess);
+          const i = this.idle.indexOf(sess);
+          if (i >= 0) this.idle.splice(i, 1);
         }
-        return new Promise((res, rej) => {
-          waiters.push({ resolve: res, reject: rej });
-        });
+        const err = new Error('FTP control connection closed');
+        failAll(err);
+        reject(err);
+      });
+
+      const readReply = (): Promise<Reply> => {
+        if (responseQueue.length > 0) return Promise.resolve(responseQueue.shift()!);
+        if (sess?.dead) return Promise.reject(new Error('FTP control connection closed'));
+        return new Promise((res, rej) => waiters.push({ resolve: res, reject: rej }));
       };
 
-      const sendCmd = (cmd: string | Buffer): Promise<{ code: number; text: string }> => {
+      const sendCmd = (cmd: string | Buffer): Promise<Reply> => {
+        if (sess?.dead || socket.destroyed) return Promise.reject(new Error('FTP control connection closed'));
         socket.setTimeout(60000);
         const toWrite = typeof cmd === 'string' ? cmd + '\r\n' : Buffer.concat([cmd, Buffer.from('\r\n')]);
         socket.write(toWrite);
@@ -109,14 +265,25 @@ export class SimpleFtpClient {
       };
 
       const close = () => {
+        if (sess) sess.dead = true;
         try {
           socket.write('QUIT\r\n');
         } catch (_) {}
         socket.destroy();
       };
 
+      sess = { socket, sendCmd, readReply, close, dead: false, cwd: null };
+
       waiters.push({
-        resolve: () => resolve({ socket, sendCmd, readReply, close }),
+        resolve: (greet) => {
+          if (greet.code === 421) {
+            socket.destroy();
+            reject(new FtpLimitError(`FTP server busy: ${greet.text}`));
+            return;
+          }
+          this.open.add(sess!);
+          resolve(sess!);
+        },
         reject,
       });
 
@@ -124,10 +291,62 @@ export class SimpleFtpClient {
     });
   }
 
-  private async openDataConnection(sendCmd: (cmd: string) => Promise<{ code: number; text: string }>): Promise<{
-    dataHost: string;
-    dataPort: number;
-  }> {
+  private async acquire(): Promise<FtpSession> {
+    while (this.idle.length > 0) {
+      const s = this.idle.pop()!;
+      if (!s.dead && !s.socket.destroyed) {
+        s.socket.setTimeout(60000);
+        return s;
+      }
+    }
+    let s: FtpSession | null = null;
+    try {
+      s = await this.connectControl();
+      await this.authenticate(s.sendCmd);
+      return s;
+    } catch (e: any) {
+      if (s) s.close();
+      if (e instanceof FtpLimitError) throw e;
+      if (this.open.size > 0 && /refused|ECONNRESET|reset|closed/i.test(String(e?.message))) {
+        throw new FtpLimitError(e.message);
+      }
+      throw e;
+    }
+  }
+
+  private release(s: FtpSession, reusable = true): void {
+    if (!reusable || s.dead || s.socket.destroyed) {
+      s.close();
+      return;
+    }
+    s.socket.setTimeout(60000);
+    if (this.idle.length >= POOL_IDLE_MAX) {
+      s.close();
+      return;
+    }
+    this.idle.push(s);
+  }
+
+  /** Close every pooled/open control connection. Call when done with this client. */
+  closeAll(): void {
+    for (const s of [...this.open]) s.close();
+    this.idle = [];
+    this.open.clear();
+  }
+
+  private async cd(s: FtpSession, dir: string): Promise<void> {
+    const target = !dir || dir === '.' ? '/' : dir;
+    if (s.cwd === target) return;
+    if (target === '/' && s.cwd === null) {
+      s.cwd = '/';
+      return;
+    }
+    const r = await s.sendCmd(`CWD ${target}`);
+    if (r.code >= 400) throw new Error(`FTP CWD failed (${r.code}): ${r.text}`);
+    s.cwd = target;
+  }
+
+  private async pasv(sendCmd: (cmd: string) => Promise<Reply>): Promise<{ dataHost: string; dataPort: number }> {
     const pasvRes = await sendCmd('PASV');
     if (pasvRes.code !== 227) {
       throw new Error(`PASV failed with code ${pasvRes.code}: ${pasvRes.text}`);
@@ -136,23 +355,48 @@ export class SimpleFtpClient {
     if (!match) {
       throw new Error(`Could not parse PASV response: ${pasvRes.text}`);
     }
-    // Most mobile FTP servers report their own internal or 0.0.0.0 address in PASV.
-    // Standard FTP client best practice: connect data socket to the same host as control socket.
+    // Mobile FTP servers often report an internal/0.0.0.0 address: always use the control host.
     const reportedHost = `${match[1]}.${match[2]}.${match[3]}.${match[4]}`;
-    const dataHost = (reportedHost === '0.0.0.0' || reportedHost === '127.0.0.1') ? this.config.host : (this.config.host || reportedHost);
+    const dataHost = reportedHost === '0.0.0.0' || reportedHost === '127.0.0.1' ? this.config.host : this.config.host || reportedHost;
     const dataPort = (parseInt(match[5], 10) << 8) + parseInt(match[6], 10);
     return { dataHost, dataPort };
   }
 
-  private async authenticate(sendCmd: (cmd: string) => Promise<{ code: number; text: string }>) {
+  private connectData(host: string, port: number): Promise<net.Socket> {
+    return new Promise((resolve, reject) => {
+      const d = new net.Socket();
+      d.setNoDelay(true);
+      d.setKeepAlive(true, 5000);
+      d.setTimeout(15000);
+      // Let the OS dynamic TCP window scaling manage socket buffers automatically to avoid stall collapse
+      const onErr = (e: Error) => reject(e);
+      d.once('error', onErr);
+      d.once('timeout', () => {
+        d.destroy();
+        reject(new Error('FTP data connect timeout'));
+      });
+      d.connect(port, host, () => {
+        d.removeListener('error', onErr);
+        d.removeAllListeners('timeout');
+        d.setTimeout(0);
+        resolve(d);
+      });
+    });
+  }
+
+  private async authenticate(sendCmd: (cmd: string) => Promise<Reply>) {
     const userRes = await sendCmd(`USER ${this.config.user || 'anonymous'}`);
     if (userRes.code === 331) {
       const passRes = await sendCmd(`PASS ${this.config.password || ''}`);
       if (passRes.code === 530) {
         throw new Error('Authentication failed (Incorrect username or password)');
+      } else if (passRes.code === 421) {
+        throw new FtpLimitError(`FTP server busy: ${passRes.text}`);
       } else if (passRes.code >= 400) {
         throw new Error(`Password rejected (${passRes.code}: ${passRes.text})`);
       }
+    } else if (userRes.code === 421) {
+      throw new FtpLimitError(`FTP server busy: ${userRes.text}`);
     } else if (userRes.code === 530) {
       throw new Error('Login incorrect / User denied by FTP server');
     } else if (userRes.code >= 400 && userRes.code !== 230) {
@@ -165,271 +409,899 @@ export class SimpleFtpClient {
     } catch (_) {}
   }
 
+  // ───────────────────────── listing ─────────────────────────
+
   async list(remotePath: string = '/'): Promise<FtpEntry[]> {
-    const { sendCmd, readReply, close } = await this.connectControl();
-
+    const s = await this.acquire();
     try {
-      await this.authenticate(sendCmd);
+      await this.cd(s, remotePath || '/');
+    } catch (e) {
+      this.release(s, true); // CWD failure leaves the session healthy
+      throw e;
+    }
 
-      const target = remotePath || '/';
-      if (target !== '/') {
-        const cwdRes = await sendCmd(Buffer.concat([Buffer.from('CWD '), Buffer.from(target, 'utf8')]));
-        if (cwdRes.code >= 400) {
-          throw new Error(`FTP CWD failed (${cwdRes.code}): ${cwdRes.text}`);
-        }
-      }
-
-      const { dataHost, dataPort } = await this.openDataConnection(sendCmd);
-
+    let ok = false;
+    try {
+      const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+      const data = await this.connectData(dataHost, dataPort);
+      data.setTimeout(12000);
       const dataPromise = new Promise<Buffer>((resolveData, rejectData) => {
-        const dataSocket = new net.Socket();
         const chunks: Buffer[] = [];
-        dataSocket.setTimeout(12000);
-
-        dataSocket.on('data', (d) => chunks.push(d));
-        dataSocket.on('end', () => resolveData(Buffer.concat(chunks)));
-        dataSocket.on('timeout', () => {
-          dataSocket.destroy();
+        data.on('data', (d) => chunks.push(d as Buffer));
+        data.on('end', () => resolveData(Buffer.concat(chunks)));
+        data.on('timeout', () => {
+          data.destroy();
           rejectData(new Error('FTP data socket timeout'));
         });
-        dataSocket.on('error', rejectData);
-
-        dataSocket.connect(dataPort, dataHost);
+        data.on('error', rejectData);
       });
-
-      await sendCmd('LIST -a');
-      const dataBuffer = await dataPromise;
-      // Wait for server's "226 Data transmission OK" response
-      try {
-        await readReply();
-      } catch (_) {}
-      return this.parseListing(dataBuffer);
+      const start = await s.sendCmd('LIST -a');
+      if (start.code >= 400) {
+        data.destroy();
+        throw new Error(`FTP LIST failed (${start.code}): ${start.text}`);
+      }
+      const buf = await dataPromise;
+      if (!(start.code === 226 || start.code === 250)) {
+        try {
+          await s.readReply();
+        } catch (_) {}
+      }
+      ok = true;
+      return this.parseListing(buf);
     } finally {
-      close();
+      this.release(s, ok);
     }
+  }
+
+  // ───────────────────────── download core ─────────────────────────
+
+  async checkRestSupport(): Promise<boolean> {
+    return this.probeRest();
+  }
+
+  async checkUploadRestSupport(remoteDir: string = '/'): Promise<boolean> {
+    return this.probeStorRest(remoteDir);
+  }
+
+  private async getSize(remoteFilePath: string): Promise<number> {
+    const s = await this.acquire();
+    let ok = false;
+    try {
+      await this.cd(s, path.posix.dirname(remoteFilePath));
+      const r = await s.sendCmd(`SIZE ${path.posix.basename(remoteFilePath)}`);
+      ok = true;
+      if (r.code === 213) {
+        const n = parseInt(r.text.trim(), 10);
+        if (Number.isFinite(n) && n >= 0) return n;
+      }
+      return -1;
+    } catch (_) {
+      return -1;
+    } finally {
+      this.release(s, ok);
+    }
+  }
+
+  private async probeRest(): Promise<boolean> {
+    if (this.restOk !== null) return this.restOk;
+    let ok = false;
+    try {
+      const s = await this.acquire();
+      try {
+        const r = await s.sendCmd('REST 1');
+        ok = r.code === 350;
+        console.log(`[FTP] REST probe: ${r.code} ${r.text}`);
+      } finally {
+        s.close(); // pending REST marker would poison the session
+      }
+    } catch (e: any) {
+      console.warn(`[FTP] REST probe error: ${e?.message || e}`);
+    }
+    this.restOk = ok;
+    return ok;
+  }
+
+  /** Pull [start, start+length) (or to EOF when length is null) into the writer at matching offsets. */
+  private async pullRange(
+    s: FtpSession,
+    remoteName: string,
+    w: DiskWriter,
+    start: number,
+    length: number | null,
+    st: { done: number },
+    onProgress?: (n: number) => void
+  ): Promise<{ eof: boolean }> {
+    const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+    const data = await this.connectData(dataHost, dataPort);
+
+    if (start > 0) {
+      let rr: Reply;
+      try {
+        rr = await s.sendCmd(`REST ${start}`);
+      } catch (e) {
+        data.destroy();
+        throw e;
+      }
+      if (rr.code !== 350) {
+        data.destroy();
+        throw new FtpRestError(`REST rejected: ${rr.code} ${rr.text}`);
+      }
+    }
+
+    let remaining = length === null ? Infinity : length;
+    let pos = start;
+    let pend: Buffer[] = [];
+    let pendLen = 0;
+    let inflight = 0;
+    let paused = false;
+    let writeErr: Error | null = null;
+    let idleW: Array<() => void> = [];
+    const idle = () => (inflight === 0 ? Promise.resolve() : new Promise<void>((r) => idleW.push(r)));
+
+    const flush = () => {
+      if (!pendLen) return;
+      const buf = pend.length === 1 ? pend[0] : Buffer.concat(pend, pendLen);
+      const len = pendLen;
+      const at = pos;
+      pend = [];
+      pendLen = 0;
+      pos += len;
+      inflight += len;
+      RAM.add(len);
+      w.enqueue(buf, at, (err) => {
+        inflight -= len;
+        RAM.sub(len);
+        if (err) {
+          writeErr = writeErr || err;
+          data.destroy(err);
+        } else {
+          st.done += len; // only bytes on disk count: retries resume from here
+        }
+        if (inflight === 0) {
+          const ws = idleW;
+          idleW = [];
+          for (const f of ws) f();
+        }
+      });
+    };
+
+    let last = Date.now();
+    let wd: NodeJS.Timeout | null = null;
+    const finished = new Promise<boolean>((resolve, reject) => {
+      let ended = false;
+      data.on('data', (chunk: Buffer) => {
+        last = Date.now();
+        if (remaining <= 0) return;
+        let c = chunk;
+        if (c.length > remaining) c = c.subarray(0, remaining);
+        remaining -= c.length;
+        pend.push(c);
+        pendLen += c.length;
+        onProgress?.(c.length);
+        if (pendLen >= WRITE_BATCH || remaining <= 0) flush();
+        if (remaining <= 0) {
+          data.removeAllListeners('data');
+          data.destroy();
+          resolve(false);
+          return;
+        }
+        if (RAM.full() && !paused) {
+          paused = true;
+          this.pauses++;
+          data.pause();
+          RAM.onLow(() => {
+            if (paused) {
+              paused = false;
+              last = Date.now();
+              data.resume();
+            }
+          });
+        }
+      });
+      data.on('end', () => {
+        ended = true;
+        resolve(true);
+      });
+      data.on('close', () => {
+        if (wd) clearInterval(wd);
+        if (!ended) reject(new Error('FTP data connection closed early'));
+      });
+      data.on('error', reject);
+    });
+    finished.catch(() => {});
+
+    let r: Reply;
+    try {
+      r = await s.sendCmd(`RETR ${remoteName}`);
+    } catch (e) {
+      data.destroy();
+      throw e;
+    }
+    if (r.code >= 400) {
+      data.destroy();
+      throw new Error(`FTP RETR rejected: ${r.code} ${r.text}`);
+    }
+    s.socket.setTimeout(0);
+    last = Date.now();
+    wd = setInterval(() => {
+      if (!paused && Date.now() - last > STALL_MS) {
+        console.warn(`[FTP] stall ${Date.now() - last}ms at ${start}+${st.done}: reconnecting range`);
+        data.destroy(new FtpStallError('FTP data stall'));
+      }
+    }, 500);
+
+    let eof: boolean;
+    try {
+      eof = await finished;
+      flush();
+      await idle();
+      if (writeErr) throw writeErr;
+    } catch (e) {
+      data.destroy();
+      try {
+        flush();
+        await idle();
+      } catch (_) {}
+      throw e;
+    }
+
+    if (eof && !(r.code === 226 || r.code === 250)) {
+      const fin = await s.readReply();
+      if (fin.code >= 400) throw new Error(`FTP RETR error: ${fin.code} ${fin.text}`);
+    }
+    return { eof };
+  }
+
+  /** Fetch one range with session reuse + resume-on-retry. st.done survives across calls. */
+  private async fetchRange(
+    remoteFilePath: string,
+    fh: DiskWriter,
+    start: number,
+    length: number | null,
+    st: { done: number },
+    onProgress: ((n: number) => void) | undefined,
+    canYield: boolean
+  ): Promise<void> {
+    const dir = path.posix.dirname(remoteFilePath);
+    const name = path.posix.basename(remoteFilePath);
+    let attempt = 0;
+    while (true) {
+      attempt++;
+      let s: FtpSession | null = null;
+      try {
+        const rem = length === null ? null : length - st.done;
+        if (rem !== null && rem <= 0) return;
+        s = await this.acquire();
+        await this.cd(s, dir);
+        const res = await this.pullRange(s, name, fh, start + st.done, rem, st, onProgress);
+        const sess = s;
+        s = null;
+        this.release(sess, res.eof);
+        return;
+      } catch (err: any) {
+        if (s) this.release(s, false);
+        if (err instanceof FtpRestError) throw err;
+        if (err instanceof FtpLimitError && canYield) throw err;
+        const stall = err instanceof FtpStallError;
+        if (attempt >= (stall ? 20 : 5)) throw err;
+        if (!stall) console.warn(`[FTP Download] Attempt ${attempt} interrupted (${err?.message || err}). Retrying...`);
+        await sleep(stall ? 50 : attempt === 1 ? 300 : 1500);
+      }
+    }
+  }
+
+  private async downloadSingle(
+    remoteFilePath: string,
+    localDestPath: string,
+    onProgress: ((n: number) => void) | undefined,
+    size: number,
+    canYield: boolean
+  ): Promise<void> {
+    await fs.promises.mkdir(path.dirname(localDestPath), { recursive: true });
+    let existing = 0;
+    try {
+      existing = (await fs.promises.stat(localDestPath)).size;
+    } catch (_) {}
+    let start = existing > 0 && (size < 0 || existing < size) ? existing : 0;
+
+    for (let pass = 0; pass < 2; pass++) {
+      const fh = new DiskWriter(await fs.promises.open(localDestPath, start > 0 ? 'r+' : 'w'));
+      try {
+        await this.fetchRange(remoteFilePath, fh, start, null, { done: 0 }, onProgress, canYield);
+        return;
+      } catch (err) {
+        if (err instanceof FtpRestError && start > 0) {
+          await fh.truncate(0);
+          start = 0; // server can't resume: restart cleanly
+          continue;
+        }
+        throw err;
+      } finally {
+        await fh.close();
+      }
+    }
+  }
+
+  private makeSegs(size: number, maxSegs = MAX_SEGS): Seg[] {
+    const n = Math.min(maxSegs, segCount(size));
+    const per = Math.ceil(size / n);
+    const segs: Seg[] = [];
+    for (let i = 0; i < n; i++) {
+      const start = i * per;
+      const len = Math.min(per, size - start);
+      if (len <= 0) break;
+      segs.push({ start, len, last: start + len >= size, st: { done: 0 } });
+    }
+    return segs;
+  }
+
+  private async openSparse(p: string, size: number): Promise<FileHandle> {
+    await fs.promises.mkdir(path.dirname(p), { recursive: true });
+    const fh = await fs.promises.open(p, 'w');
+    try {
+      await this.markSparse(p); // avoids NTFS zero-filling the gap before each range
+      await fh.truncate(size);
+    } catch (e) {
+      await fh.close().catch(() => {});
+      throw e;
+    }
+    return fh;
+  }
+
+  private async downloadSegmented(
+    remoteFilePath: string,
+    localDestPath: string,
+    size: number,
+    onProgress: ((n: number) => void) | undefined
+  ): Promise<void> {
+    const fh = new DiskWriter(await this.openSparse(localDestPath, size));
+    let segBytes = 0;
+    const counted = (n: number) => {
+      segBytes += n;
+      onProgress?.(n);
+    };
+    try {
+      const segs = this.makeSegs(size);
+      await this.runAdaptive(
+        segs,
+        (seg, solo) => this.fetchRange(remoteFilePath, fh, seg.start, seg.last ? null : seg.len, seg.st, counted, !solo),
+        { initial: SEG_WORKERS_START, max: SEG_WORKERS_MAX, climb: true, bytes: () => segBytes }
+      );
+    } finally {
+      await fh.close();
+    }
+  }
+
+  private markSparse(p: string): Promise<void> {
+    if (process.platform !== 'win32') return Promise.resolve();
+    return new Promise((res) => {
+      execFile('fsutil', ['sparse', 'setflag', p], { windowsHide: true }, () => res());
+    });
   }
 
   async downloadFile(
     remoteFilePath: string,
     localDestPath: string,
-    onProgress?: (bytesTransferred: number) => void
+    onProgress?: (bytesTransferred: number) => void,
+    knownSize?: number
   ): Promise<void> {
-    const { socket: ctrlSocket, sendCmd, readReply, close } = await this.connectControl();
-
-    try {
-      await this.authenticate(sendCmd);
-
-      const remoteDir = path.posix.dirname(remoteFilePath);
-      const remoteName = path.posix.basename(remoteFilePath);
-      if (remoteDir && remoteDir !== '.' && remoteDir !== '/') {
-        await sendCmd(`CWD ${remoteDir}`);
-      }
-
-      // Check listing in remoteDir to get exact raw bytes for non-UTF8 / custom-encoded filenames
-      let exactRetrCmd: Buffer = Buffer.concat([Buffer.from('RETR '), Buffer.from(remoteName, 'utf8')]);
-      try {
-        const { dataHost: lHost, dataPort: lPort } = await this.openDataConnection(sendCmd);
-        const listBufPromise = new Promise<Buffer>((res, rej) => {
-          const s = new net.Socket();
-          const parts: Buffer[] = [];
-          s.on('data', d => parts.push(d));
-          s.on('end', () => res(Buffer.concat(parts)));
-          s.on('error', rej);
-          s.connect(lPort, lHost);
-        });
-        await sendCmd('LIST');
-        const listBuffer = await listBufPromise;
-        try {
-          await readReply();
-        } catch (_) {}
-        const entries = this.parseListing(listBuffer);
-        const normalizeForMatch = (s: string) => s.replace(/[\uFFFD\u00A0\s_+\-\[\]().]/g, '').toLowerCase();
-        const targetClean = normalizeForMatch(remoteName);
-        const match = entries.find(e => {
-          if (e.name === remoteName) return true;
-          if (e.rawName?.toString('binary') === Buffer.from(remoteName, 'binary').toString('binary')) return true;
-          return targetClean.length > 5 && normalizeForMatch(e.name) === targetClean;
-        });
-        if (match && match.rawName) {
-          exactRetrCmd = Buffer.concat([Buffer.from('RETR '), match.rawName]);
-        }
-      } catch (listErr) {
-        console.warn('[FTP] list fallback failed, using standard name:', listErr);
-      }
-
-      const { dataHost, dataPort } = await this.openDataConnection(sendCmd);
-
-      await fs.promises.mkdir(path.dirname(localDestPath), { recursive: true });
-      const outStream = fs.createWriteStream(localDestPath, { highWaterMark: 1024 * 1024 });
-
-      let dataSocket: net.Socket | null = null;
-      const dataPromise = new Promise<void>((resolveData, rejectData) => {
-        dataSocket = new net.Socket();
-        dataSocket.setNoDelay(true);
-        let finished = false;
-
-        const done = (err?: Error) => {
-          if (finished) return;
-          finished = true;
-          outStream.end();
-          if (err) {
-            dataSocket?.destroy();
-            rejectData(err);
-          } else {
-            resolveData();
-          }
-        };
-
-        outStream.on('error', (err) => {
-          console.error('[FTP Download] outStream error:', err);
-          done(err);
-        });
-
-        dataSocket.on('connect', () => {
-          dataSocket?.setTimeout(0);
-        });
-
-        dataSocket.on('data', (chunk) => {
-          const canWrite = outStream.write(chunk);
-          onProgress?.(chunk.length);
-          if (!canWrite) {
-            dataSocket?.pause();
-            outStream.once('drain', () => {
-              dataSocket?.resume();
-            });
-          }
-        });
-
-        dataSocket.on('end', () => done());
-        dataSocket.on('close', () => done());
-        dataSocket.on('error', (err) => done(err));
-
-        dataSocket.connect(dataPort, dataHost);
-      });
-
-      // Send RETR and handle intermediate 150/125 followed by 226/250 transfer complete
-      let retrStart: { code: number; text: string };
-      try {
-        retrStart = await sendCmd(exactRetrCmd);
-      } catch (cmdErr) {
-        if (dataSocket) (dataSocket as net.Socket).destroy();
-        outStream.destroy();
-        try { await fs.promises.unlink(localDestPath); } catch (_) {}
-        throw cmdErr;
-      }
-
-      if (retrStart.code >= 400) {
-        if (dataSocket) (dataSocket as net.Socket).destroy();
-        outStream.destroy();
-        try { await fs.promises.unlink(localDestPath); } catch (_) {}
-        throw new Error(`FTP RETR rejected: ${retrStart.code} ${retrStart.text}`);
-      }
-      // Disable control socket timeout while bulk transfer is in flight
-      ctrlSocket.setTimeout(0);
-      const retrDonePromise = (retrStart.code === 226 || retrStart.code === 250)
-        ? Promise.resolve(retrStart)
-        : readReply().then((res) => {
-            if (res.code >= 400) throw new Error(`FTP RETR error: ${res.code} ${res.text}`);
-            return res;
-          });
-
-      await Promise.all([dataPromise, retrDonePromise]);
-    } finally {
-      close();
+    let size = knownSize !== undefined && knownSize > 0 ? knownSize : -1;
+    if (size < 0) size = await this.getSize(remoteFilePath);
+    if (size >= SEG_MIN && (await this.probeRest())) {
+      await this.downloadSegmented(remoteFilePath, localDestPath, size, onProgress);
+      return;
     }
+    await this.downloadSingle(remoteFilePath, localDestPath, onProgress, size, false);
   }
+
+  /** Download many files: one shared pool; big files split into ranges, scheduled biggest-first. */
+  async downloadMany(
+    files: FtpDownloadJob[],
+    onProgress: ((n: number) => void) | undefined,
+    onSkip: (f: FtpDownloadJob, err: any) => void,
+    maxParallel = 8
+  ): Promise<void> {
+    let bytes = 0;
+    const wrap = (n: number) => {
+      bytes += n;
+      onProgress?.(n);
+    };
+    type Ctx = { fh: Promise<DiskWriter> | null; left: number; failed: boolean };
+    type Task = { f: FtpDownloadJob; seg?: Seg; ctx?: Ctx };
+
+    const canSeg = files.some((f) => f.size >= SEG_MIN) && (await this.probeRest());
+    const tasks: Task[] = [];
+    for (const f of [...files].sort((a, b) => b.size - a.size)) {
+      if (canSeg && f.size >= SEG_MIN) {
+        const segs = this.makeSegs(f.size);
+        const ctx: Ctx = { fh: null, left: segs.length, failed: false };
+        for (const seg of segs) tasks.push({ f, seg, ctx });
+      } else {
+        tasks.push({ f });
+      }
+    }
+
+    await this.runAdaptive(
+      tasks,
+      async (t, solo) => {
+        const f = t.f;
+        if (!t.seg || !t.ctx) {
+          try {
+            await this.downloadSingle(f.remote, f.local, wrap, f.size > 0 ? f.size : -1, !solo);
+          } catch (err: any) {
+            if (err instanceof FtpLimitError && !solo) throw err;
+            onSkip(f, err);
+          }
+          return;
+        }
+        const { seg, ctx } = t;
+        try {
+          if (!ctx.failed) {
+            const fh = await (ctx.fh ??= this.openSparse(f.local, f.size).then((h) => new DiskWriter(h)));
+            await this.fetchRange(f.remote, fh, seg.start, seg.last ? null : seg.len, seg.st, wrap, !solo);
+          }
+        } catch (err: any) {
+          if (err instanceof FtpLimitError && !solo) throw err; // requeued, seg.st keeps progress
+          if (!ctx.failed) {
+            ctx.failed = true;
+            onSkip(f, err);
+          }
+        }
+        if (--ctx.left === 0 && ctx.fh) await ctx.fh.then((h) => h.close()).catch(() => {});
+      },
+      { initial: 4, max: maxParallel, climb: true, bytes: () => bytes }
+    );
+  }
+
+  // ───────────────────────── adaptive worker pool ─────────────────────────
+
+  private runAdaptive<T>(
+    tasks: T[],
+    run: (t: T, solo: boolean) => Promise<void>,
+    opts: { initial: number; max: number; climb: boolean; bytes: () => number }
+  ): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      if (tasks.length === 0) return resolve();
+      const queue = [...tasks];
+      let active = 0;
+      let limit = Math.max(1, Math.min(opts.initial, queue.length));
+      let cap = Math.max(limit, opts.max);
+      let fatal: Error | null = null;
+      let timer: NodeJS.Timeout | null = null;
+      let prevRate = 0;
+      let pending = false;
+      let lastBytes = opts.bytes();
+      let lastT = Date.now();
+      let lastPauses = this.pauses;
+
+      const finish = () => {
+        if (active === 0) {
+          if (timer) clearInterval(timer);
+          fatal ? reject(fatal) : resolve();
+        }
+      };
+
+      const spawn = () => {
+        active++;
+        (async () => {
+          try {
+            while (queue.length > 0 && !fatal && active <= limit) {
+              const t = queue.shift()!;
+              try {
+                await run(t, active <= 1);
+              } catch (e: any) {
+                if (e instanceof FtpLimitError) {
+                  queue.unshift(t);
+                  if (active > 1) {
+                    limit = cap = Math.max(1, active - 1);
+                    break;
+                  }
+                  await sleep(1000);
+                  continue;
+                }
+                fatal = fatal || e;
+                queue.length = 0;
+              }
+            }
+          } finally {
+            active--;
+            finish();
+          }
+        })();
+      };
+
+      let emaRate = 0;
+      timer = setInterval(() => {
+        const now = Date.now();
+        const b = opts.bytes();
+        const rawRate = (b - lastBytes) / ((now - lastT) / 1000 || 0.001);
+        emaRate = emaRate ? emaRate * 0.6 + rawRate * 0.4 : rawRate;
+        const rate = emaRate;
+        lastBytes = b;
+        lastT = now;
+        console.log(`[FTP] ${(rate / 1048576).toFixed(1)} MB/s workers=${active} limit=${limit} pauses=${this.pauses}`);
+        const dp = this.pauses - lastPauses;
+        lastPauses = this.pauses;
+        if (!opts.climb) return;
+        let stop = false;
+        if (dp >= 3 && limit > 2 && !pending) {
+          limit--;
+          cap = limit;
+          prevRate = rate;
+          return;
+        }
+        if (pending) {
+          pending = false;
+          if (rate < prevRate * 1.1) {
+            limit = Math.max(1, limit - 1);
+            cap = limit;
+            stop = true;
+          } else {
+            prevRate = rate;
+          }
+        } else {
+          prevRate = rate;
+        }
+        if (!stop && limit < cap && queue.length > active) {
+          limit++;
+          pending = true;
+          spawn();
+        }
+      }, 2000);
+
+      for (let i = 0; i < limit; i++) spawn();
+    });
+  }
+
+  // ───────────────────────── upload ─────────────────────────
 
   async uploadFile(
     localFilePath: string,
     remoteDestPath: string,
-    onProgress?: (bytesTransferred: number) => void
+    onProgress?: (bytesTransferred: number) => void,
+    canYield = false
   ): Promise<void> {
-    const { socket: ctrlSocket, sendCmd, readReply, close } = await this.connectControl();
-
-    try {
-      await this.authenticate(sendCmd);
-
-      const remoteDir = path.posix.dirname(remoteDestPath);
-      const remoteName = path.posix.basename(remoteDestPath);
-      if (remoteDir && remoteDir !== '.' && remoteDir !== '/') {
-        await this.ensureRemoteDir(sendCmd, remoteDir);
-        await sendCmd(`CWD ${remoteDir}`);
+    const maxRetries = 5;
+    const remoteDir = path.posix.dirname(remoteDestPath);
+    const remoteName = path.posix.basename(remoteDestPath);
+    const localSize = (await fs.promises.stat(localFilePath)).size;
+    if (localSize >= SEG_MIN && !canYield && (await this.probeStorRest(remoteDir))) {
+      let counted = 0;
+      const cnt = (n: number) => {
+        counted += n;
+        onProgress?.(n);
+      };
+      try {
+        await this.uploadSegmented(localFilePath, remoteDestPath, localSize, cnt);
+        return;
+      } catch (e: any) {
+        console.warn(`[FTP Upload] Segmented upload failed (${e?.message || e}); falling back to single stream.`);
+        if (counted) onProgress?.(-counted);
+        await this.deleteRemote(remoteDestPath);
       }
+    }
+    let attempt = 0;
 
-      const { dataHost, dataPort } = await this.openDataConnection(sendCmd);
+    while (attempt < maxRetries) {
+      attempt++;
+      let s: FtpSession | null = null;
+      let inStream: fs.ReadStream | null = null;
+      let data: net.Socket | null = null;
+      try {
+        s = await this.acquire();
+        if (remoteDir && remoteDir !== '.' && remoteDir !== '/') {
+          await this.ensureRemoteDir(s, remoteDir);
+        }
+        await this.cd(s, remoteDir);
 
-      const inStream = fs.createReadStream(localFilePath, { highWaterMark: 1024 * 1024 });
-
-      const dataPromise = new Promise<void>((resolveData, rejectData) => {
-        const dataSocket = new net.Socket();
-        dataSocket.setNoDelay(true);
-        dataSocket.setTimeout(30000);
-
-        dataSocket.on('connect', () => {
-          dataSocket.setTimeout(0); // clear timeout once connected — data flow keeps the socket alive
-          inStream.on('data', (chunk: Buffer | string) => {
-            const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
-            const canWrite = dataSocket.write(buf);
-            onProgress?.(buf.length);
-
-            if (!canWrite) {
-              inStream.pause();
-              dataSocket.once('drain', () => {
-                inStream.resume();
-              });
+        let resumeOffset = 0;
+        try {
+          const sizeRes = await s.sendCmd(`SIZE ${remoteName}`);
+          if (sizeRes.code === 213) {
+            const remoteSize = parseInt(sizeRes.text.trim(), 10);
+            if (remoteSize > 0 && remoteSize < localSize) {
+              const restRes = await s.sendCmd(`REST ${remoteSize}`);
+              if (restRes.code === 350) resumeOffset = remoteSize;
             }
-          });
+          }
+        } catch (_) {}
 
-          inStream.on('end', () => {
-            dataSocket.end();
-          });
-
-          inStream.on('error', (err) => {
-            dataSocket.destroy();
-            rejectData(err);
-          });
+        const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+        data = await this.connectData(dataHost, dataPort);
+        const d = data;
+        const dClosed = new Promise<void>((res, rej) => {
+          d.on('close', () => res());
+          d.on('error', rej);
         });
+        dClosed.catch(() => {});
 
-        dataSocket.on('close', () => resolveData());
-        dataSocket.on('end', () => resolveData());
-        dataSocket.on('timeout', () => {
-          dataSocket.destroy();
-          inStream.destroy();
-          rejectData(new Error('FTP upload socket timeout'));
-        });
-        dataSocket.on('error', rejectData);
+        const storStart = await s.sendCmd(resumeOffset > 0 ? `APPE ${remoteName}` : `STOR ${remoteName}`);
+        if (storStart.code >= 400) {
+          throw new Error(`FTP ${resumeOffset > 0 ? 'APPE' : 'STOR'} rejected: ${storStart.code} ${storStart.text}`);
+        }
+        s.socket.setTimeout(0);
 
-        dataSocket.connect(dataPort, dataHost);
-      });
+        inStream = fs.createReadStream(localFilePath, { start: resumeOffset, highWaterMark: 1024 * 1024 });
+        const rs = inStream;
+        rs.on('data', (c: Buffer | string) => onProgress?.(c.length));
+        rs.on('error', (e) => d.destroy(e));
+        rs.pipe(d);
+        await dClosed;
 
-      const storStart = await sendCmd(`STOR ${remoteName}`);
-      if (storStart.code >= 400) {
-        throw new Error(`FTP STOR rejected: ${storStart.code} ${storStart.text}`);
+        if (!(storStart.code === 226 || storStart.code === 250)) {
+          const fin = await s.readReply();
+          if (fin.code >= 400) throw new Error(`FTP STOR error: ${fin.code} ${fin.text}`);
+        }
+        const sess = s;
+        s = null;
+        this.release(sess, true);
+        return;
+      } catch (err: any) {
+        if (s) this.release(s, false);
+        if (data) data.destroy();
+        if (inStream) inStream.destroy();
+        if (err instanceof FtpLimitError && canYield) throw err;
+        if (attempt >= maxRetries) throw err;
+        console.warn(`[FTP Upload] Attempt ${attempt} interrupted (${err?.message || err}). Retrying...`);
+        await sleep(attempt === 1 ? 300 : 1500);
       }
-      ctrlSocket.setTimeout(0);
-      const storDonePromise = (storStart.code === 226 || storStart.code === 250)
-        ? Promise.resolve(storStart)
-        : readReply().then((res) => {
-            if (res.code >= 400) throw new Error(`FTP STOR error: ${res.code} ${res.text}`);
-            return res;
-          });
-
-      await Promise.all([dataPromise, storDonePromise]);
-    } finally {
-      close();
     }
   }
 
-  private async ensureRemoteDir(sendCmd: (cmd: string) => Promise<{ code: number; text: string }>, remotePath: string) {
+  // ───────────────────────── segmented upload ─────────────────────────
+
+  private async deleteRemote(remoteFilePath: string): Promise<void> {
+    try {
+      const s = await this.acquire();
+      let ok = false;
+      try {
+        await this.cd(s, path.posix.dirname(remoteFilePath));
+        await s.sendCmd(`DELE ${path.posix.basename(remoteFilePath)}`);
+        ok = true;
+      } finally {
+        this.release(s, ok);
+      }
+    } catch (_) {}
+  }
+
+  /** Write one range to remoteName at offset. Offset 0 uses plain STOR, others REST+STOR. */
+  private async pushRange(
+    s: FtpSession,
+    remoteName: string,
+    makeStream: () => Readable,
+    offset: number,
+    st: { done: number },
+    onProgress?: (n: number) => void
+  ): Promise<void> {
+    const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+    const data = await this.connectData(dataHost, dataPort);
+    const closed = new Promise<void>((res, rej) => {
+      data.on('close', () => res());
+      data.on('error', rej);
+    });
+    closed.catch(() => {});
+    let inStream: Readable | null = null;
+    try {
+      if (offset > 0) {
+        const rr = await s.sendCmd(`REST ${offset}`);
+        if (rr.code !== 350) throw new FtpRestError(`REST rejected: ${rr.code} ${rr.text}`);
+      }
+      const start = await s.sendCmd(`STOR ${remoteName}`);
+      if (start.code >= 400) throw new Error(`FTP STOR rejected: ${start.code} ${start.text}`);
+      s.socket.setTimeout(0);
+      inStream = makeStream();
+      inStream.on('data', (c: Buffer | string) => {
+        st.done += c.length;
+        onProgress?.(c.length);
+      });
+      inStream.on('error', (e) => data.destroy(e));
+      inStream.pipe(data);
+      await closed;
+      if (!(start.code === 226 || start.code === 250)) {
+        const fin = await s.readReply();
+        if (fin.code >= 400) throw new Error(`FTP STOR error: ${fin.code} ${fin.text}`);
+      }
+    } catch (e) {
+      data.destroy();
+      inStream?.destroy();
+      throw e;
+    }
+  }
+
+  private async putRange(
+    local: string,
+    remoteFilePath: string,
+    seg: Seg,
+    onProgress: ((n: number) => void) | undefined,
+    canYield: boolean
+  ): Promise<void> {
+    const dir = path.posix.dirname(remoteFilePath);
+    const name = path.posix.basename(remoteFilePath);
+    let attempt = 0;
+    while (true) {
+      attempt++;
+      let s: FtpSession | null = null;
+      try {
+        s = await this.acquire();
+        await this.cd(s, dir);
+        await this.pushRange(
+          s,
+          name,
+          () => fs.createReadStream(local, { start: seg.start, end: seg.start + seg.len - 1, highWaterMark: 1024 * 1024 }),
+          seg.start,
+          seg.st,
+          onProgress
+        );
+        const sess = s;
+        s = null;
+        this.release(sess, true);
+        return;
+      } catch (err: any) {
+        if (s) this.release(s, false);
+        if (seg.st.done > 0) {
+          onProgress?.(-seg.st.done);
+          seg.st.done = 0;
+        }
+        if (err instanceof FtpRestError) throw err;
+        if (err instanceof FtpLimitError && canYield) throw err;
+        if (attempt >= 5) throw err;
+        console.warn(`[FTP Upload] Segment attempt ${attempt} interrupted (${err?.message || err}). Retrying...`);
+        await sleep(attempt === 1 ? 300 : 1500);
+      }
+    }
+  }
+
+  private async uploadSegmented(local: string, remoteFilePath: string, size: number, onProgress: (n: number) => void): Promise<void> {
+    const dir = path.posix.dirname(remoteFilePath);
+    const name = path.posix.basename(remoteFilePath);
+    let sent = 0;
+    const counted = (n: number) => {
+      sent += n;
+      onProgress(n);
+    };
+
+    // fresh empty file so parallel ranges never race on creation or inherit a stale tail
+    let s = await this.acquire();
+    let ok = false;
+    try {
+      if (dir && dir !== '.' && dir !== '/') await this.ensureRemoteDir(s, dir);
+      await this.cd(s, dir);
+      await s.sendCmd(`DELE ${name}`);
+      const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+      const d = await this.connectData(dataHost, dataPort);
+      const closed = new Promise<void>((res) => {
+        d.on('close', () => res());
+        d.on('error', () => res());
+      });
+      const r = await s.sendCmd(`STOR ${name}`);
+      if (r.code >= 400) {
+        d.destroy();
+        throw new Error(`FTP STOR rejected: ${r.code} ${r.text}`);
+      }
+      s.socket.setTimeout(0);
+      d.end();
+      await closed;
+      if (!(r.code === 226 || r.code === 250)) await s.readReply();
+      ok = true;
+    } finally {
+      this.release(s, ok);
+    }
+
+    const segs = this.makeSegs(size, 4);
+    await this.runAdaptive(segs, (seg, solo) => this.putRange(local, remoteFilePath, seg, counted, !solo), {
+      initial: segs.length,
+      max: segs.length,
+      climb: false,
+      bytes: () => sent,
+    });
+
+    // integrity gate: remote size must match exactly
+    s = await this.acquire();
+    ok = false;
+    try {
+      await this.cd(s, dir);
+      const r = await s.sendCmd(`SIZE ${name}`);
+      ok = true;
+      if (!(r.code === 213 && parseInt(r.text.trim(), 10) === size)) {
+        throw new Error(`size mismatch after segmented upload (${r.code} ${r.text})`);
+      }
+    } finally {
+      this.release(s, ok);
+    }
+  }
+
+  /** One-time per server: write two ranges out of order, read back, compare. */
+  private async probeStorRest(dir: string): Promise<boolean> {
+    const key = `${this.config.host}:${this.config.port}`;
+    const hit = SimpleFtpClient.storRestCache.get(key);
+    if (hit !== undefined) return hit;
+    const name = `.lanbeam_probe_${Date.now().toString(36)}.tmp`;
+    let ok = false;
+    try {
+      const put = async (off: number, txt: string) => {
+        const s = await this.acquire();
+        let good = false;
+        try {
+          if (dir && dir !== '.' && dir !== '/') await this.ensureRemoteDir(s, dir);
+          await this.cd(s, dir);
+          await this.pushRange(s, name, () => Readable.from([Buffer.from(txt)]), off, { done: 0 });
+          good = true;
+        } finally {
+          this.release(s, good);
+        }
+      };
+      await put(4, 'BBBB');
+      await put(0, 'AAAA');
+
+      const s = await this.acquire();
+      let good = false;
+      let got = '';
+      try {
+        await this.cd(s, dir);
+        const { dataHost, dataPort } = await this.pasv(s.sendCmd);
+        const d = await this.connectData(dataHost, dataPort);
+        const chunks: Buffer[] = [];
+        const ended = new Promise<void>((res, rej) => {
+          d.on('data', (c) => chunks.push(c as Buffer));
+          d.on('end', () => res());
+          d.on('error', rej);
+        });
+        ended.catch(() => {});
+        const r = await s.sendCmd(`RETR ${name}`);
+        if (r.code >= 400) {
+          d.destroy();
+          throw new Error(`probe RETR failed: ${r.code}`);
+        }
+        s.socket.setTimeout(0);
+        await ended;
+        if (!(r.code === 226 || r.code === 250)) await s.readReply();
+        got = Buffer.concat(chunks).toString();
+        good = true;
+      } finally {
+        this.release(s, good);
+      }
+      ok = got === 'AAAABBBB';
+    } catch (e: any) {
+      console.warn(`[FTP] STOR+REST probe failed: ${e?.message || e}`);
+    }
+    await this.deleteRemote(`${dir === '/' || !dir ? '' : dir}/${name}`);
+    console.log(`[FTP] segmented upload ${ok ? 'ENABLED' : 'disabled'} for ${key}`);
+    SimpleFtpClient.storRestCache.set(key, ok);
+    return ok;
+  }
+
+  /** Upload many files: small ones in parallel (adaptive), big ones segmented one at a time. Any failure aborts the batch. */
+  async uploadMany(files: FtpUploadJob[], onProgress?: (n: number) => void, maxParallel = 4): Promise<void> {
+    let bytes = 0;
+    const wrap = (n: number) => {
+      bytes += n;
+      onProgress?.(n);
+    };
+    const small = files.filter((f) => f.size < SEG_MIN);
+    const big = files.filter((f) => f.size >= SEG_MIN);
+    await this.runAdaptive(small, (f, solo) => this.uploadFile(f.local, f.remote, wrap, !solo), {
+      initial: 3,
+      max: maxParallel,
+      climb: true,
+      bytes: () => bytes,
+    });
+    for (const f of big) await this.uploadFile(f.local, f.remote, wrap, false);
+  }
+
+  private async ensureRemoteDir(s: FtpSession, remotePath: string) {
     const parts = remotePath.split('/').filter(Boolean);
     let cur = '';
     for (const part of parts) {
       cur += '/' + part;
+      if (this.madeDirs.has(cur)) continue;
       try {
-        await sendCmd(`MKD ${cur}`);
+        await s.sendCmd(`MKD ${cur}`);
+        this.madeDirs.add(cur);
       } catch (_) {}
     }
   }
+
+  // ───────────────────────── listing parse ─────────────────────────
 
   private decodeFilename(rawName: Buffer): string {
     // Try UTF-8 first (strict without replacement characters)
