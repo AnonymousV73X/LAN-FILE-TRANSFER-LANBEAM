@@ -26,7 +26,7 @@ import { explorerService } from './explorer-service';
 import { MdnsService } from './mdns';
 import { PairingManager } from './pairing';
 import { startHttpServer } from './http-server';
-import { launchVlc, stopVlc, ftpSize } from './ftp-stream';
+import { launchVlc, launchNovaTune, isAudioFile, stopVlc, ftpSize } from './ftp-stream';
 import { TransferOrchestrator, OrchestratorEvent } from './transfer-orchestrator';
 import { queryWifiInfo } from './wifi-info';
 import { LanSpeedtestService, SpeedtestProgressEvent } from './speedtest-lan';
@@ -477,9 +477,15 @@ function registerIpc() {
     const fcfg = (explorerService as any).ftpConfigs?.get(opts.deviceId);
     if (fcfg) await ftpSize(fcfg, rp).catch(() => -1); // warm: size + REST probe + pooled session before VLC asks
     const url = `http://127.0.0.1:${httpPort}/ftp-stream?device=${opts.deviceId}&path=${encodeURIComponent(rp)}`;
-    return launchVlc(url, opts.name || rp.split('/').pop() || 'Stream', (s) => {
+    const title = opts.name || rp.split('/').pop() || 'Stream';
+    const onState = (s: any) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ftp-stream:state', s);
-    });
+    };
+    if (isAudioFile(title)) {
+      const nt = await launchNovaTune(url, title, onState);
+      if (nt) return nt;
+    }
+    return launchVlc(url, title, onState);
   });
   ipcMain.handle('ftp-stream:stop', () => { stopVlc(); });
   ipcMain.handle('ftp-stream:get-devices', () => {
@@ -1019,6 +1025,23 @@ function registerIpc() {
   ipcMain.handle('explorer:delete', async (_e, targetPath: string) => {
     if (!targetPath) return { ok: false, error: 'Missing path' };
     try {
+      if (targetPath.startsWith('ftp://')) {
+        const rest = targetPath.slice(6);
+        const slash = rest.indexOf('/');
+        if (slash < 0) return { ok: false, error: 'Invalid FTP path' };
+        const deviceId = rest.slice(0, slash);
+        const remotePath = rest.slice(slash);
+        const fcfg = (explorerService as any).ftpConfigs?.get(deviceId);
+        if (!fcfg) return { ok: false, error: 'FTP device not connected' };
+        const { SimpleFtpClient } = await import('./ftp-client.js');
+        const client = new SimpleFtpClient(fcfg);
+        try {
+          await client.deleteRemote(remotePath);
+        } finally {
+          client.closeAll();
+        }
+        return { ok: true };
+      }
       await shell.trashItem(targetPath);
       explorerService.invalidateDirCache(path.dirname(targetPath));
       return { ok: true };

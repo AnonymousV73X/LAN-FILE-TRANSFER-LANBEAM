@@ -1,6 +1,7 @@
 import { spawn, execFile, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as net from 'net';
+import * as http from 'http';
 import * as path from 'path';
 import * as os from 'os';
 import { createHash } from 'crypto';
@@ -281,8 +282,61 @@ export function launchVlc(url: string, name: string, onState: (s: PlayState) => 
   vlc = p;
   p.once('error', (e) => { if (vlc === p) { vlc = null; onState({ playing: false, error: String(e.message) }); } });
   p.once('exit', () => { if (vlc === p) { vlc = null; dropSpools(); onState({ playing: false }); } });
-  const s = { playing: true, name };
+  const s = { playing: true, name, player: 'NovaTune' };
   onState(s);
   return s;
 }
 export function stopVlc(): void { try { vlc?.kill(); } catch {} }
+
+const AUDIO_EXTS = new Set(['.mp3', '.flac', '.wav', '.m4a', '.ogg', '.aac', '.wma', '.opus']);
+export function isAudioFile(name: string): boolean {
+  const dot = name.lastIndexOf('.');
+  return dot >= 0 && AUDIO_EXTS.has(name.slice(dot).toLowerCase());
+}
+
+function findNovaTune(): { cmd: string; prefixArgs: string[] } | null {
+  const exeCandidates = [
+    process.env.LOCALAPPDATA ? `${process.env.LOCALAPPDATA}\\Programs\\NovaTune\\NovaTune.exe` : '',
+    process.env.ProgramFiles ? `${process.env.ProgramFiles}\\NovaTune\\NovaTune.exe` : '',
+  ].filter(Boolean);
+  for (const c of exeCandidates) {
+    try { if (fs.existsSync(c)) return { cmd: c, prefixArgs: [] }; } catch {}
+  }
+  const devRoot = 'C:\\Users\\user\\Downloads\\Programs\\NovaTune';
+  const devElectron = `${devRoot}\\node_modules\\electron\\dist\\electron.exe`;
+  try { if (fs.existsSync(devElectron)) return { cmd: devElectron, prefixArgs: [devRoot] }; } catch {}
+  return null;
+}
+
+export async function launchNovaTune(url: string, name: string, onState: (s: PlayState) => void): Promise<PlayState | null> {
+  const target = findNovaTune();
+  if (!target) return null;
+  dropSpools();
+  const safeName = name.replace(/[<>:"/\\|?*]/g, '_');
+  const tmpFile = path.join(os.tmpdir(), `lanbeam_nt_${safeName}`);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const file = fs.createWriteStream(tmpFile);
+      http.get(url, (res) => {
+        if (res.statusCode && res.statusCode >= 400) {
+          file.close();
+          return reject(new Error(`HTTP ${res.statusCode}`));
+        }
+        res.pipe(file);
+        file.on('finish', () => file.close(() => resolve()));
+      }).on('error', (err) => {
+        file.close();
+        reject(err);
+      });
+    });
+  } catch (e: any) {
+    onState({ playing: false, error: e?.message || 'Failed to buffer audio' });
+    return null;
+  }
+  const p = spawn(target.cmd, [...target.prefixArgs, tmpFile], { detached: true, stdio: 'ignore' });
+  p.unref();
+  p.once('error', (e) => { onState({ playing: false, error: String(e.message) }); });
+  const s = { playing: true, name, player: 'NovaTune' };
+  onState(s);
+  return s;
+}

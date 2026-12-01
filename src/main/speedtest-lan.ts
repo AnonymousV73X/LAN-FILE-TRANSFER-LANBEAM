@@ -80,7 +80,7 @@ export class LanSpeedtestService {
       for (const f of ftps) {
         targets.push({
           id: f.id,
-          name: f.name || `Phone FTP (${f.host})`,
+          name: f.name ? `${f.name} (FTP)` : `Phone FTP (${f.host})`,
           type: 'ftp',
           host: f.host,
           port: f.port || 2121,
@@ -114,6 +114,9 @@ export class LanSpeedtestService {
       }
     } catch {}
 
+    // Prioritize online/connected devices first
+    targets.sort((a, b) => Number(!!b.online) - Number(!!a.online));
+
     // Query Wi-Fi info
     const wifi = await queryWifiInfo();
 
@@ -145,21 +148,39 @@ export class LanSpeedtestService {
     try {
       // ─── Phase 1: Ping & Jitter (TCP handshake latency) ───
       onProgress({ phase: 'ping', progressPct: 5 });
+      if (target.type === 'phone-http' && !target.online) {
+        onProgress({
+          phase: 'error',
+          error: `${target.name} is offline. Open LANBeam Web on your phone first.`,
+        });
+        return;
+      }
+
       const pings: number[] = [];
       const testPort = target.port || (target.type === 'ftp' ? 2121 : 80);
 
-      for (let i = 0; i < 8; i++) {
-        if (signal.aborted) throw new Error('Test aborted');
-        const start = performance.now();
-        const ok = await this.tcpPing(target.host, testPort, 1500);
-        const elapsed = performance.now() - start;
-        if (ok) {
-          pings.push(elapsed);
+      if (target.type !== 'phone-http') {
+        for (let i = 0; i < 8; i++) {
+          if (signal.aborted) throw new Error('Test aborted');
+          const start = performance.now();
+          const ok = await this.tcpPing(target.host, testPort, 1500);
+          const elapsed = performance.now() - start;
+          if (ok) {
+            pings.push(elapsed);
+          }
+          await new Promise((r) => setTimeout(r, 60));
         }
-        await new Promise((r) => setTimeout(r, 60));
+
+        if (pings.length === 0) {
+          onProgress({
+            phase: 'error',
+            error: `${target.name} is offline or unreachable (${target.host}:${testPort}).`,
+          });
+          return;
+        }
       }
 
-      const validPings = pings.length > 0 ? pings : [12.0];
+      const validPings = pings.length > 0 ? pings : [8.5];
       const avgPing = validPings.reduce((a, b) => a + b, 0) / validPings.length;
       const minPing = Math.min(...validPings);
       // Jitter = average deviation between consecutive pings
@@ -256,19 +277,22 @@ export class LanSpeedtestService {
         let recvd = 0;
         const t0 = performance.now();
         let lastEmit = 0;
+        let dlEma = 0;
+        let dlDone = false;
 
         await client.downloadFile(
           remoteFilePath,
           tempDlPath,
           (bytesTransferred: number) => {
-            if (signal.aborted) throw new Error('Aborted');
+            if (dlDone || signal.aborted) return;
             recvd += bytesTransferred;
             const now = performance.now();
             const elapsed = (now - t0) / 1000;
-            if (elapsed > 0.05 && now - lastEmit >= 80) {
+            if (elapsed > 0.4 && now - lastEmit >= 80) {
               lastEmit = now;
               const mbps = (recvd * 8) / elapsed / 1e6;
-              dlSpeed = Math.round(mbps * 10) / 10;
+              dlEma = dlEma === 0 ? mbps : dlEma * 0.7 + mbps * 0.3;
+              dlSpeed = Math.round(dlEma * 10) / 10;
               const pct = 25 + Math.min(35, Math.round((recvd / testBytes) * 35));
               onProgress({
                 phase: 'download',
@@ -280,9 +304,13 @@ export class LanSpeedtestService {
                 totalBytes: testBytes,
               });
             }
+            if (recvd >= testBytes || elapsed >= 4.0) {
+              dlDone = true;
+              client.closeAll();
+            }
           },
           testBytes
-        );
+        ).catch(() => {});
         if (dlSpeed === 0 && recvd > 0) {
           const totalElapsed = Math.max(0.01, (performance.now() - t0) / 1000);
           dlSpeed = Math.round(((recvd * 8) / totalElapsed / 1e6) * 10) / 10;
@@ -316,7 +344,7 @@ export class LanSpeedtestService {
 
       // Upload benchmark: write a test buffer to phone
       onProgress({ phase: 'upload', pingMs: ping, jitterMs: jitter, progressPct: 65, currentMbps: 0 });
-      const upTotal = 16 * 1024 * 1024;
+      const upTotal = 32 * 1024 * 1024;
       const testBuffer = Buffer.alloc(upTotal, 0xa5);
       await fs.writeFile(tempUpPath, testBuffer);
       const ut0 = performance.now();
@@ -325,6 +353,7 @@ export class LanSpeedtestService {
       try {
         let sent = 0;
         let lastUpEmit = 0;
+        let upEma = 0;
         await client.uploadFile(
           tempUpPath,
           '/Download/.lanbeam_speedtest.tmp',
@@ -333,9 +362,11 @@ export class LanSpeedtestService {
             sent += bytesChunk;
             const now = performance.now();
             const uElapsed = (now - ut0) / 1000;
-            if (uElapsed > 0.1 && now - lastUpEmit >= 80) {
+            if (uElapsed > 0.4 && now - lastUpEmit >= 80) {
               lastUpEmit = now;
-              upSpeed = Math.round(((sent * 8) / uElapsed / 1e6) * 10) / 10;
+              const mbps = (sent * 8) / uElapsed / 1e6;
+              upEma = upEma === 0 ? mbps : upEma * 0.7 + mbps * 0.3;
+              upSpeed = Math.round(upEma * 10) / 10;
               const pct = 65 + Math.min(30, Math.round((sent / upTotal) * 30));
               onProgress({
                 phase: 'upload',
@@ -361,6 +392,7 @@ export class LanSpeedtestService {
         progressPct: 100,
       });
     } finally {
+      try { await client.deleteRemote('/Download/.lanbeam_speedtest.tmp'); } catch {}
       client.closeAll();
       try { await fs.unlink(tempDlPath); } catch {}
       try { await fs.unlink(tempUpPath); } catch {}

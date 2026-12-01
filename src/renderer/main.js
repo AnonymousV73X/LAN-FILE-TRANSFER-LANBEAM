@@ -1602,6 +1602,17 @@ function bindSpeedTest() {
     try {
       const res = await window.lanbeam.speedtest.getTargets();
       if (localIpEl && res.localIp) localIpEl.textContent = res.localIp;
+      const nerdCh = document.getElementById("st-nerd-channel");
+      const nerdBand = document.getElementById("st-nerd-band");
+      const nerdPhy = document.getElementById("st-nerd-phy");
+      const nerdSig = document.getElementById("st-nerd-signal");
+      const nerdTgt = document.getElementById("st-nerd-target");
+      if (res.wifi && res.wifi.connected) {
+        if (nerdCh) nerdCh.textContent = res.wifi.channel ? `Ch ${res.wifi.channel}` : "--";
+        if (nerdBand) nerdBand.textContent = [res.wifi.band, res.wifi.channelWidthMHz ? `${res.wifi.channelWidthMHz} MHz` : ""].filter(Boolean).join(" / ") || "--";
+        if (nerdPhy) nerdPhy.textContent = res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : "--";
+        if (nerdSig) nerdSig.textContent = res.wifi.signalDbm != null ? `${res.wifi.signalDbm} dBm` : "--";
+      }
       if (wifiLabel) {
         if (res.wifi && res.wifi.connected) {
           const parts = [res.wifi.generation || "Wi-Fi", res.wifi.ssid, res.wifi.band, res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : ""].filter(Boolean);
@@ -1612,6 +1623,28 @@ function bindSpeedTest() {
       }
 
       const targets = res.targets || [];
+      const gwTarget = targets.find((x) => x.type === "gateway");
+      const updateRoute = (t) => {
+        const pcEl = document.getElementById("st-route-pc");
+        const gwEl = document.getElementById("st-route-gw");
+        const dstEl = document.getElementById("st-route-dst");
+        const dstLbl = document.getElementById("st-route-dst-label");
+        const hop1 = document.getElementById("st-route-hop1");
+        const hop2 = document.getElementById("st-route-hop2");
+        const hop2Wrap = document.getElementById("st-route-hop2-wrap");
+        const dstNode = document.getElementById("st-route-dst-node");
+        if (pcEl) pcEl.textContent = res.localIp || "127.0.0.1";
+        if (hop1) hop1.textContent = res.wifi?.band ? `Wi-Fi (${res.wifi.band})` : "LAN";
+        const isGw = t.type === "gateway";
+        if (gwEl) gwEl.textContent = gwTarget ? gwTarget.host : (isGw ? t.host : "Router");
+        if (hop2Wrap) hop2Wrap.style.display = isGw ? "none" : "flex";
+        if (dstNode) dstNode.style.display = isGw ? "none" : "flex";
+        if (!isGw) {
+          if (hop2) hop2.textContent = t.type === "ftp" ? "FTP" : "HTTP";
+          if (dstLbl) dstLbl.textContent = t.type === "ftp" ? "PHONE (FTP)" : "PHONE (WEB)";
+          if (dstEl) dstEl.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
+        }
+      };
       if (targetMenu) {
         targetMenu.innerHTML = "";
         if (!targets.length) {
@@ -1630,6 +1663,8 @@ function bindSpeedTest() {
             e.stopPropagation();
             dropdownRoot.dataset.value = t.id;
             if (targetLabel) targetLabel.textContent = t.name;
+            if (nerdTgt) nerdTgt.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
+            updateRoute(t);
             targetMenu.querySelectorAll(".dropdown-item").forEach((it) => it.classList.toggle("selected", it === item));
             dropdownRoot.classList.remove("open");
           });
@@ -1638,6 +1673,8 @@ function bindSpeedTest() {
 
         if (dropdownRoot) dropdownRoot.dataset.value = targets[0].id;
         if (targetLabel) targetLabel.textContent = targets[0].name;
+        if (nerdTgt) nerdTgt.textContent = `${targets[0].host}${targets[0].port ? `:${targets[0].port}` : ""}`;
+        updateRoute(targets[0]);
       }
     } catch (err) {
       console.error("[speedtest] load targets failed:", err);
@@ -1652,6 +1689,7 @@ function bindSpeedTest() {
       if (!_stRunning) return;
 
       if (p.phase === "ping") {
+        document.querySelector(".st-route-section")?.classList.add("running");
         if (hudPhase) hudPhase.textContent = "LATENCY";
         if (cardPing) cardPing.classList.add("active");
         if (p.pingMs !== undefined && valPing) valPing.textContent = p.pingMs.toFixed(1);
@@ -1663,6 +1701,9 @@ function bindSpeedTest() {
         const speed = p.currentMbps || 0;
         if (hudSpeed) hudSpeed.textContent = Math.round(speed);
         if (valDownload) valDownload.textContent = speed.toFixed(1);
+        const nerdEff = document.getElementById("st-nerd-eff");
+        const phyVal = parseFloat(document.getElementById("st-nerd-phy")?.textContent || "0");
+        if (nerdEff && phyVal > 0 && speed > 0) nerdEff.textContent = `${Math.min(100, Math.round((speed / phyVal) * 100))}%`;
         updateGauge(speed);
         _stGraphHistory.push(speed);
         if (_stGraphHistory.length > 50) _stGraphHistory.shift();
@@ -1680,6 +1721,7 @@ function bindSpeedTest() {
         drawGraph();
       } else if (p.phase === "complete") {
         _stRunning = false;
+        document.querySelector(".st-route-section")?.classList.remove("running");
         actionBtn.classList.remove("running");
         btnLabel.textContent = "START TEST";
         if (hudPhase) hudPhase.textContent = "COMPLETE";
@@ -1697,6 +1739,7 @@ function bindSpeedTest() {
         }
       } else if (p.phase === "error") {
         _stRunning = false;
+        document.querySelector(".st-route-section")?.classList.remove("running");
         actionBtn.classList.remove("running");
         btnLabel.textContent = "START TEST";
         if (hudPhase) hudPhase.textContent = "ERROR";
@@ -5168,9 +5211,52 @@ function initExplorerLasso() {
   });
 }
 
+function sortFileItems(items, by = "name", dir = "asc") {
+  const m = dir === "desc" ? -1 : 1;
+  return [...items].sort((a, b) => {
+    if (!!a.isDirectory !== !!b.isDirectory) return a.isDirectory ? -1 : 1;
+    if (by === "size") return ((a.size || 0) - (b.size || 0)) * m;
+    if (by === "date") return ((a.mtimeMs || 0) - (b.mtimeMs || 0)) * m;
+    return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" }) * m;
+  });
+}
+
+function bindSortHeaders(headerEl, stateObj, onSort) {
+  if (!headerEl || headerEl._sortBound) return;
+  headerEl._sortBound = true;
+  const cols = [
+    [headerEl.querySelector(".col-name"), "name", "NAME"],
+    [headerEl.querySelector(".col-size"), "size", "SIZE"],
+    [headerEl.querySelector(".col-date"), "date", "MODIFIED"],
+  ];
+  const sync = () => {
+    cols.forEach(([el, key, label]) => {
+      if (!el) return;
+      el.style.cursor = "pointer";
+      el.style.userSelect = "none";
+      const active = stateObj.sortBy === key;
+      el.textContent = active ? `${label} ${stateObj.sortDir === "desc" ? "↓" : "↑"}` : label;
+      el.style.color = active ? "var(--accent-color)" : "";
+    });
+  };
+  cols.forEach(([el, key]) => {
+    if (!el) return;
+    el.addEventListener("click", () => {
+      if (stateObj.sortBy === key) stateObj.sortDir = stateObj.sortDir === "asc" ? "desc" : "asc";
+      else { stateObj.sortBy = key; stateObj.sortDir = key === "name" ? "asc" : "desc"; }
+      sync();
+      onSort();
+    });
+  });
+  sync();
+}
+
 function renderExplorerList(items) {
   const listEl = document.getElementById("explorer-list");
   if (!listEl) return;
+  if (!explorerState.sortBy) { explorerState.sortBy = "name"; explorerState.sortDir = "asc"; }
+  bindSortHeaders(listEl.previousElementSibling, explorerState, () => renderExplorerList(explorerState.items));
+  items = sortFileItems(items || [], explorerState.sortBy, explorerState.sortDir);
   if (!listEl._ctxBound) {
     listEl._ctxBound = true;
     const onEmptyCtx = (e) => {
@@ -5216,7 +5302,7 @@ function renderExplorerList(items) {
 
     row.innerHTML = `
       <span class="col-check">${checkSvg}</span>
-      <span class="col-name">${iconSvg} <span>${escapeHtml(item.name)}</span></span>
+      <span class="col-name" data-tip="${escapeHtml(item.name)}">${iconSvg} <span>${escapeHtml(item.name)}</span></span>
       <span class="col-size">${sizeText}</span>
       <span class="col-date">${dateText}</span>
       <span class="col-actions">
@@ -5903,6 +5989,8 @@ function renderSplitPaneList(side) {
   const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
   const listEl = document.getElementById(`explorer-${side}-list`);
   if (!listEl) return;
+  if (!paneState.sortBy) { paneState.sortBy = "name"; paneState.sortDir = "asc"; }
+  bindSortHeaders(listEl.previousElementSibling, paneState, () => renderSplitPaneList(side));
   listEl.innerHTML = "";
 
   // Track which pane is active for Ctrl+A and empty-space context menu — attach only once per element
@@ -5932,7 +6020,7 @@ function renderSplitPaneList(side) {
     listEl.addEventListener("mouseup", sync, true);
   }
 
-  const items = paneState.items;
+  const items = sortFileItems(paneState.items || [], paneState.sortBy, paneState.sortDir);
   if (!items || items.length === 0) {
     listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">Empty folder</div>';
     return;
@@ -5967,7 +6055,7 @@ function renderSplitPaneList(side) {
 
     row.innerHTML = `
       <span class="col-check">${checkSvg}</span>
-      <span class="col-name" style="font-size: 12.5px;">${iconSvg} <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.name)}</span></span>
+      <span class="col-name" data-tip="${escapeHtml(item.name)}" style="font-size: 12.5px;">${iconSvg} <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.name)}</span></span>
       <span class="col-size" style="width: 70px; font-size: 11px;">${sizeText}</span>
     `;
 
@@ -7281,13 +7369,16 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
           }
         });
       }
+    }
+    if (isLocal || String(item.path).startsWith("ftp://")) {
       addSep();
+      const isFtpItem = String(item.path).startsWith("ftp://");
       addBtn(isMulti ? `Delete (${selectedItems.length})` : "Delete", async () => {
         const ok = await showExplorerConfirmModal({
-          title: "Move to Recycle Bin",
+          title: isFtpItem ? "Delete from Phone" : "Move to Recycle Bin",
           message: isMulti
-            ? `Move ${selectedItems.length} items to Recycle Bin?`
-            : `Move "${item.name}" to Recycle Bin?`,
+            ? (isFtpItem ? `Permanently delete ${selectedItems.length} items from phone?` : `Move ${selectedItems.length} items to Recycle Bin?`)
+            : (isFtpItem ? `Permanently delete "${item.name}" from phone?` : `Move "${item.name}" to Recycle Bin?`),
           confirmText: "Delete",
         });
         if (!ok) return;
@@ -7304,7 +7395,7 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
         if (failed) {
           toast(`Failed to delete ${failed} item(s)`);
         } else {
-          toast(`Moved to Recycle Bin`);
+          toast(isFtpItem ? `Deleted from phone` : `Moved to Recycle Bin`);
         }
       }, true);
     }
@@ -7409,7 +7500,10 @@ function svEnsureBar() {
   document.body.appendChild(bar);
   svBarOff = window.lanbeam.ftpStream.onState((s) => {
     bar.classList.toggle('show', !!s.playing);
-    if (s.playing) bar.querySelector('.sv-np-name').textContent = s.name || '';
+    if (s.playing) {
+      bar.querySelector('.sv-np-text b').textContent = s.player ? `Playing in ${s.player}` : 'Playing in VLC';
+      bar.querySelector('.sv-np-name').textContent = s.name || '';
+    }
     if (s.error && typeof showToast === 'function') showToast(s.error);
   });
 }
@@ -7587,7 +7681,9 @@ function renderStreamVaultChrome() {
 function renderStreamVaultList() {
   const container = document.getElementById('sv-file-list');
   if (!container) return;
-  const items = streamVaultState.items || [];
+  if (!streamVaultState.sortBy) { streamVaultState.sortBy = 'name'; streamVaultState.sortDir = 'asc'; }
+  bindSortHeaders(container.previousElementSibling, streamVaultState, () => renderStreamVaultList());
+  const items = sortFileItems(streamVaultState.items || [], streamVaultState.sortBy, streamVaultState.sortDir);
   if (!items.length) { container.innerHTML = svMsgHtml('This folder is empty.'); return; }
 
   const mediaExts = ['.mp4','.mkv','.avi','.mov','.webm','.ts','.flv','.mp3','.flac','.m4a','.aac','.ogg','.opus','.wav','.m2ts'];
@@ -7615,7 +7711,7 @@ function renderStreamVaultList() {
     const key = svJoin(item.name);
     const dateText = item.mtime ? new Date(item.mtime).toLocaleDateString() : '';
     row.innerHTML = `
-      <span class="col-name">${item.isDirectory ? folderIcon : fileIcon} <span>${escapeHtml(item.name)}</span></span>
+      <span class="col-name" data-tip="${escapeHtml(item.name)}">${item.isDirectory ? folderIcon : fileIcon} <span>${escapeHtml(item.name)}</span></span>
       <span class="col-size">${item.isDirectory ? '--' : formatBytes(item.size || 0)}</span>
       <span class="col-date">${dateText}</span>
       <span class="col-actions" style="width:66px; gap:4px;">${item.isDirectory ? '' : `<button type="button" class="explorer-row-action-btn sv-vlc" data-tip="Stream in VLC" style="opacity:1; color:var(--accent-color); background:rgba(var(--accent-rgb),0.12); border-color:rgba(var(--accent-rgb),0.35);">${playSvg}</button><button type="button" class="explorer-row-action-btn sv-copy" data-tip="Copy stream link" style="opacity:1;">${linkSvg}</button>`}</span>

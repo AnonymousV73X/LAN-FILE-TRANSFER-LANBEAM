@@ -1050,7 +1050,7 @@ export class SimpleFtpClient {
 
   // ───────────────────────── segmented upload ─────────────────────────
 
-  private async deleteRemote(remoteFilePath: string): Promise<void> {
+  public async deleteRemote(remoteFilePath: string): Promise<void> {
     try {
       const s = await this.acquire();
       let ok = false;
