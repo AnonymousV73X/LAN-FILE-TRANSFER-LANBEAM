@@ -255,6 +255,7 @@ export class LanSpeedtestService {
         const testBytes = Math.min(fileSize, 32 * 1024 * 1024);
         let recvd = 0;
         const t0 = performance.now();
+        let lastEmit = 0;
 
         await client.downloadFile(
           remoteFilePath,
@@ -262,8 +263,10 @@ export class LanSpeedtestService {
           (bytesTransferred: number) => {
             if (signal.aborted) throw new Error('Aborted');
             recvd += bytesTransferred;
-            const elapsed = (performance.now() - t0) / 1000;
-            if (elapsed > 0.05) {
+            const now = performance.now();
+            const elapsed = (now - t0) / 1000;
+            if (elapsed > 0.05 && now - lastEmit >= 80) {
+              lastEmit = now;
               const mbps = (recvd * 8) / elapsed / 1e6;
               dlSpeed = Math.round(mbps * 10) / 10;
               const pct = 25 + Math.min(35, Math.round((recvd / testBytes) * 35));
@@ -321,14 +324,17 @@ export class LanSpeedtestService {
 
       try {
         let sent = 0;
+        let lastUpEmit = 0;
         await client.uploadFile(
           tempUpPath,
           '/Download/.lanbeam_speedtest.tmp',
           (bytesChunk: number) => {
             if (signal.aborted) return;
             sent += bytesChunk;
-            const uElapsed = (performance.now() - ut0) / 1000;
-            if (uElapsed > 0.1) {
+            const now = performance.now();
+            const uElapsed = (now - ut0) / 1000;
+            if (uElapsed > 0.1 && now - lastUpEmit >= 80) {
+              lastUpEmit = now;
               upSpeed = Math.round(((sent * 8) / uElapsed / 1e6) * 10) / 10;
               const pct = 65 + Math.min(30, Math.round((sent / upTotal) * 30));
               onProgress({
