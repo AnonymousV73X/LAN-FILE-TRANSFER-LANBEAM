@@ -6202,20 +6202,12 @@ function renderSplitPaneList(side) {
       e.dataTransfer.setDragImage(dragBadge, 15, 15);
       setTimeout(() => dragBadge.remove(), 0);
 
-      const isPaneLocal = !String(paneState.deviceId || "").startsWith("ftp");
-      if (isPaneLocal && !item.isDirectory) {
-        // Native OS drag-out: preventDefault + send to main synchronously
-        e.preventDefault();
-        const paths = draggedItems.filter(it => !it.isDirectory).map(it => it.path);
-        if (paths.length) window.lanbeam?.app?.startDrag(paths.length === 1 ? paths[0] : paths);
-      } else {
-        e.dataTransfer.setData("application/json", JSON.stringify({
-          sourceSide: side,
-          sourceDeviceId: paneState.deviceId,
-          items: draggedItems,
-        }));
-        e.dataTransfer.effectAllowed = "copy";
-      }
+      e.dataTransfer.setData("application/json", JSON.stringify({
+        sourceSide: side,
+        sourceDeviceId: paneState.deviceId,
+        items: draggedItems,
+      }));
+      e.dataTransfer.effectAllowed = "copy";
     });
 
     listEl.appendChild(row);
