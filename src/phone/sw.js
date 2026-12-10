@@ -7,7 +7,7 @@
    refuse registration entirely — that's fine, the app works without it.
    ========================================================================== */
 
-const CACHE = 'lanbeam-shell-v1';
+const CACHE = 'lanbeam-shell-v2';
 const SHELL = [
   '/',
   '/style.css',

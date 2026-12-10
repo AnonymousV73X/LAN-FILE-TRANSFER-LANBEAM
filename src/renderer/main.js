@@ -1,6 +1,7 @@
 const explorerState = {
   devices: [],
-  currentDeviceId: localStorage.getItem("lanbeam:explorer:currentDeviceId") || null,
+  currentDeviceId:
+    localStorage.getItem("lanbeam:explorer:currentDeviceId") || null,
   currentPath: "",
   items: [],
   historyStack: [],
@@ -9,21 +10,26 @@ const explorerState = {
   selectedPaths: new Set(),
   devicePaths: (() => {
     try {
-      return JSON.parse(localStorage.getItem("lanbeam:explorer:devicePaths") || "{}");
+      return JSON.parse(
+        localStorage.getItem("lanbeam:explorer:devicePaths") || "{}",
+      );
     } catch {
       return {};
     }
   })(),
   learnedRoots: (() => {
     try {
-      return JSON.parse(localStorage.getItem("lanbeam:explorer:learnedRoots") || "{}");
+      return JSON.parse(
+        localStorage.getItem("lanbeam:explorer:learnedRoots") || "{}",
+      );
     } catch {
       return {};
     }
   })(),
   isSplitView: localStorage.getItem("lanbeam:explorer:isSplitView") === "true",
   splitLeft: {
-    deviceId: localStorage.getItem("lanbeam:explorer:splitLeft:deviceId") || null,
+    deviceId:
+      localStorage.getItem("lanbeam:explorer:splitLeft:deviceId") || null,
     currentPath: localStorage.getItem("lanbeam:explorer:splitLeft:path") || "",
     items: [],
     historyStack: [],
@@ -31,7 +37,8 @@ const explorerState = {
     searchQuery: "",
   },
   splitRight: {
-    deviceId: localStorage.getItem("lanbeam:explorer:splitRight:deviceId") || null,
+    deviceId:
+      localStorage.getItem("lanbeam:explorer:splitRight:deviceId") || null,
     currentPath: localStorage.getItem("lanbeam:explorer:splitRight:path") || "",
     items: [],
     historyStack: [],
@@ -43,33 +50,85 @@ const explorerState = {
 function saveExplorerPersistence() {
   try {
     if (explorerState.currentDeviceId) {
-      localStorage.setItem("lanbeam:explorer:currentDeviceId", explorerState.currentDeviceId);
+      localStorage.setItem(
+        "lanbeam:explorer:currentDeviceId",
+        explorerState.currentDeviceId,
+      );
     }
-    localStorage.setItem("lanbeam:explorer:devicePaths", JSON.stringify(explorerState.devicePaths));
-    localStorage.setItem("lanbeam:explorer:learnedRoots", JSON.stringify(explorerState.learnedRoots));
-    localStorage.setItem("lanbeam:explorer:isSplitView", explorerState.isSplitView ? "true" : "false");
+    localStorage.setItem(
+      "lanbeam:explorer:devicePaths",
+      JSON.stringify(explorerState.devicePaths),
+    );
+    localStorage.setItem(
+      "lanbeam:explorer:learnedRoots",
+      JSON.stringify(explorerState.learnedRoots),
+    );
+    localStorage.setItem(
+      "lanbeam:explorer:isSplitView",
+      explorerState.isSplitView ? "true" : "false",
+    );
     if (explorerState.splitLeft.deviceId) {
-      localStorage.setItem("lanbeam:explorer:splitLeft:deviceId", explorerState.splitLeft.deviceId);
-      localStorage.setItem("lanbeam:explorer:splitLeft:path", explorerState.splitLeft.currentPath || "");
+      localStorage.setItem(
+        "lanbeam:explorer:splitLeft:deviceId",
+        explorerState.splitLeft.deviceId,
+      );
+      localStorage.setItem(
+        "lanbeam:explorer:splitLeft:path",
+        explorerState.splitLeft.currentPath || "",
+      );
     }
     if (explorerState.splitRight.deviceId) {
-      localStorage.setItem("lanbeam:explorer:splitRight:deviceId", explorerState.splitRight.deviceId);
-      localStorage.setItem("lanbeam:explorer:splitRight:path", explorerState.splitRight.currentPath || "");
+      localStorage.setItem(
+        "lanbeam:explorer:splitRight:deviceId",
+        explorerState.splitRight.deviceId,
+      );
+      localStorage.setItem(
+        "lanbeam:explorer:splitRight:path",
+        explorerState.splitRight.currentPath || "",
+      );
     }
   } catch {}
 }
 
 function recordLearnedRoute(deviceId, path) {
-  if (!deviceId || !path || path === "/" || path === "\\" || path.length < 3) return;
+  if (!deviceId || !path || path === "/" || path === "\\" || path.length < 3)
+    return;
   try {
     if (!explorerState.learnedRoots) explorerState.learnedRoots = {};
-    if (!explorerState.learnedRoots[deviceId]) explorerState.learnedRoots[deviceId] = {};
+    if (!explorerState.learnedRoots[deviceId])
+      explorerState.learnedRoots[deviceId] = {};
     const count = (explorerState.learnedRoots[deviceId][path] || 0) + 1;
     explorerState.learnedRoots[deviceId][path] = count;
     saveExplorerPersistence();
     renderExplorerQuickAccessBar();
   } catch {}
 }
+
+const QS = (d) =>
+  `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px">${d}</svg>`;
+const QUICK_ICONS = {
+  folder: QS(
+    '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  ),
+  download: QS(
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  ),
+  doc: QS(
+    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>',
+  ),
+  camera: QS(
+    '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  ),
+  image: QS(
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+  ),
+  music: QS(
+    '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  ),
+  star: QS(
+    '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  ),
+};
 
 function getExplorerQuickShortcuts(devId) {
   const isFtp = devId && devId.startsWith("ftp-");
@@ -78,15 +137,39 @@ function getExplorerQuickShortcuts(devId) {
 
   if (!isFtp) {
     if (defaultDir) {
-      shortcuts.push({ name: "LANBeam", path: defaultDir, icon: "📁" });
+      shortcuts.push({
+        name: "LANBeam",
+        path: defaultDir,
+        icon: QUICK_ICONS.folder,
+      });
     }
-    shortcuts.push({ name: "Downloads", path: "Downloads", icon: "⬇️" });
-    shortcuts.push({ name: "Documents", path: "Documents", icon: "📄" });
+    shortcuts.push({
+      name: "Downloads",
+      path: "Downloads",
+      icon: QUICK_ICONS.download,
+    });
+    shortcuts.push({
+      name: "Documents",
+      path: "Documents",
+      icon: QUICK_ICONS.doc,
+    });
   } else {
-    shortcuts.push({ name: "DCIM", path: "/DCIM/Camera", icon: "📷" });
-    shortcuts.push({ name: "Download", path: "/Download", icon: "⬇️" });
-    shortcuts.push({ name: "Pictures", path: "/Pictures", icon: "🖼️" });
-    shortcuts.push({ name: "Music", path: "/Music", icon: "🎵" });
+    shortcuts.push({
+      name: "DCIM",
+      path: "/DCIM/Camera",
+      icon: QUICK_ICONS.camera,
+    });
+    shortcuts.push({
+      name: "Download",
+      path: "/Download",
+      icon: QUICK_ICONS.download,
+    });
+    shortcuts.push({
+      name: "Pictures",
+      path: "/Pictures",
+      icon: QUICK_ICONS.image,
+    });
+    shortcuts.push({ name: "Music", path: "/Music", icon: QUICK_ICONS.music });
   }
 
   // Add top learned routes from history for this device
@@ -97,11 +180,11 @@ function getExplorerQuickShortcuts(devId) {
     .map(([p]) => {
       const parts = p.split(/[\\/]/).filter(Boolean);
       const name = parts[parts.length - 1] || p;
-      return { name, path: p, icon: "⭐" };
+      return { name, path: p, icon: QUICK_ICONS.star };
     });
 
   for (const lr of learnedSorted) {
-    if (!shortcuts.some(s => s.path === lr.path)) {
+    if (!shortcuts.some((s) => s.path === lr.path)) {
       shortcuts.push(lr);
     }
   }
@@ -135,7 +218,8 @@ function renderExplorerQuickAccessBar() {
 function renderSplitPaneQuickAccessBar(side) {
   const bar = document.getElementById(`explorer-${side}-quick-bar`);
   if (!bar) return;
-  const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const paneState =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
   const devId = paneState.deviceId;
   if (!devId) {
     bar.innerHTML = "";
@@ -226,6 +310,16 @@ function updateHistoryNav(show) {
 
   const btn = document.getElementById("nav-history-btn");
   if (btn) btn.style.display = isEnabled ? "flex" : "none";
+  // Pill resizes when History toggles; force the glass layer to repaint so a
+  // stale backdrop rect doesn't linger.
+  const sb = document.querySelector(".sidebar");
+  if (sb) {
+    requestAnimationFrame(() => {
+      sb.style.display = "none";
+      void sb.offsetHeight;
+      sb.style.display = "";
+    });
+  }
   if (!isEnabled && state.view === "history") {
     renderView("home");
   }
@@ -367,7 +461,6 @@ const state = {
 const _panes = {};
 const _viewBinders = {
   home: () => bindHome(),
-  devices: () => bindDevices(),
   history: () => renderHistory(),
   cloudsync: () => refreshCloudSync(),
   settings: () => bindSettings(),
@@ -375,13 +468,13 @@ const _viewBinders = {
   speedtest: () => bindSpeedTest(),
   cloudsync: () => bindCloudSync(),
   streamvault: () => bindStreamVault(),
+  eco: () => bindEco(),
 };
 const _viewRefresh = {
   home: () => {
     if (state.qr) renderQr();
     renderDevices();
   },
-  devices: () => renderDevicesView(),
   history: () => renderHistory(),
   // Instant Shell: re-populate control VALUES on every open (listeners are
   // bound once in bindSettings). This closes the old hole where a pane
@@ -391,6 +484,7 @@ const _viewRefresh = {
   speedtest: () => {},
   cloudsync: () => refreshCloudSync(),
   streamvault: () => refreshStreamVault(),
+  eco: () => refreshEco(),
 };
 let _prewarmScheduled = false;
 // Instant Shell prewarm — mount every remaining view one frame apart,
@@ -401,7 +495,7 @@ let _prewarmScheduled = false;
 // go first — the heaviest panes and the ones users open first. The 1.2s
 // timer backstop covers backgrounded windows where rAF is paused.
 function _scheduleInstantShellPrewarm() {
-  const order = ["settings", "history", "devices", "speedtest"];
+  const order = ["settings", "history", "eco", "speedtest"];
   let i = 0;
   const step = () => {
     if (i >= order.length) return;
@@ -463,12 +557,17 @@ function renderView(view) {
     _panes[v].style.display = v === view ? "contents" : "none";
   if (!fresh) _viewRefresh[view]?.();
   if (view === "settings") {
-    requestAnimationFrame(() => document.querySelectorAll('input[type="range"]').forEach((el) => {
-      const min = parseFloat(el.min) || 0;
-      const max = parseFloat(el.max) || 100;
-      const val = parseFloat(el.value) || 0;
-      el.style.setProperty("--range-pct", `${max > min ? ((val - min) / (max - min)) * 100 : 0}%`);
-    }));
+    requestAnimationFrame(() =>
+      document.querySelectorAll('input[type="range"]').forEach((el) => {
+        const min = parseFloat(el.min) || 0;
+        const max = parseFloat(el.max) || 100;
+        const val = parseFloat(el.value) || 0;
+        el.style.setProperty(
+          "--range-pct",
+          `${max > min ? ((val - min) / (max - min)) * 100 : 0}%`,
+        );
+      }),
+    );
   }
   const _tJs = performance.now() - _t0;
   requestAnimationFrame(() =>
@@ -530,10 +629,29 @@ function bindHome() {
   renderDevices();
 }
 
+let qrProto = "http";
+function qrView() {
+  const q = state.qr;
+  if (qrProto === "https" && q?.httpsPng) {
+    return { png: q.httpsPng, url: q.httpsUrl || q.url };
+  }
+  return { png: q?.png, url: q?.url };
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.(".qr-proto-btn");
+  if (!b) return;
+  qrProto = b.dataset.proto === "https" ? "https" : "http";
+  if (state.qr) renderQr();
+});
+
 function renderQr() {
+  if (qrProto === "https" && !state.qr?.httpsPng) qrProto = "http";
+  document
+    .querySelectorAll(".qr-proto-btn")
+    .forEach((b) => b.classList.toggle("active", b.dataset.proto === qrProto));
   const img = document.getElementById("qr-image");
   if (img && state.qr) {
-    img.src = state.qr.png;
+    img.src = qrView().png;
     img.style.display = "";
     const skel = document.getElementById("qr-skeleton");
     if (skel) skel.remove();
@@ -541,14 +659,14 @@ function renderQr() {
     if (frame) frame.classList.add("qr-loaded");
   }
   const urlInput = document.getElementById("qr-url-text");
-  if (urlInput && state.qr) urlInput.value = state.qr.url;
+  if (urlInput && state.qr) urlInput.value = qrView().url;
   // The magnifier cursor is regenerated per-render so a freshly mounted home
   // pane always carries the current theme tint (see applyQrCursor).
   applyQrCursor();
   const copyBtn = document.getElementById("qr-copy-btn");
   if (copyBtn && state.qr) {
     copyBtn.onclick = () => {
-      navigator.clipboard.writeText(state.qr.url);
+      navigator.clipboard.writeText(qrView().url);
       const prev = copyBtn.textContent;
       copyBtn.textContent = "Copied!";
       setTimeout(() => {
@@ -604,8 +722,8 @@ function openQrLightbox() {
       <button class="qr-lightbox-close" aria-label="Close enlarged QR code">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-      <div class="qr-lightbox-frame"><img src="${state.qr.png}" alt="Pair QR code enlarged" draggable="false" /></div>
-      <div class="qr-lightbox-url" data-tip="${escapeHtml(state.qr.url)}">${escapeHtml(state.qr.url)}</div>
+      <div class="qr-lightbox-frame"><img src="${qrView().png}" alt="Pair QR code enlarged" draggable="false" /></div>
+      <div class="qr-lightbox-url" data-tip="${escapeHtml(qrView().url)}">${escapeHtml(qrView().url)}</div>
       <div class="qr-lightbox-hint">Point your phone camera at the code to pair</div>
     </div>
   `;
@@ -738,6 +856,15 @@ function dedupeDevices(list) {
 
 let _lastFtpScanTime = 0;
 let _detectedFtpDevice = null;
+const EMPTY_DEVICES_HINT = `<div class="empty-hint">No active devices online. Just quickly scan QR CODE and connect your device (Make sure it's on the same network).</div>`;
+
+// Write only when the markup actually changed — no repaint/flicker on idle refreshes.
+function setHostHtml(host, html) {
+  if (host._lastHtml === html) return false;
+  host._lastHtml = html;
+  host.innerHTML = html;
+  return true;
+}
 
 async function checkAndAutoScanFtpOnHome(host) {
   if (state.view !== "home") return;
@@ -761,17 +888,17 @@ async function checkAndAutoScanFtpOnHome(host) {
     const res = await window.lanbeam.explorer?.scanFtp?.();
     if (res && res.found && res.device) {
       _detectedFtpDevice = res.device;
-      if (!explorerState.devices.some(d => d.id === res.device.id)) {
+      if (!explorerState.devices.some((d) => d.id === res.device.id)) {
         explorerState.devices.push(res.device);
       }
       renderDetectedFtpBanner(host);
     } else {
       _detectedFtpDevice = null;
-      host.innerHTML = "";
+      setHostHtml(host, EMPTY_DEVICES_HINT);
     }
   } catch (e) {
     _detectedFtpDevice = null;
-    host.innerHTML = "";
+    setHostHtml(host, EMPTY_DEVICES_HINT);
     console.debug("[Home FTP AutoScan] scan error:", e);
   }
 }
@@ -779,9 +906,13 @@ async function checkAndAutoScanFtpOnHome(host) {
 function renderDetectedFtpBanner(host) {
   if (!host || !_detectedFtpDevice) return;
   const devName = _detectedFtpDevice.name || "Phone Storage";
-  const devHost = _detectedFtpDevice.host ? `FTP · ${_detectedFtpDevice.host}` : "FTP Storage";
+  const devHost = _detectedFtpDevice.host
+    ? `FTP · ${_detectedFtpDevice.host}`
+    : "FTP Storage";
 
-  host.innerHTML = `
+  const changed = setHostHtml(
+    host,
+    `
     <div class="device-card clickable home-ftp-device-card" id="home-ftp-open-btn" role="button" tabindex="0" aria-label="Open FTP Explorer for ${escapeHtml(devName)}">
       <div class="device-icon">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -799,12 +930,17 @@ function renderDetectedFtpBanner(host) {
       </div>
       <div class="device-chevron">${chevronIcon}</div>
     </div>
-  `;
+  `,
+  );
+  if (!changed) return;
 
   host.querySelector("#home-ftp-open-btn")?.addEventListener("click", () => {
     explorerState.currentDeviceId = _detectedFtpDevice.id;
     renderView("explorer");
-    selectExplorerDevice(_detectedFtpDevice.id, `ftp://${_detectedFtpDevice.id}/`);
+    selectExplorerDevice(
+      _detectedFtpDevice.id,
+      `ftp://${_detectedFtpDevice.id}/`,
+    );
   });
 }
 
@@ -825,11 +961,14 @@ function renderDevices() {
     if (_detectedFtpDevice) {
       renderDetectedFtpBanner(host);
     } else {
-      host.innerHTML = `<div class="empty-hint">No active devices online. Just quickly scan QR CODE and connect your device (Make sure it's on the same network).</div>`;
+      setHostHtml(host, EMPTY_DEVICES_HINT);
       checkAndAutoScanFtpOnHome(host);
     }
   } else {
-    host.innerHTML = activeDevices.map((d) => deviceCardHtml(d, true)).join("");
+    setHostHtml(
+      host,
+      activeDevices.map((d) => deviceCardHtml(d, true)).join(""),
+    );
   }
   const count = activeDevices.length;
   const counter = document.getElementById("device-count");
@@ -1400,7 +1539,6 @@ function showDeviceModal(deviceId) {
     );
     closeDeviceModal();
     if (state.view === "home") renderDevices();
-    if (state.view === "devices") renderDevicesView();
     toast("Device removed");
     try {
       await window.lanbeam.devices.remove(d.deviceId);
@@ -1408,7 +1546,6 @@ function showDeviceModal(deviceId) {
       console.error("Unpair failed:", err);
       state.pairedDevices = _prevDevices;
       if (state.view === "home") renderDevices();
-      if (state.view === "devices") renderDevicesView();
       toast("Could not remove device");
     }
   };
@@ -1579,7 +1716,10 @@ function bindSpeedTest() {
     ctx.closePath();
 
     const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    const accentColor = getComputedStyle(document.documentElement).getPropertyValue("--accent-color").trim() || "#00e5ff";
+    const accentColor =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--accent-color")
+        .trim() || "#00e5ff";
     gradient.addColorStop(0, "rgba(0, 229, 255, 0.25)");
     gradient.addColorStop(1, "rgba(0, 229, 255, 0.0)");
     ctx.fillStyle = gradient;
@@ -1608,14 +1748,34 @@ function bindSpeedTest() {
       const nerdSig = document.getElementById("st-nerd-signal");
       const nerdTgt = document.getElementById("st-nerd-target");
       if (res.wifi && res.wifi.connected) {
-        if (nerdCh) nerdCh.textContent = res.wifi.channel ? `Ch ${res.wifi.channel}` : "--";
-        if (nerdBand) nerdBand.textContent = [res.wifi.band, res.wifi.channelWidthMHz ? `${res.wifi.channelWidthMHz} MHz` : ""].filter(Boolean).join(" / ") || "--";
-        if (nerdPhy) nerdPhy.textContent = res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : "--";
-        if (nerdSig) nerdSig.textContent = res.wifi.signalDbm != null ? `${res.wifi.signalDbm} dBm` : "--";
+        if (nerdCh)
+          nerdCh.textContent = res.wifi.channel
+            ? `Ch ${res.wifi.channel}`
+            : "--";
+        if (nerdBand)
+          nerdBand.textContent =
+            [
+              res.wifi.band,
+              res.wifi.channelWidthMHz ? `${res.wifi.channelWidthMHz} MHz` : "",
+            ]
+              .filter(Boolean)
+              .join(" / ") || "--";
+        if (nerdPhy)
+          nerdPhy.textContent = res.wifi.phyRateMbps
+            ? `${res.wifi.phyRateMbps} Mbps`
+            : "--";
+        if (nerdSig)
+          nerdSig.textContent =
+            res.wifi.signalDbm != null ? `${res.wifi.signalDbm} dBm` : "--";
       }
       if (wifiLabel) {
         if (res.wifi && res.wifi.connected) {
-          const parts = [res.wifi.generation || "Wi-Fi", res.wifi.ssid, res.wifi.band, res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : ""].filter(Boolean);
+          const parts = [
+            res.wifi.generation || "Wi-Fi",
+            res.wifi.ssid,
+            res.wifi.band,
+            res.wifi.phyRateMbps ? `${res.wifi.phyRateMbps} Mbps` : "",
+          ].filter(Boolean);
           wifiLabel.textContent = parts.join(" · ");
         } else {
           wifiLabel.textContent = "Ethernet / Wi-Fi Active";
@@ -1634,21 +1794,33 @@ function bindSpeedTest() {
         const hop2Wrap = document.getElementById("st-route-hop2-wrap");
         const dstNode = document.getElementById("st-route-dst-node");
         if (pcEl) pcEl.textContent = res.localIp || "127.0.0.1";
-        if (hop1) hop1.textContent = res.wifi?.band ? `Wi-Fi (${res.wifi.band})` : "LAN";
+        if (hop1)
+          hop1.textContent = res.wifi?.band
+            ? `Wi-Fi (${res.wifi.band})`
+            : "LAN";
         const isGw = t.type === "gateway";
-        if (gwEl) gwEl.textContent = gwTarget ? gwTarget.host : (isGw ? t.host : "Router");
+        if (gwEl)
+          gwEl.textContent = gwTarget
+            ? gwTarget.host
+            : isGw
+              ? t.host
+              : "Router";
         if (hop2Wrap) hop2Wrap.style.display = isGw ? "none" : "flex";
         if (dstNode) dstNode.style.display = isGw ? "none" : "flex";
         if (!isGw) {
           if (hop2) hop2.textContent = t.type === "ftp" ? "FTP" : "HTTP";
-          if (dstLbl) dstLbl.textContent = t.type === "ftp" ? "PHONE (FTP)" : "PHONE (WEB)";
-          if (dstEl) dstEl.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
+          if (dstLbl)
+            dstLbl.textContent =
+              t.type === "ftp" ? "PHONE (FTP)" : "PHONE (WEB)";
+          if (dstEl)
+            dstEl.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
         }
       };
       if (targetMenu) {
         targetMenu.innerHTML = "";
         if (!targets.length) {
-          targetMenu.innerHTML = '<div class="dropdown-item selected" data-value="engine">Local Transfer Engine</div>';
+          targetMenu.innerHTML =
+            '<div class="dropdown-item selected" data-value="engine">Local Transfer Engine</div>';
           if (targetLabel) targetLabel.textContent = "Local Transfer Engine";
           if (dropdownRoot) dropdownRoot.dataset.value = "engine";
           return;
@@ -1663,9 +1835,12 @@ function bindSpeedTest() {
             e.stopPropagation();
             dropdownRoot.dataset.value = t.id;
             if (targetLabel) targetLabel.textContent = t.name;
-            if (nerdTgt) nerdTgt.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
+            if (nerdTgt)
+              nerdTgt.textContent = `${t.host}${t.port ? `:${t.port}` : ""}`;
             updateRoute(t);
-            targetMenu.querySelectorAll(".dropdown-item").forEach((it) => it.classList.toggle("selected", it === item));
+            targetMenu
+              .querySelectorAll(".dropdown-item")
+              .forEach((it) => it.classList.toggle("selected", it === item));
             dropdownRoot.classList.remove("open");
           });
           targetMenu.appendChild(item);
@@ -1673,7 +1848,8 @@ function bindSpeedTest() {
 
         if (dropdownRoot) dropdownRoot.dataset.value = targets[0].id;
         if (targetLabel) targetLabel.textContent = targets[0].name;
-        if (nerdTgt) nerdTgt.textContent = `${targets[0].host}${targets[0].port ? `:${targets[0].port}` : ""}`;
+        if (nerdTgt)
+          nerdTgt.textContent = `${targets[0].host}${targets[0].port ? `:${targets[0].port}` : ""}`;
         updateRoute(targets[0]);
       }
     } catch (err) {
@@ -1692,8 +1868,10 @@ function bindSpeedTest() {
         document.querySelector(".st-route-section")?.classList.add("running");
         if (hudPhase) hudPhase.textContent = "LATENCY";
         if (cardPing) cardPing.classList.add("active");
-        if (p.pingMs !== undefined && valPing) valPing.textContent = p.pingMs.toFixed(1);
-        if (p.jitterMs !== undefined && valJitter) valJitter.textContent = p.jitterMs.toFixed(1);
+        if (p.pingMs !== undefined && valPing)
+          valPing.textContent = p.pingMs.toFixed(1);
+        if (p.jitterMs !== undefined && valJitter)
+          valJitter.textContent = p.jitterMs.toFixed(1);
       } else if (p.phase === "download") {
         if (hudPhase) hudPhase.textContent = "DOWNLOAD";
         if (cardPing) cardPing.classList.remove("active");
@@ -1702,8 +1880,11 @@ function bindSpeedTest() {
         if (hudSpeed) hudSpeed.textContent = Math.round(speed);
         if (valDownload) valDownload.textContent = speed.toFixed(1);
         const nerdEff = document.getElementById("st-nerd-eff");
-        const phyVal = parseFloat(document.getElementById("st-nerd-phy")?.textContent || "0");
-        if (nerdEff && phyVal > 0 && speed > 0) nerdEff.textContent = `${Math.min(100, Math.round((speed / phyVal) * 100))}%`;
+        const phyVal = parseFloat(
+          document.getElementById("st-nerd-phy")?.textContent || "0",
+        );
+        if (nerdEff && phyVal > 0 && speed > 0)
+          nerdEff.textContent = `${Math.min(100, Math.round((speed / phyVal) * 100))}%`;
         updateGauge(speed);
         _stGraphHistory.push(speed);
         if (_stGraphHistory.length > 50) _stGraphHistory.shift();
@@ -1721,7 +1902,9 @@ function bindSpeedTest() {
         drawGraph();
       } else if (p.phase === "complete") {
         _stRunning = false;
-        document.querySelector(".st-route-section")?.classList.remove("running");
+        document
+          .querySelector(".st-route-section")
+          ?.classList.remove("running");
         actionBtn.classList.remove("running");
         btnLabel.textContent = "START TEST";
         if (hudPhase) hudPhase.textContent = "COMPLETE";
@@ -1730,16 +1913,21 @@ function bindSpeedTest() {
         if (verdictEl) {
           const dl = parseFloat(valDownload?.textContent || "0");
           if (dl >= 400) {
-            verdictEl.textContent = "High performance gigabit link — saturating Wi-Fi ceiling.";
+            verdictEl.textContent =
+              "High performance gigabit link — saturating Wi-Fi ceiling.";
           } else if (dl >= 100) {
-            verdictEl.textContent = "Healthy 5GHz Wi-Fi link — fast transfers expected.";
+            verdictEl.textContent =
+              "Healthy 5GHz Wi-Fi link — fast transfers expected.";
           } else {
-            verdictEl.textContent = "Link limited by channel width, distance or 2.4GHz interference.";
+            verdictEl.textContent =
+              "Link limited by channel width, distance or 2.4GHz interference.";
           }
         }
       } else if (p.phase === "error") {
         _stRunning = false;
-        document.querySelector(".st-route-section")?.classList.remove("running");
+        document
+          .querySelector(".st-route-section")
+          ?.classList.remove("running");
         actionBtn.classList.remove("running");
         btnLabel.textContent = "START TEST";
         if (hudPhase) hudPhase.textContent = "ERROR";
@@ -1780,104 +1968,10 @@ function bindSpeedTest() {
       actionBtn.classList.remove("running");
       btnLabel.textContent = "START TEST";
       if (hudPhase) hudPhase.textContent = "ERROR";
-      if (verdictEl) verdictEl.textContent = err.message || "Failed to start test.";
+      if (verdictEl)
+        verdictEl.textContent = err.message || "Failed to start test.";
     }
   });
-}
-
-// ---------------------------------------------------------------------------
-// Devices view
-// ---------------------------------------------------------------------------
-function bindDevices() {
-  renderDevicesView();
-  // One-tap roster cleanup: drop every OFFLINE device record (the walls of
-  // stale "Android Phone · 3d ago" ghosts), keep everything online.
-  document
-    .getElementById("clear-offline-btn")
-    ?.addEventListener("click", async () => {
-      const btn = document.getElementById("clear-offline-btn");
-      if (!btn || btn.disabled) return;
-      btn.disabled = true;
-      try {
-        const res = await window.lanbeam.devices.clearOffline();
-        const removed = res?.removed ?? 0;
-        if (res?.devices) {
-          state.pairedDevices = res.devices;
-          renderDevicesView();
-        }
-        toast(
-          removed > 0
-            ? `Removed ${removed} offline device${removed === 1 ? "" : "s"}`
-            : "No offline devices to clear",
-        );
-      } catch (err) {
-        console.error("Clear offline failed:", err);
-        toast("Could not clear offline devices");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-}
-function renderDevicesView() {
-  const host = document.getElementById("device-cards-page");
-  const peerHost = document.getElementById("peer-cards-page");
-  // Instant Shell: signature cache — skip the full innerHTML rebuild when
-  // nothing identity-relevant changed. The old code re-rendered the whole
-  // page on every open, every 20s tick and every mDNS blip.
-  const sig = [
-    state.pairedDevices
-      .map(
-        (d) =>
-          `${d.deviceId}:${d.kind}:${d.name}:${d.online ? 1 : 0}:${d.lastSeen || 0}`,
-      )
-      .join(","),
-    state.peers
-      .map((p) => `${p.deviceId}:${p.name}:${p.host}:${p.port}`)
-      .join(","),
-    state.wifi
-      ? `${state.wifi.linkRateMbps || ""}:${state.wifi.band || ""}`
-      : "",
-  ].join("|");
-  const anyHost = host || peerHost;
-  if (anyHost && anyHost._devSig === sig && host?.childElementCount) return;
-  if (anyHost) anyHost._devSig = sig;
-  if (host) {
-    if (!state.pairedDevices.length) {
-      host.innerHTML = `<div class="empty-hint">No paired devices yet.</div>`;
-    } else {
-      host.innerHTML = dedupeDevices(state.pairedDevices)
-        .sort(
-          (x, y) =>
-            Number(isOnline(y)) - Number(isOnline(x)) ||
-            (y.lastSeen || 0) - (x.lastSeen || 0),
-        )
-        .map((d) => deviceCardHtml(d, isOnline(d)))
-        .join("");
-    }
-  }
-  if (peerHost) {
-    if (!state.peers.length) {
-      peerHost.innerHTML = `<div class="empty-hint">No other LANBeam instances discovered.</div>`;
-    } else {
-      peerHost.innerHTML = state.peers
-        .map(
-          (p) => `
-        <div class="device-card" data-peer-id="${escapeHtml(p.deviceId)}">
-          <div class="device-icon">${desktopIcon}</div>
-          <div class="device-info">
-            <div class="device-top">
-              <span class="device-name">${escapeHtml(p.name)}</span>
-              <span class="device-badge online">Discovered</span>
-            </div>
-            <div class="device-sub">${escapeHtml(p.host || "unknown host")} : ${p.port}</div>
-          </div>
-          <div class="device-chevron">${chevronIcon}</div>
-        </div>
-      `,
-        )
-        .join("");
-    }
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1974,7 +2068,10 @@ function renderHistory() {
   const totalValEl = document.getElementById("history-total-val");
   if (totalBadge && totalValEl) {
     if (valid.length) {
-      const sumBytes = valid.reduce((acc, cur) => acc + (Number(cur.fileSize || cur.bytesTransferred) || 0), 0);
+      const sumBytes = valid.reduce(
+        (acc, cur) => acc + (Number(cur.fileSize || cur.bytesTransferred) || 0),
+        0,
+      );
       const inGB = (sumBytes / (1024 * 1024 * 1024)).toFixed(2);
       totalValEl.textContent = `${inGB} GB`;
       totalBadge.style.display = "inline-flex";
@@ -2050,7 +2147,14 @@ function renderHistory() {
 // Split from the one-time listener binding (bindSettings) so a prewarmed
 // pane syncs its values on every open via _viewRefresh.settings — even
 // when it was mounted before the first state:get landed.
+function applyNavMode(on) {
+  document.documentElement.dataset.nav = on === false ? "classic" : "pill";
+}
+function applyGlassMode(on) {
+  document.documentElement.dataset.glass = on === true ? "on" : "off";
+}
 function syncSettingsControls() {
+  refreshEcoSecurity();
   if (!state.settings) return;
   const chunk = document.getElementById("setting-chunk");
   const chunkVal = document.getElementById("setting-chunk-val");
@@ -2058,6 +2162,10 @@ function syncSettingsControls() {
   const streamsVal = document.getElementById("setting-streams-val");
   const warn = document.getElementById("setting-warn");
   const historyToggle = document.getElementById("setting-history");
+  const floatNav = document.getElementById("setting-floatnav");
+  if (floatNav) floatNav.checked = state.settings.floatingNav !== false;
+  const fullGlass = document.getElementById("setting-fullglass");
+  if (fullGlass) fullGlass.checked = state.settings.fullGlass === true;
   {
     if (chunk) chunk.value = String(state.settings.chunkSizeMB);
     if (chunkVal) chunkVal.textContent = String(state.settings.chunkSizeMB);
@@ -2169,7 +2277,8 @@ function syncSettingsControls() {
   document.querySelectorAll("#settings-swatches .swatch").forEach((sw) => {
     if (
       state.settings?.accentColor &&
-      sw.dataset.color.toLowerCase() === state.settings.accentColor.toLowerCase()
+      sw.dataset.color.toLowerCase() ===
+        state.settings.accentColor.toLowerCase()
     ) {
       sw.classList.add("active");
       isPresetColor = true;
@@ -2179,13 +2288,18 @@ function syncSettingsControls() {
   });
 
   const customColorInput = document.getElementById("settings-custom-color");
-  const customColorLabel = customColorInput?.closest(".custom-color-picker-label");
+  const customColorLabel = customColorInput?.closest(
+    ".custom-color-picker-label",
+  );
   if (customColorInput) {
     if (state.settings?.accentColor) {
       customColorInput.value = state.settings.accentColor;
     }
     if (customColorLabel) {
-      customColorLabel.classList.toggle("active", !isPresetColor && !!state.settings?.accentColor);
+      customColorLabel.classList.toggle(
+        "active",
+        !isPresetColor && !!state.settings?.accentColor,
+      );
     }
   }
 }
@@ -2198,6 +2312,7 @@ function bindSettings() {
   const warn = document.getElementById("setting-warn");
   const historyToggle = document.getElementById("setting-history");
   syncSettingsControls();
+  bindEcoSecurity();
   chunk?.addEventListener("input", () => {
     if (chunkVal) chunkVal.textContent = chunk.value;
     window.lanbeam.settings.update({ chunkSizeMB: parseInt(chunk.value, 10) });
@@ -2266,6 +2381,18 @@ function bindSettings() {
     window.lanbeam.settings.update({ speedUnit: val });
     toast(`Speed shown in ${labels[val] || "MB/s"} — on the PC and your phone`);
   });
+  document
+    .getElementById("setting-floatnav")
+    ?.addEventListener("change", (e) => {
+      window.lanbeam.settings.update({ floatingNav: e.target.checked });
+      applyNavMode(e.target.checked);
+    });
+  document
+    .getElementById("setting-fullglass")
+    ?.addEventListener("change", (e) => {
+      window.lanbeam.settings.update({ fullGlass: e.target.checked });
+      applyGlassMode(e.target.checked);
+    });
   warn?.addEventListener("change", () => {
     window.lanbeam.settings.update({ warnOnSlowWifi: warn.checked });
   });
@@ -2356,9 +2483,12 @@ function applyAccent(color, swatchEls) {
     if (isMatch) matchedPreset = true;
   });
   const customColorInput = document.getElementById("settings-custom-color");
-  const customColorLabel = customColorInput?.closest(".custom-color-picker-label");
+  const customColorLabel = customColorInput?.closest(
+    ".custom-color-picker-label",
+  );
   if (customColorInput) customColorInput.value = color;
-  if (customColorLabel) customColorLabel.classList.toggle("active", !matchedPreset);
+  if (customColorLabel)
+    customColorLabel.classList.toggle("active", !matchedPreset);
   window.lanbeam?.settings?.update?.({ accentColor: color });
   // The QR magnifier cursor is a data-URI SVG — CSS data URIs cannot read
   // var(--accent-color), so it is rebuilt here on every accent change.
@@ -3423,12 +3553,15 @@ async function boot() {
   renderView("home");
 
   // Pre-load explorer devices right at boot so FTP/drives are known immediately
-  window.lanbeam.explorer?.getDevices?.().then((devs) => {
-    if (devs) {
-      explorerState.devices = devs;
-      if (state.view === "home") renderDevices();
-    }
-  }).catch(() => {});
+  window.lanbeam.explorer
+    ?.getDevices?.()
+    .then((devs) => {
+      if (devs) {
+        explorerState.devices = devs;
+        if (state.view === "home") renderDevices();
+      }
+    })
+    .catch(() => {});
 
   // Network switched (new Wi-Fi / IP): update the URL and radio info live.
   window.lanbeam.network?.onChanged?.((d) => {
@@ -3439,7 +3572,6 @@ async function boot() {
       .then((w) => {
         state.wifi = w;
         if (state.view === "home") renderDevices();
-        if (state.view === "devices") renderDevicesView();
       })
       .catch(() => {});
     toast("Network changed — pairing code updated");
@@ -3483,7 +3615,6 @@ async function boot() {
     if (freshlyConnectedName) state._shareHold = false;
     flushPendingShares();
     if (state.view === "home") renderDevices();
-    if (state.view === "devices") renderDevicesView();
 
     // If the enlarged QR lightbox is open and any device connected:
     if (lightboxWasOpen && (freshlyConnectedName || onlineNow.size > 0)) {
@@ -3499,7 +3630,6 @@ async function boot() {
   // Peers (mDNS)
   window.lanbeam.peers.onUpdated((peers) => {
     state.peers = peers;
-    if (state.view === "devices") renderDevicesView();
   });
 
   // Transfer events
@@ -3516,6 +3646,8 @@ async function boot() {
   // Settings updates
   window.lanbeam.settings.onUpdated((s) => {
     state.settings = { ...state.settings, ...s };
+    applyNavMode(state.settings.floatingNav);
+    applyGlassMode(state.settings.fullGlass);
     if (typeof s.showHistory === "boolean") {
       updateHistoryNav(s.showHistory);
     } else {
@@ -3528,6 +3660,8 @@ async function boot() {
     const s = await window.lanbeam.state.get();
     if (s) {
       state.settings = s.settings;
+      applyNavMode(s.settings?.floatingNav);
+      applyGlassMode(s.settings?.fullGlass);
       state.pairedDevices = s.pairedDevices || [];
       state.history = s.history || [];
       state.historyRev = (state.historyRev || 0) + 1;
@@ -3565,7 +3699,6 @@ async function boot() {
   setInterval(() => {
     if (document.hidden) return;
     if (state.view === "home") renderDevices();
-    if (state.view === "devices") renderDevicesView();
   }, 20000);
   // Reconcile with the main process on focus/visibility so the UI can never
   // stay stale after the window was hidden or throttled.
@@ -3575,7 +3708,6 @@ async function boot() {
       if (st?.pairedDevices) {
         state.pairedDevices = st.pairedDevices;
         if (state.view === "home") renderDevices();
-        if (state.view === "devices") renderDevicesView();
       }
     } catch {}
   };
@@ -3594,7 +3726,6 @@ async function boot() {
       // until the 20s interval happens to fire.
       if (!prev && state.wifi) {
         if (state.view === "home") renderDevices();
-        if (state.view === "devices") renderDevicesView();
       }
     } catch {}
   };
@@ -3616,7 +3747,11 @@ async function boot() {
   document.addEventListener("input", (e) => {
     if (e.target?.matches?.('input[type="range"]')) syncRangeFill(e.target);
   });
-  setTimeout(() => document.querySelectorAll('input[type="range"]').forEach(syncRangeFill), 100);
+  setTimeout(
+    () =>
+      document.querySelectorAll('input[type="range"]').forEach(syncRangeFill),
+    100,
+  );
 }
 
 boot().catch((err) => console.error("renderer boot failed:", err));
@@ -3625,14 +3760,19 @@ boot().catch((err) => console.error("renderer boot failed:", err));
 function initGlobalKeyboardShortcuts() {
   document.addEventListener("keydown", (e) => {
     const tag = document.activeElement?.tagName?.toLowerCase();
-    const inText = tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable;
+    const inText =
+      tag === "input" ||
+      tag === "textarea" ||
+      document.activeElement?.isContentEditable;
 
     // ── Type-to-filter: printable char while in explorer (single view) ─────────
     if (
       state.view === "explorer" &&
       !explorerState.isSplitView &&
       !inText &&
-      !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
       e.key.length === 1 // printable character
     ) {
       const searchInput = document.getElementById("explorer-search-input");
@@ -3654,26 +3794,38 @@ function initGlobalKeyboardShortcuts() {
         if (explorerState.isSplitView) {
           // Select all only in the pane the mouse last entered
           const activeSide = document._lassoActiveSplitSide || "left";
-          const paneState = activeSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+          const paneState =
+            activeSide === "left"
+              ? explorerState.splitLeft
+              : explorerState.splitRight;
           paneState.items.forEach((it) => paneState.selectedPaths.add(it.path));
           const listEl = document.getElementById(`explorer-${activeSide}-list`);
           if (listEl) {
             listEl.querySelectorAll(".explorer-row").forEach((r) => {
               r.classList.add("selected");
-              r.querySelector(".explorer-row-checkbox")?.setAttribute("data-tip", "Selected");
+              r.querySelector(".explorer-row-checkbox")?.setAttribute(
+                "data-tip",
+                "Selected",
+              );
             });
           }
         } else {
           // Single pane
-          explorerState.items.forEach((it) => explorerState.selectedPaths.add(it.path));
+          explorerState.items.forEach((it) =>
+            explorerState.selectedPaths.add(it.path),
+          );
           updateExplorerSelectionUI();
         }
       } else if (state.view === "cloudsync") {
         // Select all source files
-        (_cloudState.sourceFiles || []).forEach((f) => _cloudState.sourceSelected.add(f.Name));
+        (_cloudState.sourceFiles || []).forEach((f) =>
+          _cloudState.sourceSelected.add(f.Name),
+        );
         const root = _panes["cloudsync"];
         if (root) {
-          root.querySelectorAll("#cloud-source-files .cloud-file-row").forEach((r) => r.classList.add("selected"));
+          root
+            .querySelectorAll("#cloud-source-files .cloud-file-row")
+            .forEach((r) => r.classList.add("selected"));
         }
       }
     }
@@ -3691,13 +3843,19 @@ function initGlobalKeyboardShortcuts() {
       if (state.view === "explorer") {
         if (explorerState.isSplitView) {
           ["left", "right"].forEach((side) => {
-            const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+            const paneState =
+              side === "left"
+                ? explorerState.splitLeft
+                : explorerState.splitRight;
             paneState.selectedPaths.clear();
             const listEl = document.getElementById(`explorer-${side}-list`);
             if (!listEl) return;
             listEl.querySelectorAll(".explorer-row").forEach((r) => {
               r.classList.remove("selected");
-              r.querySelector(".explorer-row-checkbox")?.setAttribute("data-tip", "Select");
+              r.querySelector(".explorer-row-checkbox")?.setAttribute(
+                "data-tip",
+                "Select",
+              );
             });
           });
         } else {
@@ -3708,7 +3866,9 @@ function initGlobalKeyboardShortcuts() {
         _cloudState.sourceSelected.clear();
         const root = _panes["cloudsync"];
         if (root) {
-          root.querySelectorAll("#cloud-source-files .cloud-file-row").forEach((r) => r.classList.remove("selected"));
+          root
+            .querySelectorAll("#cloud-source-files .cloud-file-row")
+            .forEach((r) => r.classList.remove("selected"));
         }
       }
     }
@@ -3917,7 +4077,10 @@ function applyExplorerSplitView(isSplit) {
   const splitBtn = document.getElementById("explorer-split-btn");
   const singleBody = document.getElementById("explorer-single-body");
   const splitContainer = document.getElementById("explorer-split-container");
-  const explorerHeader = document.getElementById("explorer-quick-bar")?.closest(".explorer-header") || null; // scoped: Stream Vault reuses .explorer-header
+  const explorerHeader =
+    document
+      .getElementById("explorer-quick-bar")
+      ?.closest(".explorer-header") || null; // scoped: Stream Vault reuses .explorer-header
   const splitToolbar = document.getElementById("explorer-split-toolbar");
 
   if (isSplit) {
@@ -3943,7 +4106,10 @@ function applyExplorerSplitView(isSplit) {
 }
 
 function refreshExplorer() {
-  console.log("[Explorer] refreshExplorer called", { currentDeviceId: explorerState.currentDeviceId, currentPath: explorerState.currentPath });
+  console.log("[Explorer] refreshExplorer called", {
+    currentDeviceId: explorerState.currentDeviceId,
+    currentPath: explorerState.currentPath,
+  });
   if (explorerState.currentDeviceId && explorerState.currentPath) {
     loadExplorerDirectory(
       explorerState.currentDeviceId,
@@ -3974,12 +4140,17 @@ async function loadExplorerDevices() {
     updatePcStoragePill();
     updateExplorerSplitSelects();
     if (devices && devices.length > 0) {
-      const activeDevExists = explorerState.currentDeviceId && devices.some(d => d.id === explorerState.currentDeviceId);
+      const activeDevExists =
+        explorerState.currentDeviceId &&
+        devices.some((d) => d.id === explorerState.currentDeviceId);
       if (!activeDevExists) {
         selectExplorerDevice(devices[0].id, devices[0].rootPath);
       } else {
-        const activeDev = devices.find(d => d.id === explorerState.currentDeviceId);
-        const targetPath = explorerState.devicePaths[activeDev.id] || activeDev.rootPath || "";
+        const activeDev = devices.find(
+          (d) => d.id === explorerState.currentDeviceId,
+        );
+        const targetPath =
+          explorerState.devicePaths[activeDev.id] || activeDev.rootPath || "";
         loadExplorerDirectory(activeDev.id, targetPath);
       }
     }
@@ -3990,19 +4161,25 @@ async function loadExplorerDevices() {
 
 function updatePcStoragePill() {
   let pill = document.getElementById("pc-storage-pill");
-  const devs = (explorerState.devices || []).filter((d) => d.kind === "pc" && typeof d.freeBytes === "number");
+  const devs = (explorerState.devices || []).filter(
+    (d) => d.kind === "pc" && typeof d.freeBytes === "number",
+  );
   if (!devs.length) {
     if (pill) pill.style.display = "none";
     return;
   }
-  const active = devs.find((d) => d.id === explorerState.currentDeviceId) || devs[0];
+  const active =
+    devs.find((d) => d.id === explorerState.currentDeviceId) || devs[0];
   if (!pill) {
     pill = document.createElement("div");
     pill.id = "pc-storage-pill";
-    pill.style.cssText = "position:fixed;top:44px;right:16px;z-index:50;pointer-events:none;font-size:11px;color:var(--text-muted);background:var(--bg-elev-1);border:1px solid rgba(255,255,255,0.08);border-radius:999px;padding:4px 10px;opacity:0.78;backdrop-filter:blur(8px);";
+    pill.style.cssText =
+      "position:fixed;top:44px;right:16px;z-index:50;pointer-events:none;font-size:11px;color:var(--text-muted);background:var(--bg-elev-1);border:1px solid rgba(255,255,255,0.08);border-radius:999px;padding:4px 10px;opacity:0.78;backdrop-filter:blur(8px);";
     document.body.appendChild(pill);
   }
-  const label = active.rootPath ? active.rootPath.replace(/\\$/, "") : active.name;
+  const label = active.rootPath
+    ? active.rootPath.replace(/\\$/, "")
+    : active.name;
   pill.textContent = `${label} ${formatBytes(active.freeBytes)} free`;
   pill.style.display = "block";
 }
@@ -4029,11 +4206,19 @@ function renderExplorerDevicesBar() {
         ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>'
         : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>';
 
-    const freeBadge = (dev.kind === "pc" && typeof dev.freeBytes === "number")
-      ? ` <span style="opacity:0.6;font-size:11px;font-weight:400;">· ${formatBytes(dev.freeBytes)} free</span>`
-      : "";
-    if (dev.kind === "pc" && typeof dev.freeBytes === "number" && typeof dev.totalBytes === "number") {
-      btn.setAttribute("data-tooltip", `${formatBytes(dev.freeBytes)} free of ${formatBytes(dev.totalBytes)}`);
+    const freeBadge =
+      dev.kind === "pc" && typeof dev.freeBytes === "number"
+        ? ` <span style="opacity:0.6;font-size:11px;font-weight:400;">· ${formatBytes(dev.freeBytes)} free</span>`
+        : "";
+    if (
+      dev.kind === "pc" &&
+      typeof dev.freeBytes === "number" &&
+      typeof dev.totalBytes === "number"
+    ) {
+      btn.setAttribute(
+        "data-tip",
+        `${formatBytes(dev.freeBytes)} free of ${formatBytes(dev.totalBytes)}`,
+      );
     }
     btn.innerHTML = `${iconSvg} <span>${escapeHtml(dev.name)}</span>${freeBadge}`;
     btn.addEventListener("click", () => {
@@ -4044,7 +4229,9 @@ function renderExplorerDevicesBar() {
     if (isFtp) {
       const delBtn = document.createElement("button");
       delBtn.className = "explorer-ftp-del-btn";
-      delBtn.title = "Disconnect FTP";
+      delBtn.setAttribute("data-tip", "Disconnect FTP");
+      delBtn.setAttribute("aria-label", "Disconnect FTP");
+      btn.classList.add("has-del");
       delBtn.innerHTML = "×";
       delBtn.addEventListener("click", async (e) => {
         e.stopPropagation();
@@ -4083,17 +4270,21 @@ function openFtpModal(existingDev) {
 
   if (!isEdit) {
     if (Array.isArray(state.pairedDevices)) {
-      const phone = state.pairedDevices.find((d) => d.ip && d.ip !== "127.0.0.1");
+      const phone = state.pairedDevices.find(
+        (d) => d.ip && d.ip !== "127.0.0.1",
+      );
       if (phone) {
         predictedHost = predictedHost || phone.ip;
-        predictedLabel = predictedLabel || (phone.name ? phone.name + " Storage" : "");
+        predictedLabel =
+          predictedLabel || (phone.name ? phone.name + " Storage" : "");
       }
     }
     if (!predictedHost && state.ipUrl) {
       try {
         const u = new URL(state.ipUrl);
         const parts = u.hostname.split(".");
-        if (parts.length === 4) predictedHost = parts.slice(0, 3).join(".") + ".";
+        if (parts.length === 4)
+          predictedHost = parts.slice(0, 3).join(".") + ".";
       } catch (_) {}
     }
     if (!predictedHost) predictedHost = "192.168.1.";
@@ -4200,7 +4391,9 @@ function openFtpModal(existingDev) {
         port,
         user: userInput.value.trim() || undefined,
         // When editing with hasPassword and user left pass blank, send sentinel so backend keeps existing password
-        password: passInput.value || (isEdit && existingDev?.hasPassword ? "__KEEP__" : undefined),
+        password:
+          passInput.value ||
+          (isEdit && existingDev?.hasPassword ? "__KEEP__" : undefined),
         name: nameInput.value.trim() || undefined,
         editingId: isEdit ? existingDev.id : undefined,
       });
@@ -4397,7 +4590,9 @@ async function triggerExplorerSearch(query) {
 }
 
 function renderExplorerBreadcrumbs(currentPath, opts) {
-  const bc = document.getElementById(opts?.containerId || "explorer-breadcrumbs");
+  const bc = document.getElementById(
+    opts?.containerId || "explorer-breadcrumbs",
+  );
   if (!bc) return;
   bc.innerHTML = "";
 
@@ -4887,7 +5082,6 @@ function showTransferTargetModal(item, sourceDeviceId) {
   }
 }
 
-
 function updateExplorerSelectionUI() {
   const listEl = document.getElementById("explorer-list");
   if (!listEl) return;
@@ -4918,22 +5112,33 @@ function updateExplorerSelectionUI() {
       </button>
       <button type="button" class="explorer-batch-btn-clear" id="explorer-batch-clear-btn">Deselect</button>
     `;
-    const expBody = document.getElementById("explorer-list")?.closest(".explorer-body") || document.body; // scoped: never leak into Stream Vault
+    const expBody =
+      document.getElementById("explorer-list")?.closest(".explorer-body") ||
+      document.body; // scoped: never leak into Stream Vault
     expBody.appendChild(bar);
 
-    bar.querySelector("#explorer-batch-clear-btn")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      explorerState.selectedPaths.clear();
-      updateExplorerSelectionUI();
-    });
+    bar
+      .querySelector("#explorer-batch-clear-btn")
+      ?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        explorerState.selectedPaths.clear();
+        updateExplorerSelectionUI();
+      });
 
-    bar.querySelector("#explorer-batch-transfer-btn")?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const selectedItems = explorerState.items.filter((it) => explorerState.selectedPaths.has(it.path));
-      if (selectedItems.length > 0) {
-        showBatchTransferTargetModal(selectedItems, explorerState.currentDeviceId);
-      }
-    });
+    bar
+      .querySelector("#explorer-batch-transfer-btn")
+      ?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const selectedItems = explorerState.items.filter((it) =>
+          explorerState.selectedPaths.has(it.path),
+        );
+        if (selectedItems.length > 0) {
+          showBatchTransferTargetModal(
+            selectedItems,
+            explorerState.currentDeviceId,
+          );
+        }
+      });
   }
 
   if (bar) {
@@ -4951,6 +5156,9 @@ function updateSplitSelectionUI(side) {
   const pane = explorerState[side === "left" ? "splitLeft" : "splitRight"];
   const listEl = document.getElementById(`explorer-${side}-list`);
   if (!pane || !listEl) return;
+  const livePaths = new Set((pane.items || []).map((it) => it.path));
+  for (const p of [...pane.selectedPaths])
+    if (!livePaths.has(p)) pane.selectedPaths.delete(p);
   const count = pane.selectedPaths.size;
   let bar = document.getElementById(`split-batch-bar-${side}`);
   if (count === 0) {
@@ -4962,62 +5170,158 @@ function updateSplitSelectionUI(side) {
   if (!bar) {
     bar = document.createElement("div");
     bar.id = `split-batch-bar-${side}`;
-    bar.style.cssText = "position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 10px;margin:0 auto 4px;width:fit-content;border-radius:20px;background:rgba(10,20,15,0.92);border:1px solid rgba(0,210,130,0.18);backdrop-filter:blur(8px);";
+    bar.style.cssText =
+      "position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 10px;margin:0 auto 4px;width:fit-content;border-radius:20px;";
+    bar.className = "split-batch-bar";
     listEl.prepend(bar);
   }
   bar.style.display = "flex";
-  const btnStyle = "background:none;border:none;cursor:pointer;padding:5px;border-radius:5px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;transition:color .15s,background .15s;";
+  const btnStyle =
+    "background:none;border:none;cursor:pointer;padding:5px;border-radius:5px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;transition:color .15s,background .15s;";
   const delBtnStyle = btnStyle + "color:#ff6b6b88;";
+  const selOne =
+    count === 1
+      ? pane.items.find((it) => pane.selectedPaths.has(it.path))
+      : null;
+  const canStream =
+    !!selOne &&
+    !isLocal &&
+    !selOne.isDirectory &&
+    /\.(mp4|mkv|avi|mov|webm|ts|flv|mp3|flac|m4a|aac|ogg|opus|wav)$/i.test(
+      selOne.name || "",
+    );
   bar.innerHTML = `
     <span style="font-size:11px;font-weight:500;color:var(--accent-color);opacity:0.7;padding:0 4px;margin-right:2px;">${count}</span>
-    <button type="button" data-act="transfer" data-tip="Transfer to other pane" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>
-    <button type="button" data-act="copy" data-tip="Copy path" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-    ${isLocal ? `<button type="button" data-act="delete" data-tip="Delete" style="${delBtnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>` : ""}
+    <button type="button" data-act="transfer" data-tip="Transfer to other pane" style="${btnStyle}"><svg style="${side === "right" ? "transform:scaleX(-1);" : ""}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg></button>
+    ${`<button type="button" data-act="fmove" data-tip="Move to folder" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg></button><button type="button" data-act="fcopy" data-tip="Copy to folder" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 17.5V8a2 2 0 0 0-2-2h-6.1a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.7 3H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><rect x="11" y="13" width="11" height="8" rx="2"/></svg></button>`}
+    ${canStream ? `<button type="button" data-act="stream" data-tip="Stream in VLC" style="${btnStyle}color:var(--accent-color);"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>` : ""}
+    ${count === 1 ? `<button type="button" data-act="rename" data-tip="Rename" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ""}
+    <button type="button" data-act="copy" data-tip="Copy path" style="${btnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+    ${true ? `<button type="button" data-act="delete" data-tip="Delete" style="${delBtnStyle}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>` : ""}
     <button type="button" data-act="clear" data-tip="Clear selection" style="${btnStyle}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   `;
-  bar.querySelectorAll("button").forEach(b => {
+  bar.querySelectorAll("button").forEach((b) => {
     const isDelBtn = b.dataset.act === "delete";
-    b.addEventListener("mouseover", () => { b.style.background = isDelBtn ? "rgba(255,107,107,0.12)" : "rgba(255,255,255,0.07)"; b.style.color = isDelBtn ? "#ff6b6b" : "var(--text-primary)"; });
-    b.addEventListener("mouseout", () => { b.style.background = "none"; b.style.color = isDelBtn ? "#ff6b6b88" : "var(--text-muted)"; });
+    b.addEventListener("mouseover", () => {
+      b.style.background = isDelBtn
+        ? "rgba(255,107,107,0.12)"
+        : "rgba(255,255,255,0.07)";
+      b.style.color = isDelBtn ? "#ff6b6b" : "var(--text-primary)";
+    });
+    b.addEventListener("mouseout", () => {
+      b.style.background = "none";
+      b.style.color = isDelBtn ? "#ff6b6b88" : "var(--text-muted)";
+    });
   });
   bar.querySelector('[data-act="transfer"]')?.addEventListener("click", (e) => {
     e.stopPropagation();
     executeSplitTransfer(side, otherSide);
   });
-  bar.querySelector('[data-act="copy"]')?.addEventListener("click", async (e) => {
-    e.stopPropagation();
-    const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
-    try {
-      await navigator.clipboard.writeText(sel.map((i) => i.path).join("\n"));
-      if (typeof showToast === "function") showToast(sel.length > 1 ? "Paths copied" : "Path copied");
-    } catch {}
-  });
-  bar.querySelector('[data-act="delete"]')?.addEventListener("click", async (e) => {
-    e.stopPropagation();
+  const runFolderOp = async (fn) => {
     const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
     if (!sel.length) return;
-    const ok = await showExplorerConfirmModal({
-      title: "Move to Recycle Bin",
-      message: sel.length > 1 ? `Move ${sel.length} items to Recycle Bin?` : `Move "${sel[0].name}" to Recycle Bin?`,
-      confirmText: "Delete",
+    if (
+      await fn({
+        deviceId: pane.deviceId,
+        currentPath: pane.currentPath,
+        items: sel,
+      })
+    ) {
+      pane.selectedPaths.clear();
+      updateSplitSelectionUI(side);
+      await loadSplitPaneDirectory(side, pane.deviceId, pane.currentPath);
+    }
+  };
+  bar
+    .querySelector('[data-act="stream"]')
+    ?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const it = pane.items.find((x) => pane.selectedPaths.has(x.path));
+      if (!it) return;
+      try {
+        const rawPath = it.path.replace(/^ftp:\/\/[^/]+/, "") || "/" + it.name;
+        await svPlay(pane.deviceId, rawPath, it.name);
+      } catch (err) {
+        toast("Failed to stream in VLC: " + (err?.message || err));
+      }
     });
-    if (!ok) return;
-    toast(`Deleting ${sel.length > 1 ? sel.length + " items" : `"${sel[0].name}"`}...`);
-    let failed = 0;
-    for (const it of sel) {
-      const res = await window.lanbeam.explorer.deleteItem(it.path);
-      if (!res?.ok) failed++;
-    }
-    pane.selectedPaths.clear();
-    updateSplitSelectionUI(side);
-    await loadSplitPaneDirectory(side, pane.deviceId, pane.currentPath);
-    if (typeof updatePcStoragePill === "function") updatePcStoragePill();
-    if (failed) {
-      toast(`Failed to delete ${failed} item(s)`);
-    } else {
-      toast(`Moved to Recycle Bin`);
-    }
+  bar
+    .querySelector('[data-act="rename"]')
+    ?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const it = pane.items.find((x) => pane.selectedPaths.has(x.path));
+      if (!it) return;
+      const nextName = await showExplorerInputModal({
+        title: "Rename",
+        defaultValue: it.name,
+        confirmText: "Rename",
+      });
+      if (!nextName || nextName === it.name) return;
+      const res = await window.lanbeam.explorer.renameItem({
+        targetPath: it.path,
+        newName: nextName,
+      });
+      if (!res?.ok) return toast(res?.error || "Rename failed");
+      pane.selectedPaths.clear();
+      updateSplitSelectionUI(side);
+      await loadSplitPaneDirectory(side, pane.deviceId, pane.currentPath);
+    });
+  bar.querySelector('[data-act="fmove"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    runFolderOp(explorerSameDeviceMove);
   });
+  bar.querySelector('[data-act="fcopy"]')?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    runFolderOp(explorerSameDeviceCopy);
+  });
+  bar
+    .querySelector('[data-act="copy"]')
+    ?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
+      try {
+        await navigator.clipboard.writeText(sel.map((i) => i.path).join("\n"));
+        if (typeof showToast === "function")
+          showToast(sel.length > 1 ? "Paths copied" : "Path copied");
+      } catch {}
+    });
+  bar
+    .querySelector('[data-act="delete"]')
+    ?.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const sel = pane.items.filter((it) => pane.selectedPaths.has(it.path));
+      if (!sel.length) return;
+      const paneFtp = String(pane.deviceId || "").startsWith("ftp");
+      const ok = await showExplorerConfirmModal({
+        title: paneFtp ? "Delete from Phone" : "Move to Recycle Bin",
+        message: paneFtp
+          ? sel.length > 1
+            ? `Permanently delete ${sel.length} items from phone?`
+            : `Permanently delete "${sel[0].name}" from phone?`
+          : sel.length > 1
+            ? `Move ${sel.length} items to Recycle Bin?`
+            : `Move "${sel[0].name}" to Recycle Bin?`,
+        confirmText: "Delete",
+      });
+      if (!ok) return;
+      toast(
+        `Deleting ${sel.length > 1 ? sel.length + " items" : `"${sel[0].name}"`}...`,
+      );
+      let failed = 0;
+      for (const it of sel) {
+        const res = await window.lanbeam.explorer.deleteItem(it.path);
+        if (!res?.ok) failed++;
+      }
+      pane.selectedPaths.clear();
+      updateSplitSelectionUI(side);
+      await loadSplitPaneDirectory(side, pane.deviceId, pane.currentPath);
+      if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+      if (failed) {
+        toast(`Failed to delete ${failed} item(s)`);
+      } else {
+        toast(paneFtp ? `Deleted from phone` : `Moved to Recycle Bin`);
+      }
+    });
   bar.querySelector('[data-act="clear"]')?.addEventListener("click", (e) => {
     e.stopPropagation();
     pane.selectedPaths.clear();
@@ -5063,11 +5367,14 @@ function attachGenericLasso({
   const autoScroll = () => {
     if (!isSelecting) return;
     const rect = targetEl.getBoundingClientRect();
-    const zone = 40, speed = 18;
+    const zone = 40,
+      speed = 18;
     if (lastClientY < rect.top + zone)
-      targetEl.scrollTop -= Math.min(1, (rect.top + zone - lastClientY) / zone) * speed;
+      targetEl.scrollTop -=
+        Math.min(1, (rect.top + zone - lastClientY) / zone) * speed;
     else if (lastClientY > rect.bottom - zone)
-      targetEl.scrollTop += Math.min(1, (lastClientY - (rect.bottom - zone)) / zone) * speed;
+      targetEl.scrollTop +=
+        Math.min(1, (lastClientY - (rect.bottom - zone)) / zone) * speed;
   };
 
   const onMouseMove = (mv) => {
@@ -5081,7 +5388,7 @@ function attachGenericLasso({
       document._lassoDragging = true;
 
       // Disarm all rows from native HTML5 drag immediately so lasso wins
-      targetEl.querySelectorAll(rowSelector).forEach(r => {
+      targetEl.querySelectorAll(rowSelector).forEach((r) => {
         r.draggable = false;
         r.removeAttribute("draggable");
       });
@@ -5091,7 +5398,8 @@ function attachGenericLasso({
 
       lassoBox = document.createElement("div");
       lassoBox.className = "explorer-lasso-box";
-      lassoBox.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:1px solid var(--accent-color);background:rgba(var(--accent-rgb, 0, 194, 168), 0.18);box-shadow:0 0 10px rgba(var(--accent-rgb, 0, 194, 168), 0.25);";
+      lassoBox.style.cssText =
+        "position:fixed;pointer-events:none;z-index:2147483647;border:1px solid var(--accent-color);background:rgba(var(--accent-rgb, 0, 194, 168), 0.18);box-shadow:0 0 10px rgba(var(--accent-rgb, 0, 194, 168), 0.25);";
       document.body.appendChild(lassoBox);
 
       scrollInterval = setInterval(autoScroll, 16);
@@ -5101,28 +5409,38 @@ function attachGenericLasso({
 
     mv.preventDefault(); // prevent browser text selection while lassoing
 
-    const left   = Math.min(startClientX, mv.clientX);
-    const top    = Math.min(startClientY, mv.clientY);
-    const width  = Math.abs(dx);
+    const left = Math.min(startClientX, mv.clientX);
+    const top = Math.min(startClientY, mv.clientY);
+    const width = Math.abs(dx);
     const height = Math.abs(dy);
 
-    lassoBox.style.left   = left + "px";
-    lassoBox.style.top    = top + "px";
-    lassoBox.style.width  = width + "px";
+    lassoBox.style.left = left + "px";
+    lassoBox.style.top = top + "px";
+    lassoBox.style.width = width + "px";
     lassoBox.style.height = height + "px";
 
     const lasso = { left, top, right: left + width, bottom: top + height };
 
     targetEl.querySelectorAll(rowSelector).forEach((r) => {
       const rr = r.getBoundingClientRect();
-      const hit = !(rr.left > lasso.right || rr.right < lasso.left ||
-                    rr.top  > lasso.bottom || rr.bottom < lasso.top);
+      const hit = !(
+        rr.left > lasso.right ||
+        rr.right < lasso.left ||
+        rr.top > lasso.bottom ||
+        rr.bottom < lasso.top
+      );
       const key = getItemKey(r);
       if (!key) return;
 
       if (mv.ctrlKey || mv.metaKey) {
-        if (hit) initialSelectedAtDragStart.has(key) ? selectedSet.delete(key) : selectedSet.add(key);
-        else     initialSelectedAtDragStart.has(key) ? selectedSet.add(key)    : selectedSet.delete(key);
+        if (hit)
+          initialSelectedAtDragStart.has(key)
+            ? selectedSet.delete(key)
+            : selectedSet.add(key);
+        else
+          initialSelectedAtDragStart.has(key)
+            ? selectedSet.add(key)
+            : selectedSet.delete(key);
       } else {
         if (hit) selectedSet.add(key);
         else if (!initialSelectedAtDragStart.has(key)) selectedSet.delete(key);
@@ -5164,14 +5482,25 @@ function attachGenericLasso({
   container.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     // Don't start lasso if clicking directly on buttons, inputs, links, or the checkbox itself
-    if (e.target.closest(".explorer-row-action-btn, button, input, a, .dropdown-trigger, .dropdown-menu, .path-crumb")) return;
+    if (
+      e.target.closest(
+        ".explorer-row-action-btn, button, input, a, .dropdown-trigger, .dropdown-menu, .path-crumb",
+      )
+    )
+      return;
     if (e.target.closest(".explorer-row-checkbox, .cloud-item-check")) return;
 
     // If mousedown starts on a row's filename/icon (the draggable area) without Ctrl/Shift,
     // this is a file click / drag-and-drop intent, NOT a lasso start!
     const clickedRow = e.target.closest(rowSelector);
     const clickedColCheck = e.target.closest(".col-check");
-    if (clickedRow && !clickedColCheck && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    if (
+      clickedRow &&
+      !clickedColCheck &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey
+    ) {
       // Allow native HTML5 drag-and-drop or row click to proceed normally
       return;
     }
@@ -5216,10 +5545,20 @@ function sortFileItems(items, by = "name", dir = "asc") {
   return [...items].sort((a, b) => {
     if (!!a.isDirectory !== !!b.isDirectory) return a.isDirectory ? -1 : 1;
     if (by === "size") return ((a.size || 0) - (b.size || 0)) * m;
-    if (by === "date") return ((a.mtimeMs || 0) - (b.mtimeMs || 0)) * m;
-    return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" }) * m;
+    if (by === "date")
+      return (
+        (((a.mtime ?? a.mtimeMs) || 0) - ((b.mtime ?? b.mtimeMs) || 0)) * m
+      );
+    return (
+      String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+        sensitivity: "base",
+      }) * m
+    );
   });
 }
+
+const SORT_ARROW = (dir) =>
+  `<svg class="sort-arrow" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir === "desc" ? "M12 5v14M19 12l-7 7-7-7" : "M12 19V5M5 12l7-7 7 7"}"/></svg>`;
 
 function bindSortHeaders(headerEl, stateObj, onSort) {
   if (!headerEl || headerEl._sortBound) return;
@@ -5228,6 +5567,7 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
     [headerEl.querySelector(".col-name"), "name", "NAME"],
     [headerEl.querySelector(".col-size"), "size", "SIZE"],
     [headerEl.querySelector(".col-date"), "date", "MODIFIED"],
+    [headerEl.querySelector(".sort-pill"), "date", "Date"],
   ];
   const sync = () => {
     cols.forEach(([el, key, label]) => {
@@ -5235,15 +5575,28 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
       el.style.cursor = "pointer";
       el.style.userSelect = "none";
       const active = stateObj.sortBy === key;
-      el.textContent = active ? `${label} ${stateObj.sortDir === "desc" ? "↓" : "↑"}` : label;
+      if (el.classList.contains("sort-pill")) {
+        el.classList.toggle("active", active);
+        el.innerHTML = active
+          ? stateObj.sortDir === "desc"
+            ? `Newest ${SORT_ARROW("desc")}`
+            : `Oldest ${SORT_ARROW("asc")}`
+          : "Date";
+        return;
+      }
+      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
   cols.forEach(([el, key]) => {
     if (!el) return;
     el.addEventListener("click", () => {
-      if (stateObj.sortBy === key) stateObj.sortDir = stateObj.sortDir === "asc" ? "desc" : "asc";
-      else { stateObj.sortBy = key; stateObj.sortDir = key === "name" ? "asc" : "desc"; }
+      if (stateObj.sortBy === key)
+        stateObj.sortDir = stateObj.sortDir === "asc" ? "desc" : "asc";
+      else {
+        stateObj.sortBy = key;
+        stateObj.sortDir = key === "name" ? "asc" : "desc";
+      }
       sync();
       onSort();
     });
@@ -5254,9 +5607,18 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
 function renderExplorerList(items) {
   const listEl = document.getElementById("explorer-list");
   if (!listEl) return;
-  if (!explorerState.sortBy) { explorerState.sortBy = "name"; explorerState.sortDir = "asc"; }
-  bindSortHeaders(listEl.previousElementSibling, explorerState, () => renderExplorerList(explorerState.items));
-  items = sortFileItems(items || [], explorerState.sortBy, explorerState.sortDir);
+  if (!explorerState.sortBy) {
+    explorerState.sortBy = "name";
+    explorerState.sortDir = "asc";
+  }
+  bindSortHeaders(listEl.previousElementSibling, explorerState, () =>
+    renderExplorerList(explorerState.items),
+  );
+  items = sortFileItems(
+    items || [],
+    explorerState.sortBy,
+    explorerState.sortDir,
+  );
   if (!listEl._ctxBound) {
     listEl._ctxBound = true;
     const onEmptyCtx = (e) => {
@@ -5338,26 +5700,58 @@ function renderExplorerList(items) {
     // Native OS drag-out for local files
     row.draggable = false;
     row.addEventListener("mousedown", (e) => {
-      if (!e.target.closest(".col-check, .explorer-row-checkbox, .explorer-row-action-btn, button")) {
+      if (
+        !e.target.closest(
+          ".col-check, .explorer-row-checkbox, .explorer-row-action-btn, button",
+        )
+      ) {
+        if (String(explorerState.currentDeviceId || "").startsWith("ftp")) {
+          row.draggable = false;
+          if (
+            e.button === 0 &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.shiftKey &&
+            !item.isDirectory
+          )
+            beginFtpOutDrag(e, item, row);
+          return;
+        }
         row.draggable = true;
       } else {
         row.draggable = false;
       }
     });
-    row.addEventListener("dragend", () => { row.draggable = false; });
+    row.addEventListener("dragend", () => {
+      row.draggable = false;
+    });
     row.addEventListener("dragstart", (e) => {
-      if (!row.draggable || document._lassoDragging) { e.preventDefault(); return; }
-      const isLocal = !String(explorerState.currentDeviceId || "").startsWith("ftp");
-      if (!isLocal || item.isDirectory) { e.preventDefault(); return; }
+      if (!row.draggable || document._lassoDragging) {
+        e.preventDefault();
+        return;
+      }
+      const isLocal = !String(explorerState.currentDeviceId || "").startsWith(
+        "ftp",
+      );
+      if (!isLocal || item.isDirectory) {
+        e.preventDefault();
+        return;
+      }
       const draggedItems = explorerState.selectedPaths.has(item.path)
-        ? (listEl._explorerItems || [item]).filter(it => explorerState.selectedPaths.has(it.path) && !it.isDirectory)
+        ? (listEl._explorerItems || [item]).filter(
+            (it) => explorerState.selectedPaths.has(it.path) && !it.isDirectory,
+          )
         : [item];
-      const paths = draggedItems.map(it => it.path);
-      if (!paths.length) { e.preventDefault(); return; }
+      const paths = draggedItems.map((it) => it.path);
+      if (!paths.length) {
+        e.preventDefault();
+        return;
+      }
       e.preventDefault(); // let Electron handle the native drag
       // Ghost badge
       const badge = document.createElement("div");
-      badge.style.cssText = "position:absolute;top:-1000px;left:-1000px;padding:6px 12px;background:#181920;border:1px solid rgba(var(--accent-rgb),0.5);border-radius:8px;color:#fff;font-size:12px;display:flex;align-items:center;gap:6px;pointer-events:none;";
+      badge.style.cssText =
+        "position:absolute;top:-1000px;left:-1000px;padding:6px 12px;background:#181920;border:1px solid rgba(var(--accent-rgb),0.5);border-radius:8px;color:#fff;font-size:12px;display:flex;align-items:center;gap:6px;pointer-events:none;";
       badge.innerHTML = `<span>${paths.length > 1 ? "📁" : "📄"}</span><span>${paths.length > 1 ? `${paths.length} items` : escapeHtml(item.name)}</span>`;
       document.body.appendChild(badge);
       setTimeout(() => badge.remove(), 0);
@@ -5371,7 +5765,9 @@ function renderExplorerList(items) {
       let tempSelect = null;
       if (!explorerState.selectedPaths.has(item.path)) {
         explorerState.selectedPaths.clear();
-        listEl.querySelectorAll(".explorer-row.selected").forEach((r) => r.classList.remove("selected"));
+        listEl
+          .querySelectorAll(".explorer-row.selected")
+          .forEach((r) => r.classList.remove("selected"));
         explorerState.selectedPaths.add(item.path);
         row.classList.add("selected");
         updateExplorerSelectionUI();
@@ -5381,7 +5777,9 @@ function renderExplorerList(items) {
           updateExplorerSelectionUI();
         };
       }
-      showExplorerContextMenu(e.clientX, e.clientY, item, { onDismiss: tempSelect });
+      showExplorerContextMenu(e.clientX, e.clientY, item, {
+        onDismiss: tempSelect,
+      });
     });
 
     // Double-click always navigates folder even if selection is active
@@ -5479,7 +5877,6 @@ function navigateExplorerUp() {
   }
 }
 
-
 function showBatchTransferTargetModal(items, sourceDeviceId) {
   if (!items || items.length === 0) return;
   if (items.length === 1) {
@@ -5498,8 +5895,12 @@ function showBatchTransferTargetModal(items, sourceDeviceId) {
   const totalBytes = items.reduce((acc, it) => acc + (it.size || 0), 0);
   const sizeText = totalBytes ? formatBytes(totalBytes) : "";
 
-  const ftpDevices = explorerState.devices.filter((d) => d.id.startsWith("ftp-"));
-  const pcDevices = explorerState.devices.filter((d) => !d.id.startsWith("ftp-"));
+  const ftpDevices = explorerState.devices.filter((d) =>
+    d.id.startsWith("ftp-"),
+  );
+  const pcDevices = explorerState.devices.filter(
+    (d) => !d.id.startsWith("ftp-"),
+  );
   const firstFtp = ftpDevices[0];
   const firstPc = pcDevices[0] || { id: "pc-c" };
 
@@ -5528,8 +5929,12 @@ function showBatchTransferTargetModal(items, sourceDeviceId) {
       </div>
     `;
   } else {
-    const ftpTitle = firstFtp ? `Send All to ${escapeHtml(firstFtp.name)}` : "Send to Phone FTP";
-    const ftpSub = firstFtp ? `Uploads all ${items.length} items to phone storage` : "No phone FTP connected";
+    const ftpTitle = firstFtp
+      ? `Send All to ${escapeHtml(firstFtp.name)}`
+      : "Send to Phone FTP";
+    const ftpSub = firstFtp
+      ? `Uploads all ${items.length} items to phone storage`
+      : "No phone FTP connected";
     targetOptionsHtml = `
       <div id="transfer-opt-primary" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: ${firstFtp ? "rgba(var(--accent-rgb), 0.08)" : "rgba(255,255,255,0.03)"}; border: 1px solid ${firstFtp ? "var(--accent-color)" : "rgba(255,255,255,0.1)"}; border-radius: 12px; cursor: ${firstFtp ? "pointer" : "default"}; transition: transform 0.15s, background 0.15s;">
         <div style="display: flex; align-items: center; gap: 12px;">
@@ -5607,14 +6012,19 @@ function showBatchTransferTargetModal(items, sourceDeviceId) {
     updateExplorerSelectionUI();
 
     const isOut = !sourceDeviceId.startsWith("ftp-");
-    const peerName = isOut ? (firstFtp?.name || "Phone Storage") : "Phone Storage";
+    const peerName = isOut
+      ? firstFtp?.name || "Phone Storage"
+      : "Phone Storage";
 
     toast(`Starting queue of ${items.length} transfers...`);
 
     // Sequential queue loop
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const tid = "batch-xfer-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const tid =
+        "batch-xfer-" +
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 6);
 
       updateTransferCard(
         {
@@ -5649,15 +6059,21 @@ function showBatchTransferTargetModal(items, sourceDeviceId) {
   };
 
   if (isFromFtp) {
-    primaryBtn?.addEventListener("click", () => executeBatch(defaultDir || "C:\\", firstPc.id));
+    primaryBtn?.addEventListener("click", () =>
+      executeBatch(defaultDir || "C:\\", firstPc.id),
+    );
     browseBtn?.addEventListener("click", async () => {
       const picked = await window.lanbeam.transfer.pickDownloadDir();
       if (picked) executeBatch(picked, firstPc.id);
     });
   } else {
     primaryBtn?.addEventListener("click", () => {
-      if (!firstFtp) { openFtpModal(); return; }
-      const remoteDir = explorerState.devicePaths[firstFtp.id] || firstFtp.rootPath || "/";
+      if (!firstFtp) {
+        openFtpModal();
+        return;
+      }
+      const remoteDir =
+        explorerState.devicePaths[firstFtp.id] || firstFtp.rootPath || "/";
       executeBatch(remoteDir, firstFtp.id);
     });
     browseBtn?.addEventListener("click", async () => {
@@ -5690,7 +6106,7 @@ function updateExplorerSplitSelects() {
     const menu = root.querySelector(".dropdown-menu");
     if (!trigger || !label || !menu) return;
 
-    const currentDev = devices.find(d => d.id === currentDevId);
+    const currentDev = devices.find((d) => d.id === currentDevId);
     if (currentDev) {
       const icon = currentDev.id.startsWith("ftp-") ? "📱" : "💻";
       label.textContent = `${icon} ${currentDev.name}`;
@@ -5704,14 +6120,17 @@ function updateExplorerSplitSelects() {
       const isFtp = dev.id.startsWith("ftp-");
       const icon = isFtp ? "📱" : "💻";
       const item = document.createElement("div");
-      item.className = "dropdown-item" + (dev.id === currentDevId ? " selected" : "");
+      item.className =
+        "dropdown-item" + (dev.id === currentDevId ? " selected" : "");
       item.dataset.value = dev.id;
       item.textContent = `${icon} ${dev.name}`;
       item.addEventListener("click", (e) => {
         e.stopPropagation();
         label.textContent = `${icon} ${dev.name}`;
         root.dataset.value = dev.id;
-        menu.querySelectorAll(".dropdown-item").forEach(it => it.classList.toggle("selected", it === item));
+        menu
+          .querySelectorAll(".dropdown-item")
+          .forEach((it) => it.classList.toggle("selected", it === item));
         root.classList.remove("open");
         onSelect(dev.id);
       });
@@ -5721,7 +6140,8 @@ function updateExplorerSplitSelects() {
     // Add connect FTP item option
     const addFtpItem = document.createElement("div");
     addFtpItem.className = "dropdown-item";
-    addFtpItem.style.cssText = "color: var(--accent-color); font-weight: 600; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px;";
+    addFtpItem.style.cssText =
+      "color: var(--accent-color); font-weight: 600; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px;";
     addFtpItem.innerHTML = `<span>+ Connect Phone FTP...</span>`;
     addFtpItem.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -5732,7 +6152,7 @@ function updateExplorerSplitSelects() {
   };
 
   setupDropdown(leftRoot, explorerState.splitLeft.deviceId, (devId) => {
-    const dev = explorerState.devices.find(d => d.id === devId);
+    const dev = explorerState.devices.find((d) => d.id === devId);
     explorerState.splitLeft.deviceId = devId;
     explorerState.splitLeft.historyStack = [];
     explorerState.splitLeft.selectedPaths.clear();
@@ -5741,7 +6161,7 @@ function updateExplorerSplitSelects() {
   });
 
   setupDropdown(rightRoot, explorerState.splitRight.deviceId, (devId) => {
-    const dev = explorerState.devices.find(d => d.id === devId);
+    const dev = explorerState.devices.find((d) => d.id === devId);
     explorerState.splitRight.deviceId = devId;
     explorerState.splitRight.historyStack = [];
     explorerState.splitRight.selectedPaths.clear();
@@ -5752,30 +6172,43 @@ function updateExplorerSplitSelects() {
 
 function setupExplorerSplitDefaults() {
   const devices = explorerState.devices || [];
-  const pcDev = devices.find(d => !d.id.startsWith("ftp-")) || devices[0];
-  const ftpDev = devices.find(d => d.id.startsWith("ftp-")) || devices[1] || devices[0];
+  const pcDev = devices.find((d) => !d.id.startsWith("ftp-")) || devices[0];
+  const ftpDev =
+    devices.find((d) => d.id.startsWith("ftp-")) || devices[1] || devices[0];
 
   if (!explorerState.splitLeft.deviceId && pcDev) {
     explorerState.splitLeft.deviceId = pcDev.id;
-    explorerState.splitLeft.currentPath = explorerState.devicePaths[pcDev.id] || pcDev.rootPath || "";
+    explorerState.splitLeft.currentPath =
+      explorerState.devicePaths[pcDev.id] || pcDev.rootPath || "";
   }
   if (!explorerState.splitRight.deviceId && ftpDev) {
     explorerState.splitRight.deviceId = ftpDev.id;
-    explorerState.splitRight.currentPath = explorerState.devicePaths[ftpDev.id] || ftpDev.rootPath || "";
+    explorerState.splitRight.currentPath =
+      explorerState.devicePaths[ftpDev.id] || ftpDev.rootPath || "";
   }
 
   updateExplorerSplitSelects();
   if (explorerState.splitLeft.deviceId) {
-    loadSplitPaneDirectory("left", explorerState.splitLeft.deviceId, explorerState.splitLeft.currentPath);
+    loadSplitPaneDirectory(
+      "left",
+      explorerState.splitLeft.deviceId,
+      explorerState.splitLeft.currentPath,
+    );
   }
   if (explorerState.splitRight.deviceId) {
-    loadSplitPaneDirectory("right", explorerState.splitRight.deviceId, explorerState.splitRight.currentPath);
+    loadSplitPaneDirectory(
+      "right",
+      explorerState.splitRight.deviceId,
+      explorerState.splitRight.currentPath,
+    );
   }
 }
 
 function initExplorerSplitControls() {
   const leftDropdown = document.getElementById("dropdown-explorer-left-device");
-  const rightDropdown = document.getElementById("dropdown-explorer-right-device");
+  const rightDropdown = document.getElementById(
+    "dropdown-explorer-right-device",
+  );
 
   const bindTrigger = (root) => {
     if (!root) return;
@@ -5796,21 +6229,33 @@ function initExplorerSplitControls() {
   const rightUp = document.getElementById("explorer-right-up-btn");
   const leftRefresh = document.getElementById("explorer-left-refresh-btn");
   const rightRefresh = document.getElementById("explorer-right-refresh-btn");
-  const btnTransferRight = document.getElementById("explorer-split-transfer-right");
-  const btnTransferLeft = document.getElementById("explorer-split-transfer-left");
+  const btnTransferRight = document.getElementById(
+    "explorer-split-transfer-right",
+  );
+  const btnTransferLeft = document.getElementById(
+    "explorer-split-transfer-left",
+  );
 
   leftUp?.addEventListener("click", () => navigateSplitPaneUp("left"));
   rightUp?.addEventListener("click", () => navigateSplitPaneUp("right"));
 
   leftRefresh?.addEventListener("click", () => {
     if (explorerState.splitLeft.deviceId) {
-      loadSplitPaneDirectory("left", explorerState.splitLeft.deviceId, explorerState.splitLeft.currentPath);
+      loadSplitPaneDirectory(
+        "left",
+        explorerState.splitLeft.deviceId,
+        explorerState.splitLeft.currentPath,
+      );
     }
   });
 
   rightRefresh?.addEventListener("click", () => {
     if (explorerState.splitRight.deviceId) {
-      loadSplitPaneDirectory("right", explorerState.splitRight.deviceId, explorerState.splitRight.currentPath);
+      loadSplitPaneDirectory(
+        "right",
+        explorerState.splitRight.deviceId,
+        explorerState.splitRight.currentPath,
+      );
     }
   });
 
@@ -5826,10 +6271,11 @@ function initExplorerSplitControls() {
   setupSplitPaneDragDrop("right");
 
   // Attach outer card lasso so user can drag from outside the card / padding / header into rows!
-  ["left", "right"].forEach(side => {
+  ["left", "right"].forEach((side) => {
     const paneEl = document.getElementById(`explorer-pane-${side}`);
     const listEl = document.getElementById(`explorer-${side}-list`);
-    const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+    const paneState =
+      side === "left" ? explorerState.splitLeft : explorerState.splitRight;
     if (paneEl && listEl) {
       attachGenericLasso({
         container: paneEl,
@@ -5856,9 +6302,10 @@ function initExplorerSplitControls() {
   });
 
   // Search / filter
-  ["left", "right"].forEach(side => {
+  ["left", "right"].forEach((side) => {
     const input = document.getElementById(`explorer-${side}-search`);
-    const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+    const paneState =
+      side === "left" ? explorerState.splitLeft : explorerState.splitRight;
     input?.addEventListener("input", () => {
       paneState.searchQuery = input.value.toLowerCase().trim();
       renderSplitPaneList(side);
@@ -5867,7 +6314,8 @@ function initExplorerSplitControls() {
 }
 
 function navigateSplitPaneUp(side) {
-  const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const paneState =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
   if (paneState.historyStack.length > 0) {
     const prev = paneState.historyStack.pop();
     loadSplitPaneDirectory(side, paneState.deviceId, prev);
@@ -5881,24 +6329,31 @@ function navigateSplitPaneUp(side) {
 }
 
 async function loadSplitPaneDirectory(side, deviceId, dirPath) {
-  const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const paneState =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
   const listEl = document.getElementById(`explorer-${side}-list`);
   const pathBar = document.getElementById(`explorer-${side}-path-bar`);
 
   if (listEl) {
     listEl.innerHTML = Array.from({ length: 4 })
-      .map(() => `
+      .map(
+        () => `
         <div class="skeleton-row" style="padding: 8px 12px;">
           <div class="skeleton-shimmer" style="width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;"></div>
           <div class="skeleton-shimmer" style="width: 50%; height: 14px;"></div>
           <div style="flex:1;"></div>
           <div class="skeleton-shimmer" style="width: 50px; height: 12px;"></div>
         </div>
-      `).join("");
+      `,
+      )
+      .join("");
   }
 
   try {
-    const res = await window.lanbeam.explorer.listDirectory({ deviceId, path: dirPath });
+    const res = await window.lanbeam.explorer.listDirectory({
+      deviceId,
+      path: dirPath,
+    });
     paneState.deviceId = deviceId;
     paneState.currentPath = res.currentPath;
     paneState.items = res.items || [];
@@ -5909,24 +6364,76 @@ async function loadSplitPaneDirectory(side, deviceId, dirPath) {
     if (pathBar) {
       const fullPath = res.currentPath || "/";
       const isFtp = deviceId && deviceId.startsWith("ftp-");
-      const sep = isFtp ? "/" : (fullPath.includes("\\") ? "\\" : "/");
+      const sep = isFtp ? "/" : fullPath.includes("\\") ? "\\" : "/";
       // Clean up FTP path: strip any leading ftp://<devId> prefix
-      const cleanPath = isFtp ? fullPath.replace(/^ftp:\/\/[^/]+/, '') || '/' : fullPath;
-      const allParts = cleanPath.replace(/[/\\]+$/, "").split(/[/\\]/).filter(Boolean);
+      const cleanPath = isFtp
+        ? fullPath.replace(/^ftp:\/\/[^/]+/, "") || "/"
+        : fullPath;
+      const allParts = cleanPath
+        .replace(/[/\\]+$/, "")
+        .split(/[/\\]/)
+        .filter(Boolean);
       const drivePart = !isFtp && allParts.length ? allParts[0] : null; // e.g. "C:"
       const parts = isFtp ? allParts : allParts.slice(1); // skip drive from segment list
 
       pathBar.innerHTML = "";
 
+      const bindCrumbDrop = (el, targetPath) => {
+        el.dataset.dropPath = isFtp
+          ? `ftp://${deviceId}${targetPath}`
+          : targetPath;
+        el.addEventListener("dragover", (e) => {
+          const sd = document._splitDrag;
+          if (!sd || sd.side !== side) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "move";
+          el.classList.add("drop-target");
+          LBDrag.hint("move", "Move to " + el.textContent, el);
+        });
+        el.addEventListener("dragleave", () =>
+          el.classList.remove("drop-target"),
+        );
+        el.addEventListener("drop", async (e) => {
+          el.classList.remove("drop-target");
+          const sd = document._splitDrag;
+          if (!sd || sd.side !== side) return;
+          e.preventDefault();
+          e.stopPropagation();
+          LBDrag.drop(el);
+          document._splitDrag = null;
+          paneEl_clear();
+          const dest = isFtp ? `ftp://${deviceId}${targetPath}` : targetPath;
+          const res = await window.lanbeam.explorer.moveItems({
+            sourcePaths: sd.paths,
+            destDir: dest,
+          });
+          toast(res?.ok ? "Moved" : res?.error || "Move failed");
+          paneState.selectedPaths.clear();
+          updateSplitSelectionUI(side);
+          await loadSplitPaneDirectory(side, deviceId, paneState.currentPath);
+          if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+        });
+      };
+      const paneEl_clear = () => {
+        const pe = document.getElementById(`explorer-pane-${side}`);
+        pe?.classList.remove("drag-over");
+        pe?.querySelectorAll(".drop-target").forEach((r) =>
+          r.classList.remove("drop-target"),
+        );
+      };
+
       // Root crumb
       const rootCrumb = document.createElement("span");
-      rootCrumb.className = "path-crumb" + (parts.length === 0 ? " active" : "");
-      rootCrumb.textContent = isFtp ? "Phone Storage" : (drivePart || sep);
-      const rootTarget = isFtp ? "/" : (drivePart ? drivePart + sep : sep);
+      rootCrumb.className =
+        "path-crumb" + (parts.length === 0 ? " active" : "");
+      rootCrumb.textContent = isFtp ? "Phone Storage" : drivePart || sep;
+      const rootTarget = isFtp ? "/" : drivePart ? drivePart + sep : sep;
       rootCrumb.addEventListener("click", () => {
         paneState.historyStack.push(paneState.currentPath);
         loadSplitPaneDirectory(side, deviceId, rootTarget);
       });
+      if (parts.length) bindCrumbDrop(rootCrumb, rootTarget);
       pathBar.appendChild(rootCrumb);
 
       // Segment crumbs
@@ -5948,6 +6455,7 @@ async function loadSplitPaneDirectory(side, deviceId, dirPath) {
             paneState.historyStack.push(paneState.currentPath);
             loadSplitPaneDirectory(side, deviceId, targetPath);
           });
+          bindCrumbDrop(crumb, targetPath);
         }
         pathBar.appendChild(crumb);
       });
@@ -5968,7 +6476,7 @@ async function loadSplitPaneDirectory(side, deviceId, dirPath) {
              <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path fill="none" d="M0 0h24v24H0z"></path><path d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z"></path></svg>
              <span>Reconnect FTP</span>
            </button>`
-        : '';
+        : "";
       listEl.innerHTML = `
         <div style="padding: 24px; text-align: center; color: var(--danger-color, #ef4444); font-size: 12.5px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
           <div style="font-weight: 600; margin-bottom: 4px;">Connection Error</div>
@@ -5977,26 +6485,36 @@ async function loadSplitPaneDirectory(side, deviceId, dirPath) {
         </div>
       `;
       if (isFtp) {
-        listEl.querySelector(`#explorer-${side}-reconnect-btn`)?.addEventListener("click", () => {
-          loadSplitPaneDirectory(side, deviceId, dirPath);
-        });
+        listEl
+          .querySelector(`#explorer-${side}-reconnect-btn`)
+          ?.addEventListener("click", () => {
+            loadSplitPaneDirectory(side, deviceId, dirPath);
+          });
       }
     }
   }
 }
 
 function renderSplitPaneList(side) {
-  const paneState = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const paneState =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
   const listEl = document.getElementById(`explorer-${side}-list`);
   if (!listEl) return;
-  if (!paneState.sortBy) { paneState.sortBy = "name"; paneState.sortDir = "asc"; }
-  bindSortHeaders(listEl.previousElementSibling, paneState, () => renderSplitPaneList(side));
+  if (!paneState.sortBy) {
+    paneState.sortBy = "name";
+    paneState.sortDir = "asc";
+  }
+  bindSortHeaders(listEl.previousElementSibling, paneState, () =>
+    renderSplitPaneList(side),
+  );
   listEl.innerHTML = "";
 
   // Track which pane is active for Ctrl+A and empty-space context menu — attach only once per element
   if (!listEl._splitSideTracked) {
     listEl._splitSideTracked = true;
-    listEl.addEventListener("mouseenter", () => { document._lassoActiveSplitSide = side; });
+    listEl.addEventListener("mouseenter", () => {
+      document._lassoActiveSplitSide = side;
+    });
     const onSplitEmptyCtx = (e) => {
       if (e.target.closest(".explorer-row, button, input")) return;
       e.preventDefault();
@@ -6020,17 +6538,25 @@ function renderSplitPaneList(side) {
     listEl.addEventListener("mouseup", sync, true);
   }
 
-  const items = sortFileItems(paneState.items || [], paneState.sortBy, paneState.sortDir);
+  const items = sortFileItems(
+    paneState.items || [],
+    paneState.sortBy,
+    paneState.sortDir,
+  );
   if (!items || items.length === 0) {
-    listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">Empty folder</div>';
+    listEl.innerHTML =
+      '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">Empty folder</div>';
     return;
   }
 
   const q = paneState.searchQuery || "";
-  const filtered = q ? items.filter(it => it.name.toLowerCase().includes(q)) : items;
+  const filtered = q
+    ? items.filter((it) => it.name.toLowerCase().includes(q))
+    : items;
 
   if (filtered.length === 0) {
-    listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">No matches</div>';
+    listEl.innerHTML =
+      '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12px;">No matches</div>';
     return;
   }
 
@@ -6066,12 +6592,15 @@ function renderSplitPaneList(side) {
       let tempSelect = null;
       if (!paneState.selectedPaths.has(item.path)) {
         paneState.selectedPaths.clear();
-        listEl.querySelectorAll(".explorer-row.selected").forEach((r) => r.classList.remove("selected"));
+        listEl
+          .querySelectorAll(".explorer-row.selected")
+          .forEach((r) => r.classList.remove("selected"));
         paneState.selectedPaths.add(item.path);
         row.classList.add("selected");
         tempSelect = () => {
           paneState.selectedPaths.delete(item.path);
           row.classList.remove("selected");
+          updateSplitSelectionUI(side);
         };
       }
       showExplorerContextMenu(e.clientX, e.clientY, item, {
@@ -6168,14 +6697,13 @@ function renderSplitPaneList(side) {
     });
 
     // Enable native drag only when user grabs the row name/icon area (never on checkbox column or margins)
+    row.draggable = false;
     row.addEventListener("mousedown", (e) => {
-      if (!e.target.closest(".col-check, .explorer-row-checkbox")) {
-        row.draggable = true;
-      } else {
-        row.draggable = false;
-      }
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target.closest(".col-check, .explorer-row-checkbox, button"))
+        return;
+      beginSplitPointerDrag(e, side, item, row);
     });
-    row.addEventListener("dragend", () => { row.draggable = false; });
     // Also suppress dragstart if the container's lasso blockDrag is active (window capture handles it)
 
     // Drag start
@@ -6191,23 +6719,25 @@ function renderSplitPaneList(side) {
         return;
       }
       const draggedItems = paneState.selectedPaths.has(item.path)
-        ? items.filter(it => paneState.selectedPaths.has(it.path))
+        ? items.filter((it) => paneState.selectedPaths.has(it.path))
         : [item];
 
-      // Custom native-like drag ghost badge
-      const dragBadge = document.createElement("div");
-      dragBadge.style.cssText = "position:absolute;top:-1000px;left:-1000px;padding:6px 12px;background:#181920;border:1px solid rgba(var(--accent-rgb),0.5);border-radius:8px;color:#fff;font-size:12px;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,0.6);font-family:var(--font-sans);pointer-events:none;";
-      dragBadge.innerHTML = `<span style="font-size:14px;">${draggedItems.length > 1 ? "📁" : (item.isDirectory ? "📁" : "📄")}</span><span>${draggedItems.length > 1 ? `${draggedItems.length} items` : escapeHtml(item.name)}</span>`;
-      document.body.appendChild(dragBadge);
-      e.dataTransfer.setDragImage(dragBadge, 15, 15);
-      setTimeout(() => dragBadge.remove(), 0);
+      LBDrag.start(e, draggedItems, row);
 
-      e.dataTransfer.setData("application/json", JSON.stringify({
-        sourceSide: side,
-        sourceDeviceId: paneState.deviceId,
-        items: draggedItems,
-      }));
-      e.dataTransfer.effectAllowed = "copy";
+      e.dataTransfer.setData(
+        "application/json",
+        JSON.stringify({
+          sourceSide: side,
+          sourceDeviceId: paneState.deviceId,
+          items: draggedItems,
+        }),
+      );
+      e.dataTransfer.effectAllowed = "copyMove";
+      document._splitDrag = {
+        side,
+        deviceId: paneState.deviceId,
+        paths: draggedItems.map((it) => it.path),
+      };
     });
 
     listEl.appendChild(row);
@@ -6241,61 +6771,117 @@ function setupSplitPaneDragDrop(side) {
 
   paneEl.addEventListener("dragover", (e) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = "copy";
+    const sd = document._splitDrag;
+    const samePane = !!sd && sd.side === side;
+    e.dataTransfer.dropEffect = samePane ? "move" : "copy";
     paneEl.classList.add("drag-over");
 
     // Dynamic File-Explorer style drop indicator on folder rows
     const row = e.target.closest(".explorer-row");
-    paneEl.querySelectorAll(".explorer-row.drop-target").forEach(r => {
+    paneEl.querySelectorAll(".explorer-row.drop-target").forEach((r) => {
       if (r !== row) r.classList.remove("drop-target");
     });
     if (row) {
       const path = row.getAttribute("data-item-path");
-      const targetPane = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
-      const it = targetPane.items.find(i => i.path === path);
-      if (it && it.isDirectory) {
+      const targetPane =
+        side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+      const it = targetPane.items.find((i) => i.path === path);
+      if (it && it.isDirectory && !(samePane && sd.paths.includes(it.path))) {
         row.classList.add("drop-target");
+        LBDrag.hint(
+          samePane ? "move" : "copy",
+          (samePane ? "Move to " : "Copy to ") + it.name,
+          row,
+        );
+      } else if (samePane) {
+        e.dataTransfer.dropEffect = "none";
+        LBDrag.hint("none", "Can't drop here");
       }
+    } else if (samePane) {
+      e.dataTransfer.dropEffect = "none";
+      LBDrag.hint("none", "Drop on a folder");
+    } else {
+      LBDrag.hint("copy", "Copy to this folder", paneEl);
     }
   });
 
   paneEl.addEventListener("dragleave", (e) => {
     if (!paneEl.contains(e.relatedTarget)) {
       paneEl.classList.remove("drag-over");
-      paneEl.querySelectorAll(".explorer-row.drop-target").forEach(r => r.classList.remove("drop-target"));
+      LBDrag.hint("none", "");
+      paneEl
+        .querySelectorAll(".explorer-row.drop-target")
+        .forEach((r) => r.classList.remove("drop-target"));
     }
   });
 
   paneEl.addEventListener("drop", async (e) => {
     e.preventDefault();
     paneEl.classList.remove("drag-over");
+    LBDrag.drop(e.target.closest(".explorer-row.drop-target") || paneEl);
 
     // Check if dropped directly onto a specific subdirectory in this pane
     const droppedOnRow = e.target.closest(".explorer-row");
     let targetFolderSubpath = null;
     if (droppedOnRow) {
       const rowPath = droppedOnRow.getAttribute("data-item-path");
-      const targetPane = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
-      const targetItem = targetPane.items.find(i => i.path === rowPath);
+      const targetPane =
+        side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+      const targetItem = targetPane.items.find((i) => i.path === rowPath);
       if (targetItem && targetItem.isDirectory) {
         targetFolderSubpath = targetItem.path;
       }
     }
-    paneEl.querySelectorAll(".explorer-row.drop-target").forEach(r => r.classList.remove("drop-target"));
+    paneEl
+      .querySelectorAll(".explorer-row.drop-target")
+      .forEach((r) => r.classList.remove("drop-target"));
 
     try {
       const dataStr = e.dataTransfer.getData("application/json");
       if (!dataStr) return;
       const data = JSON.parse(dataStr);
       if (!data.items || data.items.length === 0) return;
-      if (data.sourceSide === side && data.sourceDeviceId === (side === "left" ? explorerState.splitLeft.deviceId : explorerState.splitRight.deviceId)) {
+      if (
+        data.sourceSide === side &&
+        data.sourceDeviceId ===
+          (side === "left"
+            ? explorerState.splitLeft.deviceId
+            : explorerState.splitRight.deviceId)
+      ) {
+        document._splitDrag = null;
+        if (!targetFolderSubpath) return;
+        const srcPaths = data.items
+          .map((i) => i.path)
+          .filter((sp) => sp !== targetFolderSubpath);
+        if (!srcPaths.length) return;
+        const res = await window.lanbeam.explorer.moveItems({
+          sourcePaths: srcPaths,
+          destDir: targetFolderSubpath,
+        });
+        toast(res?.ok ? "Moved" : res?.error || "Move failed");
+        const tp =
+          side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+        tp.selectedPaths.clear();
+        updateSplitSelectionUI(side);
+        await loadSplitPaneDirectory(side, tp.deviceId, tp.currentPath);
+        if (typeof updatePcStoragePill === "function") updatePcStoragePill();
         return;
       }
 
-      const targetPane = side === "left" ? explorerState.splitLeft : explorerState.splitRight;
-      const targetDir = targetFolderSubpath || targetPane.currentPath || (targetPane.deviceId?.startsWith("ftp-") ? "/" : "C:\\");
+      const targetPane =
+        side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+      const targetDir =
+        targetFolderSubpath ||
+        targetPane.currentPath ||
+        (targetPane.deviceId?.startsWith("ftp-") ? "/" : "C:\\");
 
-      await runSplitTransferBatch(data.items, data.sourceDeviceId, targetPane.deviceId, targetDir, side);
+      await runSplitTransferBatch(
+        data.items,
+        data.sourceDeviceId,
+        targetPane.deviceId,
+        targetDir,
+        side,
+      );
     } catch (err) {
       console.error("[Split Explorer] Drag drop failed:", err);
       toast(err.message || "Drop failed");
@@ -6303,18 +6889,30 @@ function setupSplitPaneDragDrop(side) {
   });
 }
 
-async function executeSplitTransfer(fromSide, toSide) {
-  const fromPane = fromSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
-  const toPane = toSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+async function executeSplitTransfer(fromSide, toSide, deleteSource = false) {
+  const fromPane =
+    fromSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const toPane =
+    toSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
 
-  const selectedItems = fromPane.items.filter(it => fromPane.selectedPaths.has(it.path));
+  const selectedItems = fromPane.items.filter((it) =>
+    fromPane.selectedPaths.has(it.path),
+  );
   if (selectedItems.length === 0) {
     toast(`Please select files in the ${fromSide} pane first.`);
     return;
   }
 
-  const targetDir = toPane.currentPath || (toPane.deviceId?.startsWith("ftp-") ? "/" : "C:\\");
-  await runSplitTransferBatch(selectedItems, fromPane.deviceId, toPane.deviceId, targetDir, toSide);
+  const targetDir =
+    toPane.currentPath || (toPane.deviceId?.startsWith("ftp-") ? "/" : "C:\\");
+  await runSplitTransferBatch(
+    selectedItems,
+    fromPane.deviceId,
+    toPane.deviceId,
+    targetDir,
+    toSide,
+    deleteSource,
+  );
 }
 
 // ── Conflict resolution modal ──────────────────────────────────────────
@@ -6327,23 +6925,29 @@ function promptTransferConflict(conflicts, totalItemsCount) {
     overlay.id = "conflict-resolution-modal";
     overlay.className = "conflict-modal-overlay";
 
-    const hasFolderConflict = conflicts.some(c => c.isDirectory);
-    const hasAbsentFiles = conflicts.some(c => c.hasAbsentFiles);
+    const hasFolderConflict = conflicts.some((c) => c.isDirectory);
+    const hasAbsentFiles = conflicts.some((c) => c.hasAbsentFiles);
 
-    const itemsSummaryHtml = conflicts.slice(0, 5).map(c => {
-      let badge = '<span class="conflict-badge warning">Exists</span>';
-      if (c.isDirectory && c.hasAbsentFiles) {
-        badge = `<span class="conflict-badge info">${c.absentFileCount} absent item(s)</span>`;
-      }
-      return `
+    const itemsSummaryHtml = conflicts
+      .slice(0, 5)
+      .map((c) => {
+        let badge = '<span class="conflict-badge warning">Exists</span>';
+        if (c.isDirectory && c.hasAbsentFiles) {
+          badge = `<span class="conflict-badge info">${c.absentFileCount} absent item(s)</span>`;
+        }
+        return `
         <div class="conflict-item-row">
           <span class="conflict-item-name" title="${escapeHtml(c.name)}">${c.isDirectory ? "📁 " : "📄 "}${escapeHtml(c.name)}</span>
           ${badge}
         </div>
       `;
-    }).join("");
+      })
+      .join("");
 
-    const extraCount = conflicts.length > 5 ? `<div style="text-align:center;font-size:11.5px;color:var(--text-muted);margin-top:4px;">...and ${conflicts.length - 5} other item(s)</div>` : "";
+    const extraCount =
+      conflicts.length > 5
+        ? `<div style="text-align:center;font-size:11.5px;color:var(--text-muted);margin-top:4px;">...and ${conflicts.length - 5} other item(s)</div>`
+        : "";
 
     overlay.innerHTML = `
       <div class="conflict-modal-card">
@@ -6368,12 +6972,16 @@ function promptTransferConflict(conflicts, totalItemsCount) {
           ${extraCount}
         </div>
         <div class="conflict-actions-stack">
-          ${hasFolderConflict && hasAbsentFiles ? `
+          ${
+            hasFolderConflict && hasAbsentFiles
+              ? `
             <button class="conflict-btn btn-primary" id="conflict-action-merge">
               <span><strong>Merge Folders</strong> (Send absent files only)</span>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
-          ` : ""}
+          `
+              : ""
+          }
           <button class="conflict-btn" id="conflict-action-rename">
             <span><strong>Keep Both</strong> (Auto-rename incoming items)</span>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
@@ -6398,29 +7006,47 @@ function promptTransferConflict(conflicts, totalItemsCount) {
       resolve(choice);
     };
 
-    overlay.querySelector("#conflict-action-merge")?.addEventListener("click", () => cleanup("merge"));
-    overlay.querySelector("#conflict-action-rename")?.addEventListener("click", () => cleanup("rename"));
-    overlay.querySelector("#conflict-action-skip")?.addEventListener("click", () => cleanup("skip"));
-    overlay.querySelector("#conflict-action-overwrite")?.addEventListener("click", () => cleanup("overwrite"));
-    overlay.querySelector("#conflict-action-cancel")?.addEventListener("click", () => cleanup(null));
+    overlay
+      .querySelector("#conflict-action-merge")
+      ?.addEventListener("click", () => cleanup("merge"));
+    overlay
+      .querySelector("#conflict-action-rename")
+      ?.addEventListener("click", () => cleanup("rename"));
+    overlay
+      .querySelector("#conflict-action-skip")
+      ?.addEventListener("click", () => cleanup("skip"));
+    overlay
+      .querySelector("#conflict-action-overwrite")
+      ?.addEventListener("click", () => cleanup("overwrite"));
+    overlay
+      .querySelector("#conflict-action-cancel")
+      ?.addEventListener("click", () => cleanup(null));
   });
 }
 
 // ── Live row refill helper in split destination pane ───────────────────
 function injectLiveTransferRow(destSide, item, effectiveName, targetDir) {
-  const destPane = destSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const destPane =
+    destSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
   const listEl = document.getElementById(`explorer-${destSide}-list`);
   if (!listEl) return null;
 
   // Only inject live row if user is currently looking at the target directory
   const currentNorm = (destPane.currentPath || "").replace(/[\\/]+$/, "");
   const targetNorm = targetDir.replace(/[\\/]+$/, "");
-  if (currentNorm && targetNorm && currentNorm.toLowerCase() !== targetNorm.toLowerCase()) {
+  if (
+    currentNorm &&
+    targetNorm &&
+    currentNorm.toLowerCase() !== targetNorm.toLowerCase()
+  ) {
     return null;
   }
 
   // Remove placeholder if folder was empty
-  if (listEl.children.length === 1 && listEl.children[0].textContent.includes("Empty folder")) {
+  if (
+    listEl.children.length === 1 &&
+    listEl.children[0].textContent.includes("Empty folder")
+  ) {
     listEl.innerHTML = "";
   }
 
@@ -6453,10 +7079,17 @@ function updateLiveTransferRowProgress(row, bytesTransferred, totalBytes) {
   }
 }
 
-async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targetDir, destSide) {
+async function runSplitTransferBatch(
+  items,
+  sourceDeviceId,
+  targetDeviceId,
+  targetDir,
+  destSide,
+  deleteSource = false,
+) {
   const isOut = !sourceDeviceId.startsWith("ftp-");
-  const sourceDev = explorerState.devices.find(d => d.id === sourceDeviceId);
-  const targetDev = explorerState.devices.find(d => d.id === targetDeviceId);
+  const sourceDev = explorerState.devices.find((d) => d.id === sourceDeviceId);
+  const targetDev = explorerState.devices.find((d) => d.id === targetDeviceId);
   const fromName = sourceDev?.name || (isOut ? "PC Storage" : "Phone Storage");
   const toName = targetDev?.name || (isOut ? "Phone Storage" : "PC Storage");
 
@@ -6469,7 +7102,7 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
         sourceDeviceId,
         targetDeviceId,
         targetDir,
-        items: items.map(it => ({
+        items: items.map((it) => ({
           name: it.name,
           path: it.path,
           size: it.size || 0,
@@ -6477,7 +7110,7 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
         })),
       });
       if (res?.ok && res.conflicts) {
-        conflicts = res.conflicts.filter(c => c.exists);
+        conflicts = res.conflicts.filter((c) => c.exists);
       }
     } catch (err) {
       console.warn("Pre-flight conflict check failed:", err);
@@ -6493,7 +7126,7 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
     }
   }
 
-  const conflictMap = new Map(conflicts.map(c => [c.name.toLowerCase(), c]));
+  const conflictMap = new Map(conflicts.map((c) => [c.name.toLowerCase(), c]));
   let completedCount = 0;
 
   for (let i = 0; i < items.length; i++) {
@@ -6510,8 +7143,14 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
 
     // Auto-rename
     if (conflict && conflictResolution === "rename") {
-      const ext = it.isDirectory ? "" : (it.name.includes(".") ? "." + it.name.split(".").pop() : "");
-      const base = it.isDirectory ? it.name : it.name.slice(0, it.name.length - ext.length);
+      const ext = it.isDirectory
+        ? ""
+        : it.name.includes(".")
+          ? "." + it.name.split(".").pop()
+          : "";
+      const base = it.isDirectory
+        ? it.name
+        : it.name.slice(0, it.name.length - ext.length);
       effectiveName = `${base} (1)${ext}`;
     }
 
@@ -6524,16 +7163,31 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
       }
     }
 
-    const tid = "split-xfer-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const tid =
+      "split-xfer-" +
+      Date.now().toString(36) +
+      Math.random().toString(36).slice(2, 6);
 
     // Live refill row injection in destination split pane
-    const liveRow = injectLiveTransferRow(destSide, it, effectiveName, targetDir);
+    const liveRow = injectLiveTransferRow(
+      destSide,
+      it,
+      effectiveName,
+      targetDir,
+    );
 
     // Progress listener for live refill
     const unbindProgress = window.lanbeam.transfer.onEvent((ev) => {
-      if ((ev.type === "inbound:progress" || ev.type === "outbound:progress") && ev.transferId === tid) {
+      if (
+        (ev.type === "inbound:progress" || ev.type === "outbound:progress") &&
+        ev.transferId === tid
+      ) {
         if (ev.progress) {
-          updateLiveTransferRowProgress(liveRow, ev.progress.bytesTransferred, ev.progress.totalBytes);
+          updateLiveTransferRowProgress(
+            liveRow,
+            ev.progress.bytesTransferred,
+            ev.progress.totalBytes,
+          );
         }
       }
     });
@@ -6547,8 +7201,11 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
     updateTransferCard(
       {
         fileId: tid,
-        fileName: items.length > 1 ? `[${i + 1}/${items.length}] ${effectiveName}` : effectiveName,
-        totalBytes: it.isDirectory ? 0 : (it.size || 0),
+        fileName:
+          items.length > 1
+            ? `[${i + 1}/${items.length}] ${effectiveName}`
+            : effectiveName,
+        totalBytes: it.isDirectory ? 0 : it.size || 0,
         bytesTransferred: 0,
         peerName: `${fromName} \u2192 ${toName} (${targetDir})`,
         throughputMbps: 0,
@@ -6565,25 +7222,32 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
         targetDir: targetDir,
         sourceDeviceId: sourceDeviceId,
         targetDeviceId: targetDeviceId,
-        totalBytes: it.isDirectory ? 0 : (it.size || 0),
+        totalBytes: it.isDirectory ? 0 : it.size || 0,
         conflictAction: conflictResolution,
         targetFileName: effectiveName,
         absentFilesOnly: absentOnly,
+        deleteSource,
       });
       completedCount++;
     } catch (err) {
       console.error("Split transfer failed:", it.name, err);
       failTransferCard(err.message || "Transfer error", tid);
     } finally {
-      try { unbindProgress(); } catch {}
-      try { unbindWarning?.(); } catch {}
+      try {
+        unbindProgress();
+      } catch {}
+      try {
+        unbindWarning?.();
+      } catch {}
       if (liveRow) {
         liveRow.classList.remove("is-transferring");
       }
     }
   }
 
-  toast(`Transferred ${completedCount} item(s) successfully!`);
+  toast(
+    `${deleteSource ? "Moved" : "Copied"} ${completedCount} item(s) successfully!`,
+  );
 
   // Clear selections on both panes after transfer
   explorerState.splitLeft.selectedPaths.clear();
@@ -6592,32 +7256,47 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
   renderSplitPaneList("right");
 
   loadSplitPaneDirectory(destSide, targetDeviceId, targetDir);
+  if (deleteSource) {
+    const srcSide = destSide === "left" ? "right" : "left";
+    const sp = explorerState[srcSide === "left" ? "splitLeft" : "splitRight"];
+    loadSplitPaneDirectory(srcSide, sp.deviceId, sp.currentPath);
+  }
 }
 
 // ── Global data-tip tooltip (body-level, never clipped) ──────────────────
 (function () {
-  const tip = document.createElement('div');
-  tip.id = 'ui-tooltip';
+  const tip = document.createElement("div");
+  tip.id = "ui-tooltip";
   document.body.appendChild(tip);
 
   let autoHide = null;
 
   function showTip(el) {
     clearTimeout(autoHide);
-    const text = el.getAttribute('data-tip');
+    const text = el.getAttribute("data-tip");
     if (!text) return;
+    // Name tips (file/folder): only show when the name is actually truncated
+    if (text === el.textContent.trim()) {
+      const truncated = [el, ...el.querySelectorAll("*")].some(
+        (n) => n.scrollWidth > n.clientWidth + 1,
+      );
+      if (!truncated) {
+        hideTip();
+        return;
+      }
+    }
     tip.textContent = text;
     const rect = el.getBoundingClientRect();
-    tip.classList.remove('visible');
-    
+    tip.classList.remove("visible");
+
     // Position tooltip: if element is in the left sidebar, show to the right side of the element
     if (rect.left < 80) {
-      tip.style.left = (rect.right + 10) + 'px';
-      tip.style.top = (rect.top + rect.height / 2) + 'px';
-      tip.style.transform = 'translateY(-50%) translateX(2px)';
+      tip.style.left = rect.right + 10 + "px";
+      tip.style.top = rect.top + rect.height / 2 + "px";
+      tip.style.transform = "translateY(-50%) translateX(2px)";
       requestAnimationFrame(() => {
-        tip.style.transform = 'translateY(-50%) translateX(0)';
-        tip.classList.add('visible');
+        tip.style.transform = "translateY(-50%) translateX(0)";
+        tip.classList.add("visible");
       });
     } else {
       // Top tooltip centered over target with viewport clamping
@@ -6627,12 +7306,12 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
       const maxLeft = window.innerWidth - tipWidth / 2 - 12;
       const clampedLeft = Math.max(minLeft, Math.min(maxLeft, targetLeft));
 
-      tip.style.left = clampedLeft + 'px';
-      tip.style.top = Math.max(8, rect.top - 32) + 'px';
-      tip.style.transform = 'translateX(-50%) translateY(2px)';
+      tip.style.left = clampedLeft + "px";
+      tip.style.top = Math.max(8, rect.top - 32) + "px";
+      tip.style.transform = "translateX(-50%) translateY(2px)";
       requestAnimationFrame(() => {
-        tip.style.transform = 'translateX(-50%) translateY(0)';
-        tip.classList.add('visible');
+        tip.style.transform = "translateX(-50%) translateY(0)";
+        tip.classList.add("visible");
       });
     }
     autoHide = setTimeout(hideTip, 3000);
@@ -6640,24 +7319,31 @@ async function runSplitTransferBatch(items, sourceDeviceId, targetDeviceId, targ
 
   function hideTip() {
     clearTimeout(autoHide);
-    tip.classList.remove('visible');
+    tip.classList.remove("visible");
   }
 
-  document.addEventListener('mouseover', (e) => {
-    const el = e.target.closest('[data-tip]');
-    if (el) showTip(el); else hideTip();
-  }, true);
+  document.addEventListener(
+    "mouseover",
+    (e) => {
+      const el = e.target.closest("[data-tip]");
+      if (el) showTip(el);
+      else hideTip();
+    },
+    true,
+  );
 
-  document.addEventListener('mouseout', (e) => {
-    const el = e.target.closest('[data-tip]');
-    if (el) hideTip();
-  }, true);
+  document.addEventListener(
+    "mouseout",
+    (e) => {
+      const el = e.target.closest("[data-tip]");
+      if (el) hideTip();
+    },
+    true,
+  );
 
-  document.addEventListener('scroll', hideTip, true);
-  document.addEventListener('mousedown', hideTip, true);
+  document.addEventListener("scroll", hideTip, true);
+  document.addEventListener("mousedown", hideTip, true);
 })();
-
-
 
 // ============================================================================
 // Cloud Sync Controller (PikPak <-> GDrive <-> Local via Rclone)
@@ -6671,14 +7357,23 @@ let _cloudState = {
   destRemote: localStorage.getItem("lanbeam:cloud:destRemote") || "GDRIVE",
   destPath: localStorage.getItem("lanbeam:cloud:destPath") || "",
   destFiles: [],
-  currentJobId: null
+  currentJobId: null,
 };
 
 function _saveCloudPersistence() {
   try {
-    localStorage.setItem("lanbeam:cloud:sourceRemote", _cloudState.sourceRemote || "PIKKY");
-    localStorage.setItem("lanbeam:cloud:sourcePath", _cloudState.sourcePath || "");
-    localStorage.setItem("lanbeam:cloud:destRemote", _cloudState.destRemote || "GDRIVE");
+    localStorage.setItem(
+      "lanbeam:cloud:sourceRemote",
+      _cloudState.sourceRemote || "PIKKY",
+    );
+    localStorage.setItem(
+      "lanbeam:cloud:sourcePath",
+      _cloudState.sourcePath || "",
+    );
+    localStorage.setItem(
+      "lanbeam:cloud:destRemote",
+      _cloudState.destRemote || "GDRIVE",
+    );
     localStorage.setItem("lanbeam:cloud:destPath", _cloudState.destPath || "");
   } catch {}
 }
@@ -6710,37 +7405,45 @@ async function bindCloudSync() {
   });
 
   // Upload rclone.conf file
-  root.querySelector("#cloud-conf-file-input")?.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const content = evt.target?.result;
-      const confArea = root.querySelector("#cloud-conf-text");
-      if (confArea && typeof content === "string") {
-        confArea.value = content;
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  });
+  root
+    .querySelector("#cloud-conf-file-input")
+    ?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const content = evt.target?.result;
+        const confArea = root.querySelector("#cloud-conf-text");
+        if (confArea && typeof content === "string") {
+          confArea.value = content;
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
 
-  root.querySelector("#cloud-conf-save-btn")?.addEventListener("click", async () => {
-    const val = root.querySelector("#cloud-conf-text")?.value || "";
-    const p = _cloudState.profile || { id: "default", name: "Default" };
-    p.rcloneConfig = val;
-    await window.lanbeam.cloud.saveProfile(p);
-    _cloudState.profile = p;
-    const modal = root.querySelector("#cloud-profile-modal");
-    if (modal) modal.style.display = "none";
-    refreshCloudSync();
-  });
+  root
+    .querySelector("#cloud-conf-save-btn")
+    ?.addEventListener("click", async () => {
+      const val = root.querySelector("#cloud-conf-text")?.value || "";
+      const p = _cloudState.profile || { id: "default", name: "Default" };
+      p.rcloneConfig = val;
+      await window.lanbeam.cloud.saveProfile(p);
+      _cloudState.profile = p;
+      const modal = root.querySelector("#cloud-profile-modal");
+      if (modal) modal.style.display = "none";
+      refreshCloudSync();
+    });
 
   const updateRemoteUi = () => {
     const srcPickBtn = root.querySelector("#cloud-source-pick-dir");
-    if (srcPickBtn) srcPickBtn.style.display = _cloudState.sourceRemote === "LOCAL" ? "flex" : "none";
+    if (srcPickBtn)
+      srcPickBtn.style.display =
+        _cloudState.sourceRemote === "LOCAL" ? "flex" : "none";
     const destPickBtn = root.querySelector("#cloud-dest-pick-dir");
-    if (destPickBtn) destPickBtn.style.display = _cloudState.destRemote === "LOCAL" ? "flex" : "none";
+    if (destPickBtn)
+      destPickBtn.style.display =
+        _cloudState.destRemote === "LOCAL" ? "flex" : "none";
   };
 
   // Source controls
@@ -6755,20 +7458,28 @@ async function bindCloudSync() {
   });
   setCustomDropdown("dropdown-cloud-source-remote", _cloudState.sourceRemote);
 
-  root.querySelector("#cloud-source-pick-dir")?.addEventListener("click", async () => {
-    const dir = await window.lanbeam.cloud.pickLocalDir();
-    if (dir) {
-      _cloudState.sourcePath = dir;
-      _saveCloudPersistence();
-      const pathInput = root.querySelector("#cloud-source-path");
-      if (pathInput) pathInput.value = dir;
-      _loadCloudSourceFiles();
-    }
-  });
+  root
+    .querySelector("#cloud-source-pick-dir")
+    ?.addEventListener("click", async () => {
+      const dir = await window.lanbeam.cloud.pickLocalDir();
+      if (dir) {
+        _cloudState.sourcePath = dir;
+        _saveCloudPersistence();
+        const pathInput = root.querySelector("#cloud-source-path");
+        if (pathInput) pathInput.value = dir;
+        _loadCloudSourceFiles();
+      }
+    });
 
-  root.querySelector("#cloud-source-refresh")?.addEventListener("click", () => _loadCloudSourceFiles());
+  root
+    .querySelector("#cloud-source-refresh")
+    ?.addEventListener("click", () => _loadCloudSourceFiles());
   root.querySelector("#cloud-source-up")?.addEventListener("click", () => {
-    if (!_cloudState.sourcePath || _cloudState.sourcePath === "/" || _cloudState.sourcePath === "\\") {
+    if (
+      !_cloudState.sourcePath ||
+      _cloudState.sourcePath === "/" ||
+      _cloudState.sourcePath === "\\"
+    ) {
       _cloudState.sourcePath = "";
       const input = root.querySelector("#cloud-source-path");
       if (input) input.value = "/";
@@ -6776,9 +7487,15 @@ async function bindCloudSync() {
       _loadCloudSourceFiles();
       return;
     }
-    const isWindows = _cloudState.sourceRemote === "LOCAL" && (_cloudState.sourcePath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.sourcePath));
+    const isWindows =
+      _cloudState.sourceRemote === "LOCAL" &&
+      (_cloudState.sourcePath.includes("\\") ||
+        /^[a-zA-Z]:/.test(_cloudState.sourcePath));
     const sep = isWindows ? "\\" : "/";
-    const parts = _cloudState.sourcePath.replace(/\\/g, "/").split("/").filter(Boolean);
+    const parts = _cloudState.sourcePath
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter(Boolean);
     parts.pop();
     if (isWindows && parts.length === 1 && /^[a-zA-Z]:$/.test(parts[0])) {
       _cloudState.sourcePath = parts[0] + "\\";
@@ -6813,20 +7530,28 @@ async function bindCloudSync() {
   });
   setCustomDropdown("dropdown-cloud-dest-remote", _cloudState.destRemote);
 
-  root.querySelector("#cloud-dest-pick-dir")?.addEventListener("click", async () => {
-    const dir = await window.lanbeam.cloud.pickLocalDir();
-    if (dir) {
-      _cloudState.destPath = dir;
-      _saveCloudPersistence();
-      const pathInput = root.querySelector("#cloud-dest-path");
-      if (pathInput) pathInput.value = dir;
-      _loadCloudDestFiles();
-    }
-  });
+  root
+    .querySelector("#cloud-dest-pick-dir")
+    ?.addEventListener("click", async () => {
+      const dir = await window.lanbeam.cloud.pickLocalDir();
+      if (dir) {
+        _cloudState.destPath = dir;
+        _saveCloudPersistence();
+        const pathInput = root.querySelector("#cloud-dest-path");
+        if (pathInput) pathInput.value = dir;
+        _loadCloudDestFiles();
+      }
+    });
 
-  root.querySelector("#cloud-dest-refresh")?.addEventListener("click", () => _loadCloudDestFiles());
+  root
+    .querySelector("#cloud-dest-refresh")
+    ?.addEventListener("click", () => _loadCloudDestFiles());
   root.querySelector("#cloud-dest-up")?.addEventListener("click", () => {
-    if (!_cloudState.destPath || _cloudState.destPath === "/" || _cloudState.destPath === "\\") {
+    if (
+      !_cloudState.destPath ||
+      _cloudState.destPath === "/" ||
+      _cloudState.destPath === "\\"
+    ) {
       _cloudState.destPath = "";
       const input = root.querySelector("#cloud-dest-path");
       if (input) input.value = "/";
@@ -6834,9 +7559,15 @@ async function bindCloudSync() {
       _loadCloudDestFiles();
       return;
     }
-    const isWindows = _cloudState.destRemote === "LOCAL" && (_cloudState.destPath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.destPath));
+    const isWindows =
+      _cloudState.destRemote === "LOCAL" &&
+      (_cloudState.destPath.includes("\\") ||
+        /^[a-zA-Z]:/.test(_cloudState.destPath));
     const sep = isWindows ? "\\" : "/";
-    const parts = _cloudState.destPath.replace(/\\/g, "/").split("/").filter(Boolean);
+    const parts = _cloudState.destPath
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter(Boolean);
     parts.pop();
     if (isWindows && parts.length === 1 && /^[a-zA-Z]:$/.test(parts[0])) {
       _cloudState.destPath = parts[0] + "\\";
@@ -6862,45 +7593,49 @@ async function bindCloudSync() {
   updateRemoteUi();
 
   // Start Transfer
-  root.querySelector("#cloud-start-btn")?.addEventListener("click", async () => {
-    if (!_cloudState.profile) {
-      alert("Please configure remotes first!");
-      return;
-    }
-    const selected = Array.from(_cloudState.sourceSelected);
-    try {
-      const jobId = await window.lanbeam.cloud.startTransfer({
-        profileId: _cloudState.profile.id,
-        sourceRemote: _cloudState.sourceRemote,
-        sourceSubPath: _cloudState.sourcePath,
-        destRemote: _cloudState.destRemote,
-        destSubPath: _cloudState.destPath,
-        selectedItems: selected
-      });
-      _cloudState.currentJobId = jobId;
-      const jobCard = root.querySelector("#cloud-job-card");
-      if (jobCard) jobCard.style.display = "block";
-      const desc = root.querySelector("#cloud-job-desc");
-      if (desc) {
-        if (selected.length === 1) {
-          desc.textContent = `${selected[0]} -> ${_cloudState.destRemote}:${_cloudState.destPath || '/'}`;
-        } else if (selected.length > 1) {
-          desc.textContent = `${selected.length} items -> ${_cloudState.destRemote}:${_cloudState.destPath || '/'}`;
-        } else {
-          desc.textContent = `All items -> ${_cloudState.destRemote}:${_cloudState.destPath || '/'}`;
-        }
+  root
+    .querySelector("#cloud-start-btn")
+    ?.addEventListener("click", async () => {
+      if (!_cloudState.profile) {
+        alert("Please configure remotes first!");
+        return;
       }
-    } catch (err) {
-      alert("Transfer launch error: " + err.message);
-    }
-  });
+      const selected = Array.from(_cloudState.sourceSelected);
+      try {
+        const jobId = await window.lanbeam.cloud.startTransfer({
+          profileId: _cloudState.profile.id,
+          sourceRemote: _cloudState.sourceRemote,
+          sourceSubPath: _cloudState.sourcePath,
+          destRemote: _cloudState.destRemote,
+          destSubPath: _cloudState.destPath,
+          selectedItems: selected,
+        });
+        _cloudState.currentJobId = jobId;
+        const jobCard = root.querySelector("#cloud-job-card");
+        if (jobCard) jobCard.style.display = "block";
+        const desc = root.querySelector("#cloud-job-desc");
+        if (desc) {
+          if (selected.length === 1) {
+            desc.textContent = `${selected[0]} -> ${_cloudState.destRemote}:${_cloudState.destPath || "/"}`;
+          } else if (selected.length > 1) {
+            desc.textContent = `${selected.length} items -> ${_cloudState.destRemote}:${_cloudState.destPath || "/"}`;
+          } else {
+            desc.textContent = `All items -> ${_cloudState.destRemote}:${_cloudState.destPath || "/"}`;
+          }
+        }
+      } catch (err) {
+        alert("Transfer launch error: " + err.message);
+      }
+    });
 
   // Cancel Transfer
-  root.querySelector("#cloud-cancel-btn")?.addEventListener("click", async () => {
-    if (_cloudState.currentJobId) {
-      await window.lanbeam.cloud.cancelTransfer(_cloudState.currentJobId);
-    }
-  });
+  root
+    .querySelector("#cloud-cancel-btn")
+    ?.addEventListener("click", async () => {
+      if (_cloudState.currentJobId) {
+        await window.lanbeam.cloud.cancelTransfer(_cloudState.currentJobId);
+      }
+    });
 
   refreshCloudSync();
 }
@@ -6918,7 +7653,12 @@ async function refreshCloudSync() {
   _loadCloudDestFiles();
 }
 
-function _renderCloudBreadcrumbs(containerId, currentPath, isLocal, onNavigate) {
+function _renderCloudBreadcrumbs(
+  containerId,
+  currentPath,
+  isLocal,
+  onNavigate,
+) {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.innerHTML = "";
@@ -6932,9 +7672,16 @@ function _renderCloudBreadcrumbs(containerId, currentPath, isLocal, onNavigate) 
   if (!currentPath || currentPath === "/" || currentPath === "\\") return;
 
   const parts = currentPath.replace(/\\/g, "/").split("/").filter(Boolean);
-  let accumulated = isLocal && currentPath.includes(":") && /^[a-zA-Z]:/.test(parts[0]) ? parts[0] + "\\" : "";
+  let accumulated =
+    isLocal && currentPath.includes(":") && /^[a-zA-Z]:/.test(parts[0])
+      ? parts[0] + "\\"
+      : "";
 
-  for (let i = (isLocal && currentPath.includes(":") ? 1 : 0); i < parts.length; i++) {
+  for (
+    let i = isLocal && currentPath.includes(":") ? 1 : 0;
+    i < parts.length;
+    i++
+  ) {
     const part = parts[i];
     const sep = document.createElement("span");
     sep.className = "cloud-crumb-sep";
@@ -6942,7 +7689,11 @@ function _renderCloudBreadcrumbs(containerId, currentPath, isLocal, onNavigate) 
     container.appendChild(sep);
 
     if (isLocal) {
-      accumulated = accumulated ? (accumulated.endsWith("\\") ? `${accumulated}${part}` : `${accumulated}\\${part}`) : part;
+      accumulated = accumulated
+        ? accumulated.endsWith("\\")
+          ? `${accumulated}${part}`
+          : `${accumulated}\\${part}`
+        : part;
     } else {
       accumulated = accumulated ? `${accumulated}/${part}` : part;
     }
@@ -6964,7 +7715,11 @@ async function _loadCloudSourceFiles() {
   listEl.innerHTML = '<div class="cloud-empty">Fetching directory...</div>';
 
   // If LOCAL and path isn't absolute, reset to empty so backend defaults to Downloads
-  if (_cloudState.sourceRemote === "LOCAL" && _cloudState.sourcePath && !/^([a-zA-Z]:[\\\/]|\/)/.test(_cloudState.sourcePath)) {
+  if (
+    _cloudState.sourceRemote === "LOCAL" &&
+    _cloudState.sourcePath &&
+    !/^([a-zA-Z]:[\\\/]|\/)/.test(_cloudState.sourcePath)
+  ) {
     _cloudState.sourcePath = "";
     const inp = root.querySelector("#cloud-source-path");
     if (inp) inp.value = "";
@@ -6981,29 +7736,40 @@ async function _loadCloudSourceFiles() {
     const items = await window.lanbeam.cloud.listRemoteFiles({
       profileId: _cloudState.profile.id,
       remote: _cloudState.sourceRemote,
-      subPath: _cloudState.sourcePath
+      subPath: _cloudState.sourcePath,
     });
     _cloudState.sourceFiles = items;
     _cloudState.sourceSelected.clear();
-    _renderCloudBreadcrumbs("cloud-source-breadcrumbs", _cloudState.sourcePath, _cloudState.sourceRemote === "LOCAL", (p) => {
-      _cloudState.sourcePath = p;
-      _saveCloudPersistence();
-      _loadCloudSourceFiles();
-    });
+    _renderCloudBreadcrumbs(
+      "cloud-source-breadcrumbs",
+      _cloudState.sourcePath,
+      _cloudState.sourceRemote === "LOCAL",
+      (p) => {
+        _cloudState.sourcePath = p;
+        _saveCloudPersistence();
+        _loadCloudSourceFiles();
+      },
+    );
     _renderCloudFiles(listEl, items, true);
   } catch (err) {
-    const isAuth = err.message && (err.message.includes("unauthenticated") || err.message.includes("please re-login") || err.message.includes("invalid_grant"));
+    const isAuth =
+      err.message &&
+      (err.message.includes("unauthenticated") ||
+        err.message.includes("please re-login") ||
+        err.message.includes("invalid_grant"));
     listEl.innerHTML = `
       <div class="cloud-empty" style="color:var(--text-muted); padding: 18px 12px;">
         <div style="font-size:24px; margin-bottom:8px;">${isAuth ? "🔑" : "⚠️"}</div>
         <div style="color:#fff; font-weight:600; margin-bottom:4px;">${isAuth ? "Remote Authentication Needed" : "Unable to list files"}</div>
         <div style="font-size:11px; margin-bottom:12px; color:var(--text-muted);">${escapeHtml(err.message)}</div>
-        ${isAuth ? '<button class="cloud-btn-subtle" id="cloud-err-reauth-btn">Configure Remotes</button>' : ''}
+        ${isAuth ? '<button class="cloud-btn-subtle" id="cloud-err-reauth-btn">Configure Remotes</button>' : ""}
       </div>`;
-    listEl.querySelector("#cloud-err-reauth-btn")?.addEventListener("click", () => {
-      const modal = root.querySelector("#cloud-profile-modal");
-      if (modal) modal.style.display = "flex";
-    });
+    listEl
+      .querySelector("#cloud-err-reauth-btn")
+      ?.addEventListener("click", () => {
+        const modal = root.querySelector("#cloud-profile-modal");
+        if (modal) modal.style.display = "flex";
+      });
   }
 }
 
@@ -7015,7 +7781,11 @@ async function _loadCloudDestFiles() {
   listEl.innerHTML = '<div class="cloud-empty">Fetching directory...</div>';
 
   // If LOCAL and path isn't absolute, reset to empty so backend defaults to Downloads
-  if (_cloudState.destRemote === "LOCAL" && _cloudState.destPath && !/^([a-zA-Z]:[\\\/]|\/)/.test(_cloudState.destPath)) {
+  if (
+    _cloudState.destRemote === "LOCAL" &&
+    _cloudState.destPath &&
+    !/^([a-zA-Z]:[\\\/]|\/)/.test(_cloudState.destPath)
+  ) {
     _cloudState.destPath = "";
     const inp = root.querySelector("#cloud-dest-path");
     if (inp) inp.value = "";
@@ -7032,28 +7802,39 @@ async function _loadCloudDestFiles() {
     const items = await window.lanbeam.cloud.listRemoteFiles({
       profileId: _cloudState.profile.id,
       remote: _cloudState.destRemote,
-      subPath: _cloudState.destPath
+      subPath: _cloudState.destPath,
     });
     _cloudState.destFiles = items;
-    _renderCloudBreadcrumbs("cloud-dest-breadcrumbs", _cloudState.destPath, _cloudState.destRemote === "LOCAL", (p) => {
-      _cloudState.destPath = p;
-      _saveCloudPersistence();
-      _loadCloudDestFiles();
-    });
+    _renderCloudBreadcrumbs(
+      "cloud-dest-breadcrumbs",
+      _cloudState.destPath,
+      _cloudState.destRemote === "LOCAL",
+      (p) => {
+        _cloudState.destPath = p;
+        _saveCloudPersistence();
+        _loadCloudDestFiles();
+      },
+    );
     _renderCloudFiles(listEl, items, false);
   } catch (err) {
-    const isAuth = err.message && (err.message.includes("unauthenticated") || err.message.includes("please re-login") || err.message.includes("invalid_grant"));
+    const isAuth =
+      err.message &&
+      (err.message.includes("unauthenticated") ||
+        err.message.includes("please re-login") ||
+        err.message.includes("invalid_grant"));
     listEl.innerHTML = `
       <div class="cloud-empty" style="color:var(--text-muted); padding: 18px 12px;">
         <div style="font-size:24px; margin-bottom:8px;">${isAuth ? "🔑" : "⚠️"}</div>
         <div style="color:#fff; font-weight:600; margin-bottom:4px;">${isAuth ? "Remote Authentication Needed" : "Unable to list destination"}</div>
         <div style="font-size:11px; margin-bottom:12px; color:var(--text-muted);">${escapeHtml(err.message)}</div>
-        ${isAuth ? '<button class="cloud-btn-subtle" id="cloud-err-dest-reauth-btn">Configure Remotes</button>' : ''}
+        ${isAuth ? '<button class="cloud-btn-subtle" id="cloud-err-dest-reauth-btn">Configure Remotes</button>' : ""}
       </div>`;
-    listEl.querySelector("#cloud-err-dest-reauth-btn")?.addEventListener("click", () => {
-      const modal = root.querySelector("#cloud-profile-modal");
-      if (modal) modal.style.display = "flex";
-    });
+    listEl
+      .querySelector("#cloud-err-dest-reauth-btn")
+      ?.addEventListener("click", () => {
+        const modal = root.querySelector("#cloud-profile-modal");
+        if (modal) modal.style.display = "flex";
+      });
   }
 }
 
@@ -7073,10 +7854,12 @@ function _renderCloudFiles(container, items, isSource) {
 
     const sizeStr = item.IsDir ? "DIR" : _formatCloudBytes(item.Size || 0);
 
-    const checkboxHtml = isSource ? `
+    const checkboxHtml = isSource
+      ? `
       <div class="cloud-item-check" data-tip="Select to beam">
         <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 6 5 9 10 3"/></svg>
-      </div>` : "";
+      </div>`
+      : "";
 
     row.innerHTML = `
       ${checkboxHtml}
@@ -7103,20 +7886,31 @@ function _renderCloudFiles(container, items, isSource) {
     row.addEventListener("click", () => {
       if (item.IsDir) {
         if (isSource) {
-          const isWindows = _cloudState.sourceRemote === "LOCAL" && (_cloudState.sourcePath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.sourcePath));
+          const isWindows =
+            _cloudState.sourceRemote === "LOCAL" &&
+            (_cloudState.sourcePath.includes("\\") ||
+              /^[a-zA-Z]:/.test(_cloudState.sourcePath));
           const sep = isWindows ? "\\" : "/";
-          _cloudState.sourcePath = _cloudState.sourcePath 
-            ? (_cloudState.sourcePath.endsWith(sep) ? `${_cloudState.sourcePath}${item.Name}` : `${_cloudState.sourcePath}${sep}${item.Name}`)
+          _cloudState.sourcePath = _cloudState.sourcePath
+            ? _cloudState.sourcePath.endsWith(sep)
+              ? `${_cloudState.sourcePath}${item.Name}`
+              : `${_cloudState.sourcePath}${sep}${item.Name}`
             : item.Name;
           _saveCloudPersistence();
-          const input = _panes["cloudsync"]?.querySelector("#cloud-source-path");
+          const input =
+            _panes["cloudsync"]?.querySelector("#cloud-source-path");
           if (input) input.value = _cloudState.sourcePath;
           _loadCloudSourceFiles();
         } else {
-          const isWindows = _cloudState.destRemote === "LOCAL" && (_cloudState.destPath.includes("\\") || /^[a-zA-Z]:/.test(_cloudState.destPath));
+          const isWindows =
+            _cloudState.destRemote === "LOCAL" &&
+            (_cloudState.destPath.includes("\\") ||
+              /^[a-zA-Z]:/.test(_cloudState.destPath));
           const sep = isWindows ? "\\" : "/";
-          _cloudState.destPath = _cloudState.destPath 
-            ? (_cloudState.destPath.endsWith(sep) ? `${_cloudState.destPath}${item.Name}` : `${_cloudState.destPath}${sep}${item.Name}`)
+          _cloudState.destPath = _cloudState.destPath
+            ? _cloudState.destPath.endsWith(sep)
+              ? `${_cloudState.destPath}${item.Name}`
+              : `${_cloudState.destPath}${sep}${item.Name}`
             : item.Name;
           _saveCloudPersistence();
           const input = _panes["cloudsync"]?.querySelector("#cloud-dest-path");
@@ -7258,8 +8052,10 @@ document.addEventListener("keydown", (e) => {
 function showExplorerContextMenu(x, y, item, ctx = {}) {
   closeExplorerContextMenu();
   _ctxOnDismiss = ctx.onDismiss || null;
-  const deviceId = ctx.deviceId !== undefined ? ctx.deviceId : explorerState.currentDeviceId;
-  const currentPath = ctx.currentPath !== undefined ? ctx.currentPath : explorerState.currentPath;
+  const deviceId =
+    ctx.deviceId !== undefined ? ctx.deviceId : explorerState.currentDeviceId;
+  const currentPath =
+    ctx.currentPath !== undefined ? ctx.currentPath : explorerState.currentPath;
   const isLocal = !deviceId || !String(deviceId).startsWith("ftp");
   const reload = () => {
     if (ctx.side) loadSplitPaneDirectory(ctx.side, deviceId, currentPath);
@@ -7290,46 +8086,106 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
   };
 
   if (item) {
-    const pane = ctx.side ? explorerState[ctx.side === "left" ? "splitLeft" : "splitRight"] : explorerState;
+    const pane = ctx.side
+      ? explorerState[ctx.side === "left" ? "splitLeft" : "splitRight"]
+      : explorerState;
     const selSet = pane?.selectedPaths;
     const allItems = pane?.items || [];
-    const selectedItems = (selSet && selSet.size > 1 && selSet.has(item.path))
-      ? allItems.filter((i) => selSet.has(i.path))
-      : [item];
+    const selectedItems =
+      selSet && selSet.size > 1 && selSet.has(item.path)
+        ? allItems.filter((i) => selSet.has(i.path))
+        : [item];
     const isMulti = selectedItems.length > 1;
 
     const hdr = document.createElement("div");
     hdr.className = "explorer-ctx-header";
-    hdr.textContent = isMulti ? `${selectedItems.length} items selected` : item.name;
-    hdr.title = isMulti ? `${selectedItems.length} items selected` : item.name;
+    hdr.textContent = isMulti
+      ? `${selectedItems.length} items selected`
+      : item.name;
     menu.appendChild(hdr);
+    requestAnimationFrame(() => {
+      if (!isMulti && hdr.scrollWidth > hdr.clientWidth + 1)
+        hdr.title = item.name;
+    });
     addSep();
     if (!isMulti && isLocal) {
       addBtn("Open", () => window.lanbeam.explorer.openItem(item.path));
     } else if (!isMulti && !item.isDirectory) {
       // FTP file: Add Stream in VLC option
-      const mediaExts = ['.mp4','.mkv','.avi','.mov','.webm','.ts','.flv','.mp3','.flac','.m4a','.aac','.ogg','.opus','.wav'];
-      const ext = (item.name || '').slice((item.name || '').lastIndexOf('.')).toLowerCase();
+      const mediaExts = [
+        ".mp4",
+        ".mkv",
+        ".avi",
+        ".mov",
+        ".webm",
+        ".ts",
+        ".flv",
+        ".mp3",
+        ".flac",
+        ".m4a",
+        ".aac",
+        ".ogg",
+        ".opus",
+        ".wav",
+      ];
+      const ext = (item.name || "")
+        .slice((item.name || "").lastIndexOf("."))
+        .toLowerCase();
       if (mediaExts.includes(ext)) {
         addBtn("▶ Stream in VLC", async () => {
           try {
-            const rawPath = item.path.replace(/^ftp:\/\/[^/]+/, '') || ('/' + item.name);
+            const rawPath =
+              item.path.replace(/^ftp:\/\/[^/]+/, "") || "/" + item.name;
             await svPlay(deviceId, rawPath, item.name);
           } catch (e) {
-            console.error('[Stream Vault] Open VLC error:', e);
-            if (typeof showToast === 'function') showToast('Failed to stream in VLC: ' + e.message);
+            console.error("[Stream Vault] Open VLC error:", e);
+            if (typeof showToast === "function")
+              showToast("Failed to stream in VLC: " + e.message);
           }
         });
         addBtn("Copy Stream Link", async () => {
           try {
-            const rawPath = item.path.replace(/^ftp:\/\/[^/]+/, '') || ('/' + item.name);
-            const url = await window.lanbeam.ftpStream.getUrl({ deviceId, remotePath: rawPath });
+            const rawPath =
+              item.path.replace(/^ftp:\/\/[^/]+/, "") || "/" + item.name;
+            const url = await window.lanbeam.ftpStream.getUrl({
+              deviceId,
+              remotePath: rawPath,
+            });
             await navigator.clipboard.writeText(url);
-            if (typeof showToast === 'function') showToast('Stream link copied to clipboard');
+            if (typeof showToast === "function")
+              showToast("Stream link copied to clipboard");
           } catch {}
         });
         addSep();
       }
+    }
+    if (ctx.side) {
+      const other =
+        explorerState[ctx.side === "left" ? "splitRight" : "splitLeft"];
+      const dstDir =
+        other.currentPath ||
+        (String(other.deviceId || "").startsWith("ftp-") ? "/" : "C:\\");
+      const label = isMulti ? ` (${selectedItems.length})` : "";
+      addBtn(`Copy${label} to other pane`, () =>
+        runSplitTransferBatch(
+          selectedItems,
+          deviceId,
+          other.deviceId,
+          dstDir,
+          ctx.side === "left" ? "right" : "left",
+          false,
+        ),
+      );
+      addBtn(`Move${label} to other pane`, () =>
+        runSplitTransferBatch(
+          selectedItems,
+          deviceId,
+          other.deviceId,
+          dstDir,
+          ctx.side === "left" ? "right" : "left",
+          true,
+        ),
+      );
     }
     addBtn(isLocal ? "Send to phone / Transfer" : "Transfer", () => {
       if (isMulti) showBatchTransferTargetModal(selectedItems, deviceId);
@@ -7337,15 +8193,18 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
     });
     addBtn(isMulti ? "Copy paths" : "Copy path", async () => {
       try {
-        await navigator.clipboard.writeText(selectedItems.map((i) => i.path).join("\n"));
-        if (typeof showToast === "function") showToast(isMulti ? "Paths copied" : "Path copied");
+        await navigator.clipboard.writeText(
+          selectedItems.map((i) => i.path).join("\n"),
+        );
+        if (typeof showToast === "function")
+          showToast(isMulti ? "Paths copied" : "Path copied");
       } catch {}
       ctx.onDismiss?.();
     });
 
-    if (isLocal) {
+    {
+      addSep();
       if (!isMulti) {
-        addSep();
         addBtn("Rename", async () => {
           const nextName = await showExplorerInputModal({
             title: "Rename",
@@ -7353,46 +8212,92 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
             confirmText: "Rename",
           });
           if (!nextName || nextName === item.name) return;
-          const res = await window.lanbeam.explorer.renameItem({ targetPath: item.path, newName: nextName });
-          if (res?.ok) {
-            reload();
-          } else if (typeof showToast === "function") {
-            showToast(res?.error || "Rename failed");
-          }
+          const res = await window.lanbeam.explorer.renameItem({
+            targetPath: item.path,
+            newName: nextName,
+          });
+          if (res?.ok) reload();
+          else toast(res?.error || "Rename failed");
         });
       }
+      addBtn(
+        isMulti ? `Move (${selectedItems.length}) to...` : "Move to...",
+        async () => {
+          if (
+            await explorerSameDeviceMove({
+              deviceId,
+              currentPath,
+              items: selectedItems,
+            })
+          ) {
+            if (selSet) selSet.clear();
+            await reload();
+          }
+        },
+      );
+      addBtn(
+        isMulti ? `Copy (${selectedItems.length}) to...` : "Copy to...",
+        async () => {
+          if (
+            await explorerSameDeviceCopy({
+              deviceId,
+              currentPath,
+              items: selectedItems,
+            })
+          ) {
+            if (selSet) selSet.clear();
+            await reload();
+          }
+        },
+      );
     }
     if (isLocal || String(item.path).startsWith("ftp://")) {
       addSep();
       const isFtpItem = String(item.path).startsWith("ftp://");
-      addBtn(isMulti ? `Delete (${selectedItems.length})` : "Delete", async () => {
-        const ok = await showExplorerConfirmModal({
-          title: isFtpItem ? "Delete from Phone" : "Move to Recycle Bin",
-          message: isMulti
-            ? (isFtpItem ? `Permanently delete ${selectedItems.length} items from phone?` : `Move ${selectedItems.length} items to Recycle Bin?`)
-            : (isFtpItem ? `Permanently delete "${item.name}" from phone?` : `Move "${item.name}" to Recycle Bin?`),
-          confirmText: "Delete",
-        });
-        if (!ok) return;
-        toast(`Deleting ${selectedItems.length > 1 ? selectedItems.length + " items" : `"${item.name}"`}...`);
-        let failed = 0;
-        for (const it of selectedItems) {
-          const res = await window.lanbeam.explorer.deleteItem(it.path);
-          if (!res?.ok) failed++;
-        }
-        if (selSet) selSet.clear();
-        if (!ctx.side) updateExplorerSelectionUI();
-        await reload();
-        if (typeof updatePcStoragePill === "function") updatePcStoragePill();
-        if (failed) {
-          toast(`Failed to delete ${failed} item(s)`);
-        } else {
-          toast(isFtpItem ? `Deleted from phone` : `Moved to Recycle Bin`);
-        }
-      }, true);
+      addBtn(
+        isMulti ? `Delete (${selectedItems.length})` : "Delete",
+        async () => {
+          const ok = await showExplorerConfirmModal({
+            title: isFtpItem ? "Delete from Phone" : "Move to Recycle Bin",
+            message: isMulti
+              ? isFtpItem
+                ? `Permanently delete ${selectedItems.length} items from phone?`
+                : `Move ${selectedItems.length} items to Recycle Bin?`
+              : isFtpItem
+                ? `Permanently delete "${item.name}" from phone?`
+                : `Move "${item.name}" to Recycle Bin?`,
+            confirmText: "Delete",
+          });
+          if (!ok) return;
+          toast(
+            `Deleting ${selectedItems.length > 1 ? selectedItems.length + " items" : `"${item.name}"`}...`,
+          );
+          let failed = 0;
+          let lastDelErr = "";
+          for (const it of selectedItems) {
+            const res = await window.lanbeam.explorer.deleteItem(it.path);
+            if (!res?.ok) {
+              failed++;
+              lastDelErr = res?.error || "";
+            }
+          }
+          if (selSet) selSet.clear();
+          if (!ctx.side) updateExplorerSelectionUI();
+          await reload();
+          if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+          if (failed) {
+            toast(
+              `Failed to delete ${failed} item(s)${lastDelErr ? ": " + lastDelErr : ""}`,
+            );
+          } else {
+            toast(isFtpItem ? `Deleted from phone` : `Moved to Recycle Bin`);
+          }
+        },
+        true,
+      );
     }
   } else if (currentPath) {
-    if (isLocal) {
+    {
       addBtn("New folder", async () => {
         const folderName = await showExplorerInputModal({
           title: "New folder",
@@ -7400,7 +8305,10 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
           confirmText: "Create",
         });
         if (!folderName) return;
-        const res = await window.lanbeam.explorer.createFolder({ parentPath: currentPath, folderName });
+        const res = await window.lanbeam.explorer.createFolder({
+          parentPath: currentPath,
+          folderName,
+        });
         if (res?.ok) {
           reload();
         } else if (typeof showToast === "function") {
@@ -7424,7 +8332,11 @@ function showExplorerContextMenu(x, y, item, ctx = {}) {
   menu.style.top = Math.max(8, top) + "px";
 }
 
-function showExplorerInputModal({ title, defaultValue = "", confirmText = "OK" }) {
+function showExplorerInputModal({
+  title,
+  defaultValue = "",
+  confirmText = "OK",
+}) {
   return new Promise((resolve) => {
     const backdrop = document.createElement("div");
     backdrop.className = "explorer-modal-backdrop";
@@ -7439,10 +8351,19 @@ function showExplorerInputModal({ title, defaultValue = "", confirmText = "OK" }
       </div>
     `;
     const input = backdrop.querySelector(".explorer-modal-input");
-    const close = (val) => { backdrop.remove(); resolve(val); };
-    backdrop.querySelector(".cancel").addEventListener("click", () => close(null));
-    backdrop.querySelector(".primary").addEventListener("click", () => close(input.value.trim() || null));
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(null); });
+    const close = (val) => {
+      backdrop.remove();
+      resolve(val);
+    };
+    backdrop
+      .querySelector(".cancel")
+      .addEventListener("click", () => close(null));
+    backdrop
+      .querySelector(".primary")
+      .addEventListener("click", () => close(input.value.trim() || null));
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) close(null);
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") close(input.value.trim() || null);
       if (e.key === "Escape") close(null);
@@ -7450,6 +8371,188 @@ function showExplorerInputModal({ title, defaultValue = "", confirmText = "OK" }
     document.body.appendChild(backdrop);
     input.focus();
     input.select();
+  });
+}
+
+const _isFtpDev = (d) => String(d || "").startsWith("ftp");
+
+async function explorerSameDeviceMove({ deviceId, currentPath, items }) {
+  const ftp = _isFtpDev(deviceId);
+  const cur = ftp
+    ? String(currentPath || "").replace(/^ftp:\/\/[^/]+/, "") || "/"
+    : String(currentPath || "");
+  const dest = await showExplorerFolderPicker({
+    title: "Move to folder",
+    startPath: cur,
+    confirmText: "Move here",
+    deviceId,
+  });
+  if (!dest) return false;
+  const abs =
+    !ftp || dest.startsWith("/") ? dest : cur.replace(/\/+$/, "") + "/" + dest;
+  const res = await window.lanbeam.explorer.moveItems({
+    sourcePaths: items.map((i) => i.path),
+    destDir: ftp ? `ftp://${deviceId}${abs}` : abs,
+  });
+  toast(res?.ok ? "Moved" : res?.error || "Move failed");
+  return true;
+}
+
+async function explorerSameDeviceCopy({ deviceId, currentPath, items }) {
+  const ftp = _isFtpDev(deviceId);
+  const devId = deviceId || "local";
+  const cur = ftp
+    ? String(currentPath || "").replace(/^ftp:\/\/[^/]+/, "") || "/"
+    : String(currentPath || "");
+  const dest = await showExplorerFolderPicker({
+    title: "Copy to folder",
+    startPath: cur,
+    confirmText: "Copy here",
+    deviceId,
+  });
+  if (!dest) return false;
+  const abs =
+    !ftp || dest.startsWith("/") ? dest : cur.replace(/\/+$/, "") + "/" + dest;
+  const norm = (x) => x.replace(/[\\/]+$/, "").toLowerCase();
+  const same = ftp
+    ? abs.replace(/\/+$/, "") === cur.replace(/\/+$/, "")
+    : norm(abs) === norm(cur);
+  toast(`Copying ${items.length} item(s)...`);
+  let failed = 0;
+  for (const it of items) {
+    let name = it.name;
+    if (same) {
+      const dot = it.isDirectory ? -1 : name.lastIndexOf(".");
+      name =
+        dot > 0
+          ? name.slice(0, dot) + " (copy)" + name.slice(dot)
+          : name + " (copy)";
+    }
+    try {
+      const res = await window.lanbeam.explorer.transfer({
+        sourcePath: it.path,
+        targetDir: ftp ? `ftp://${deviceId}${abs}` : abs,
+        sourceDeviceId: devId,
+        targetDeviceId: devId,
+        totalBytes: it.isDirectory ? 0 : it.size || 0,
+        conflictAction: "overwrite",
+        targetFileName: name,
+      });
+      if (res && res.ok === false) failed++;
+    } catch {
+      failed++;
+    }
+  }
+  toast(failed ? `Failed to copy ${failed} item(s)` : "Copied");
+  return true;
+}
+
+function showExplorerFolderPicker({
+  title,
+  startPath = "/",
+  confirmText = "Select",
+  deviceId,
+}) {
+  return new Promise((resolve) => {
+    let cur = startPath || "/";
+    const ftp = String(deviceId || "").startsWith("ftp");
+    const SEP = !ftp && /^[A-Za-z]:|\\/.test(cur) ? "\\" : "/";
+    const join = (a, n) => a.replace(/[\\/]+$/, "") + SEP + n;
+    const backdrop = document.createElement("div");
+    backdrop.className = "explorer-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="explorer-modal-card explorer-picker-card">
+        <div class="explorer-modal-title">${escapeHtml(title)}</div>
+        <div class="explorer-picker-bar">
+          <button type="button" class="explorer-modal-btn picker-icon picker-up" title="Up one level"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <div class="explorer-picker-path"></div>
+          <button type="button" class="explorer-modal-btn picker-icon picker-new" title="New folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
+        </div>
+        <div class="explorer-picker-list"></div>
+        <div class="explorer-modal-actions">
+          <button type="button" class="explorer-modal-btn cancel">Cancel</button>
+          <button type="button" class="explorer-modal-btn primary">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+    const listEl = backdrop.querySelector(".explorer-picker-list");
+    const pathEl = backdrop.querySelector(".explorer-picker-path");
+    const close = (val) => {
+      backdrop.remove();
+      resolve(val);
+    };
+    const load = async (path) => {
+      listEl.innerHTML = '<div class="explorer-picker-msg">Loading...</div>';
+      try {
+        const res = await window.lanbeam.explorer.listDirectory({
+          deviceId,
+          path,
+        });
+        cur = (res.currentPath || path).replace(/^ftp:\/\/[^/]+/, "") || "/";
+        pathEl.textContent = cur;
+        pathEl.title = cur;
+        const dirs = (res.items || []).filter((i) => i.isDirectory);
+        listEl.innerHTML = "";
+        if (!dirs.length) {
+          listEl.innerHTML =
+            '<div class="explorer-picker-msg">No subfolders</div>';
+          return;
+        }
+        for (const d of dirs) {
+          const row = document.createElement("div");
+          row.className = "explorer-picker-row";
+          row.textContent = "\uD83D\uDCC1 " + d.name;
+          row.addEventListener("click", () => load(join(cur, d.name)));
+          listEl.appendChild(row);
+        }
+      } catch (err) {
+        listEl.innerHTML = `<div class="explorer-picker-msg">${escapeHtml(err?.message || "Failed to list")}</div>`;
+      }
+    };
+    backdrop.querySelector(".picker-up").addEventListener("click", () => {
+      let up;
+      if (ftp) up = cur.replace(/\/+$/, "").replace(/\/[^/]*$/, "") || "/";
+      else {
+        const t = cur.replace(/[\\/]+$/, "");
+        const k = Math.max(t.lastIndexOf("\\"), t.lastIndexOf("/"));
+        const par = k < 0 ? cur : t.slice(0, k);
+        up = /^[A-Za-z]:$/.test(par) ? par + "\\" : par || "/";
+      }
+      load(up);
+    });
+    backdrop
+      .querySelector(".picker-new")
+      .addEventListener("click", async () => {
+        const name = await showExplorerInputModal({
+          title: "New folder name",
+          confirmText: "Create",
+        });
+        if (!name) return;
+        cur = join(cur, name.replace(/^[\\/]+/, ""));
+        pathEl.textContent = cur;
+        pathEl.title = cur;
+        listEl.innerHTML =
+          '<div class="explorer-picker-msg">New folder (created on confirm)</div>';
+      });
+    backdrop
+      .querySelector(".cancel")
+      .addEventListener("click", () => close(null));
+    backdrop
+      .querySelector(".primary")
+      .addEventListener("click", () => close(cur));
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) close(null);
+    });
+    document.addEventListener("keydown", function esc(e) {
+      if (!backdrop.isConnected)
+        return document.removeEventListener("keydown", esc);
+      if (e.key === "Escape") {
+        document.removeEventListener("keydown", esc);
+        close(null);
+      }
+    });
+    document.body.appendChild(backdrop);
+    load(cur);
   });
 }
 
@@ -7467,10 +8570,19 @@ function showExplorerConfirmModal({ title, message, confirmText = "Delete" }) {
         </div>
       </div>
     `;
-    const close = (val) => { backdrop.remove(); resolve(val); };
-    backdrop.querySelector(".cancel").addEventListener("click", () => close(false));
-    backdrop.querySelector(".danger").addEventListener("click", () => close(true));
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(false); });
+    const close = (val) => {
+      backdrop.remove();
+      resolve(val);
+    };
+    backdrop
+      .querySelector(".cancel")
+      .addEventListener("click", () => close(false));
+    backdrop
+      .querySelector(".danger")
+      .addEventListener("click", () => close(true));
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) close(false);
+    });
     document.body.appendChild(backdrop);
   });
 }
@@ -7481,80 +8593,88 @@ function showExplorerConfirmModal({ title, message, confirmText = "Delete" }) {
 let svBarOff = null;
 async function svPlay(deviceId, remotePath, name) {
   const r = await window.lanbeam.ftpStream.play({ deviceId, remotePath, name });
-  if (r && r.error && typeof showToast === 'function') showToast(r.error);
+  if (r && r.error && typeof showToast === "function") showToast(r.error);
 }
 function svEnsureBar() {
   if (svBarOff) return;
-  const bar = document.createElement('div');
-  bar.id = 'sv-nowplaying';
-  bar.innerHTML = '<span class="sv-np-eq"><i></i><i></i><i></i></span><span class="sv-np-text"><b>Playing in VLC</b><span class="sv-np-name"></span></span><button type="button" class="sv-np-stop" data-tip="Stop">Stop</button>';
-  bar.querySelector('.sv-np-stop').addEventListener('click', () => window.lanbeam.ftpStream.stop());
+  const bar = document.createElement("div");
+  bar.id = "sv-nowplaying";
+  bar.innerHTML =
+    '<span class="sv-np-eq"><i></i><i></i><i></i></span><span class="sv-np-text"><b>Playing in VLC</b><span class="sv-np-name"></span></span><button type="button" class="sv-np-stop" data-tip="Stop">Stop</button>';
+  bar
+    .querySelector(".sv-np-stop")
+    .addEventListener("click", () => window.lanbeam.ftpStream.stop());
   document.body.appendChild(bar);
   svBarOff = window.lanbeam.ftpStream.onState((s) => {
-    bar.classList.toggle('show', !!s.playing);
+    bar.classList.toggle("show", !!s.playing);
     if (s.playing) {
-      bar.querySelector('.sv-np-text b').textContent = s.player ? `Playing in ${s.player}` : 'Playing in VLC';
-      bar.querySelector('.sv-np-name').textContent = s.name || '';
+      bar.querySelector(".sv-np-text b").textContent = s.player
+        ? `Playing in ${s.player}`
+        : "Playing in VLC";
+      bar.querySelector(".sv-np-name").textContent = s.name || "";
     }
-    if (s.error && typeof showToast === 'function') showToast(s.error);
+    if (s.error && typeof showToast === "function") showToast(s.error);
   });
 }
 svEnsureBar();
 let streamVaultState = {
-  currentDeviceId: localStorage.getItem('lanbeam:sv:deviceId') || '',
-  currentPath: localStorage.getItem('lanbeam:sv:path') || '/',
+  currentDeviceId: localStorage.getItem("lanbeam:sv:deviceId") || "",
+  currentPath: localStorage.getItem("lanbeam:sv:path") || "/",
   _tok: 0,
   items: [],
-  filter: '',
+  filter: "",
   selected: new Set(),
 };
 
 function bindStreamVault() {
-  const root = document.getElementById('dropdown-sv-device');
-  const trigger = root?.querySelector('.dropdown-trigger');
-  const refreshBtn = document.getElementById('sv-refresh-btn');
-  const upBtn = document.getElementById('sv-up-btn');
+  const root = document.getElementById("dropdown-sv-device");
+  const trigger = root?.querySelector(".dropdown-trigger");
+  const refreshBtn = document.getElementById("sv-refresh-btn");
+  const upBtn = document.getElementById("sv-up-btn");
 
-  trigger?.addEventListener('click', (e) => {
+  trigger?.addEventListener("click", (e) => {
     e.stopPropagation();
-    document.querySelectorAll('.custom-dropdown.open').forEach((d) => {
-      if (d !== root) d.classList.remove('open');
+    document.querySelectorAll(".custom-dropdown.open").forEach((d) => {
+      if (d !== root) d.classList.remove("open");
     });
-    root.classList.toggle('open');
+    root.classList.toggle("open");
   });
 
-  refreshBtn?.addEventListener('click', async () => {
-    if (refreshBtn.classList.contains('spinning')) return;
-    refreshBtn.classList.add('spinning');
+  refreshBtn?.addEventListener("click", async () => {
+    if (refreshBtn.classList.contains("spinning")) return;
+    refreshBtn.classList.add("spinning");
     const t0 = Date.now();
     try {
       await loadStreamVaultDevices();
       await loadStreamVaultFiles();
     } finally {
-      setTimeout(() => refreshBtn.classList.remove('spinning'), Math.max(0, 500 - (Date.now() - t0)));
+      setTimeout(
+        () => refreshBtn.classList.remove("spinning"),
+        Math.max(0, 500 - (Date.now() - t0)),
+      );
     }
   });
 
-  const svSearch = document.getElementById('sv-search-input');
-  const svClear = document.getElementById('sv-search-clear-btn');
-  svSearch?.addEventListener('input', () => {
+  const svSearch = document.getElementById("sv-search-input");
+  const svClear = document.getElementById("sv-search-clear-btn");
+  svSearch?.addEventListener("input", () => {
     streamVaultState.filter = svSearch.value.trim().toLowerCase();
-    if (svClear) svClear.style.display = svSearch.value ? 'flex' : 'none';
+    if (svClear) svClear.style.display = svSearch.value ? "flex" : "none";
     renderStreamVaultList();
   });
-  svClear?.addEventListener('click', () => {
-    svSearch.value = '';
-    streamVaultState.filter = '';
-    svClear.style.display = 'none';
+  svClear?.addEventListener("click", () => {
+    svSearch.value = "";
+    streamVaultState.filter = "";
+    svClear.style.display = "none";
     renderStreamVaultList();
   });
 
-  upBtn?.addEventListener('click', () => {
+  upBtn?.addEventListener("click", () => {
     let p = streamVaultState.currentPath;
-    if (p === '/' || !p) return;
-    const parts = p.split('/').filter(Boolean);
+    if (p === "/" || !p) return;
+    const parts = p.split("/").filter(Boolean);
     parts.pop();
-    streamVaultState.currentPath = parts.length ? '/' + parts.join('/') : '/';
+    streamVaultState.currentPath = parts.length ? "/" + parts.join("/") : "/";
     loadStreamVaultFiles();
   });
 
@@ -7567,65 +8687,78 @@ async function refreshStreamVault() {
   const devId = streamVaultState.currentDeviceId;
   if (devId) {
     const ep = explorerState.devicePaths?.[devId];
-    if (ep && String(ep).startsWith('ftp://')) streamVaultState.currentPath = svNorm(ep);
+    if (ep && String(ep).startsWith("ftp://"))
+      streamVaultState.currentPath = svNorm(ep);
     loadStreamVaultFiles();
   }
 }
 
 async function loadStreamVaultDevices() {
-  const root = document.getElementById('dropdown-sv-device');
+  const root = document.getElementById("dropdown-sv-device");
   if (!root) return;
-  const label = root.querySelector('.dropdown-selected');
-  const menu = root.querySelector('.dropdown-menu');
+  const label = root.querySelector(".dropdown-selected");
+  const menu = root.querySelector(".dropdown-menu");
   if (!label || !menu) return;
   try {
     const devices = await window.lanbeam.ftpStream.getDevices();
-    const exDev = String(explorerState.currentDeviceId || '').startsWith('ftp-') ? explorerState.currentDeviceId : '';
+    const exDev = String(explorerState.currentDeviceId || "").startsWith("ftp-")
+      ? explorerState.currentDeviceId
+      : "";
     const curVal = streamVaultState.currentDeviceId || exDev;
     const currentDev = devices.find((d) => d.id === curVal) || devices[0];
     if (currentDev) {
-      if (curVal && currentDev.id !== curVal) streamVaultState.currentPath = '/';
+      if (curVal && currentDev.id !== curVal)
+        streamVaultState.currentPath = "/";
       streamVaultState.currentDeviceId = currentDev.id;
       root.dataset.value = currentDev.id;
       label.textContent = `📱 ${currentDev.name} (${currentDev.host}:${currentDev.port})`;
     } else {
-      streamVaultState.currentDeviceId = '';
-      root.dataset.value = '';
-      label.textContent = 'Select FTP Device...';
+      streamVaultState.currentDeviceId = "";
+      root.dataset.value = "";
+      label.textContent = "Select FTP Device...";
     }
 
-    menu.innerHTML = '';
+    menu.innerHTML = "";
     devices.forEach((d) => {
-      const item = document.createElement('div');
-      item.className = 'dropdown-item' + (d.id === streamVaultState.currentDeviceId ? ' selected' : '');
+      const item = document.createElement("div");
+      item.className =
+        "dropdown-item" +
+        (d.id === streamVaultState.currentDeviceId ? " selected" : "");
       item.dataset.value = d.id;
       item.textContent = `📱 ${d.name} (${d.host}:${d.port})`;
-      item.addEventListener('click', (e) => {
+      item.addEventListener("click", (e) => {
         e.stopPropagation();
         streamVaultState.currentDeviceId = d.id;
-        streamVaultState.currentPath = '/';
+        streamVaultState.currentPath = "/";
         root.dataset.value = d.id;
         label.textContent = item.textContent;
-        menu.querySelectorAll('.dropdown-item').forEach((it) => it.classList.toggle('selected', it === item));
-        root.classList.remove('open');
+        menu
+          .querySelectorAll(".dropdown-item")
+          .forEach((it) => it.classList.toggle("selected", it === item));
+        root.classList.remove("open");
         loadStreamVaultFiles();
       });
       menu.appendChild(item);
     });
-
   } catch (e) {
-    console.error('[Stream Vault] load devices error:', e);
+    console.error("[Stream Vault] load devices error:", e);
   }
 }
 
 function svNorm(p) {
-  let s = String(p || '/').replace(/^ftp:\/\/[^/]+/, '').replace(/^ftp:[/\\]*/i, '').replace(/\\/g, '/').trim();
-  if (!s.startsWith('/')) s = '/' + s;
-  return s.length > 1 ? s.replace(/\/+$/, '') || '/' : s;
+  let s = String(p || "/")
+    .replace(/^ftp:\/\/[^/]+/, "")
+    .replace(/^ftp:[/\\]*/i, "")
+    .replace(/\\/g, "/")
+    .trim();
+  if (!s.startsWith("/")) s = "/" + s;
+  return s.length > 1 ? s.replace(/\/+$/, "") || "/" : s;
 }
 
 function svJoin(name) {
-  const base = streamVaultState.currentPath.endsWith('/') ? streamVaultState.currentPath : streamVaultState.currentPath + '/';
+  const base = streamVaultState.currentPath.endsWith("/")
+    ? streamVaultState.currentPath
+    : streamVaultState.currentPath + "/";
   return base + name;
 }
 
@@ -7638,31 +8771,35 @@ function svMsgHtml(msg) {
 }
 
 function renderStreamVaultChrome() {
-  const parts = streamVaultState.currentPath.split('/').filter(Boolean);
+  const parts = streamVaultState.currentPath.split("/").filter(Boolean);
   renderExplorerBreadcrumbs(streamVaultState.currentPath, {
-    containerId: 'sv-breadcrumbs',
-    segments: ['FTP', ...parts],
+    containerId: "sv-breadcrumbs",
+    segments: ["FTP", ...parts],
     navigate: (idx) => {
-      streamVaultState.currentPath = idx === 0 ? '/' : '/' + parts.slice(0, idx).join('/');
+      streamVaultState.currentPath =
+        idx === 0 ? "/" : "/" + parts.slice(0, idx).join("/");
       loadStreamVaultFiles();
     },
   });
 
-  const bar = document.getElementById('sv-quick-bar');
+  const bar = document.getElementById("sv-quick-bar");
   if (!bar) return;
   const devId = streamVaultState.currentDeviceId;
-  bar.innerHTML = '';
+  bar.innerHTML = "";
   if (!devId) return;
-  const label = document.createElement('span');
-  label.className = 'explorer-quick-label';
-  label.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Quick:';
+  const label = document.createElement("span");
+  label.className = "explorer-quick-label";
+  label.innerHTML =
+    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Quick:';
   bar.appendChild(label);
-  getExplorerQuickShortcuts(devId.startsWith('ftp-') ? devId : 'ftp-sv').forEach((sc) => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'explorer-quick-chip';
+  getExplorerQuickShortcuts(
+    devId.startsWith("ftp-") ? devId : "ftp-sv",
+  ).forEach((sc) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "explorer-quick-chip";
     chip.innerHTML = `<span>${sc.icon}</span> <span>${escapeHtml(sc.name)}</span>`;
-    chip.addEventListener('click', () => {
+    chip.addEventListener("click", () => {
       streamVaultState.currentPath = svNorm(sc.path);
       loadStreamVaultFiles();
     });
@@ -7671,48 +8808,92 @@ function renderStreamVaultChrome() {
 }
 
 function renderStreamVaultList() {
-  const container = document.getElementById('sv-file-list');
+  const container = document.getElementById("sv-file-list");
   if (!container) return;
-  if (!streamVaultState.sortBy) { streamVaultState.sortBy = 'name'; streamVaultState.sortDir = 'asc'; }
-  bindSortHeaders(container.previousElementSibling, streamVaultState, () => renderStreamVaultList());
-  const items = sortFileItems(streamVaultState.items || [], streamVaultState.sortBy, streamVaultState.sortDir);
-  if (!items.length) { container.innerHTML = svMsgHtml('This folder is empty.'); return; }
-
-  const mediaExts = ['.mp4','.mkv','.avi','.mov','.webm','.ts','.flv','.mp3','.flac','.m4a','.aac','.ogg','.opus','.wav','.m2ts'];
-  const q = streamVaultState.filter || '';
-  const filtered = items.filter((item) => {
-    if (q && !(item.name || '').toLowerCase().includes(q)) return false;
-    if (item.isDirectory) return true;
-    const ext = (item.name || '').slice((item.name || '').lastIndexOf('.')).toLowerCase();
-    return mediaExts.includes(ext);
-  });
-  if (!filtered.length) {
-    container.innerHTML = svMsgHtml(q ? 'No matches in this folder.' : 'No video or audio media files found in this directory.');
+  if (!streamVaultState.sortBy) {
+    streamVaultState.sortBy = "name";
+    streamVaultState.sortDir = "asc";
+  }
+  bindSortHeaders(container.previousElementSibling, streamVaultState, () =>
+    renderStreamVaultList(),
+  );
+  const items = sortFileItems(
+    streamVaultState.items || [],
+    streamVaultState.sortBy,
+    streamVaultState.sortDir,
+  );
+  if (!items.length) {
+    container.innerHTML = svMsgHtml("This folder is empty.");
     return;
   }
 
-  const folderIcon = '<span class="item-icon folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>';
-  const fileIcon = '<span class="item-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></span>';
-  const playSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6Q5 3 7.5 4.6L16.5 10.4Q19 12 16.5 13.6L7.5 19.4Q5 21 5 18Z"/></svg>';
-  const linkSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+  const mediaExts = [
+    ".mp4",
+    ".mkv",
+    ".avi",
+    ".mov",
+    ".webm",
+    ".ts",
+    ".flv",
+    ".mp3",
+    ".flac",
+    ".m4a",
+    ".aac",
+    ".ogg",
+    ".opus",
+    ".wav",
+    ".m2ts",
+  ];
+  const q = streamVaultState.filter || "";
+  const filtered = items.filter((item) => {
+    if (q && !(item.name || "").toLowerCase().includes(q)) return false;
+    if (item.isDirectory) return true;
+    const ext = (item.name || "")
+      .slice((item.name || "").lastIndexOf("."))
+      .toLowerCase();
+    return mediaExts.includes(ext);
+  });
+  if (!filtered.length) {
+    container.innerHTML = svMsgHtml(
+      q
+        ? "No matches in this folder."
+        : "No video or audio media files found in this directory.",
+    );
+    return;
+  }
 
-  container.innerHTML = '';
+  const folderIcon =
+    '<span class="item-icon folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>';
+  const fileIcon =
+    '<span class="item-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></span>';
+  const playSvg =
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6Q5 3 7.5 4.6L16.5 10.4Q19 12 16.5 13.6L7.5 19.4Q5 21 5 18Z"/></svg>';
+  const linkSvg =
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+
+  container.innerHTML = "";
   filtered.forEach((item) => {
-    const row = document.createElement('div');
-    row.className = 'explorer-row';
+    const row = document.createElement("div");
+    row.className = "explorer-row";
     const key = svJoin(item.name);
-    const dateText = item.mtime ? new Date(item.mtime).toLocaleDateString() : '';
+    const dateText = item.mtime
+      ? new Date(item.mtime).toLocaleDateString()
+      : "";
     row.innerHTML = `
       <span class="col-name" data-tip="${escapeHtml(item.name)}">${item.isDirectory ? folderIcon : fileIcon} <span>${escapeHtml(item.name)}</span></span>
-      <span class="col-size">${item.isDirectory ? '--' : formatBytes(item.size || 0)}</span>
+      <span class="col-size">${item.isDirectory ? "--" : formatBytes(item.size || 0)}</span>
       <span class="col-date">${dateText}</span>
-      <span class="col-actions" style="width:66px; gap:4px;">${item.isDirectory ? '' : `<button type="button" class="explorer-row-action-btn sv-vlc" data-tip="Stream in VLC" style="opacity:1; color:var(--accent-color); background:rgba(var(--accent-rgb),0.12); border-color:rgba(var(--accent-rgb),0.35);">${playSvg}</button><button type="button" class="explorer-row-action-btn sv-copy" data-tip="Copy stream link" style="opacity:1;">${linkSvg}</button>`}</span>
+      <span class="col-actions" style="width:66px; gap:4px;">${item.isDirectory ? "" : `<button type="button" class="explorer-row-action-btn sv-vlc" data-tip="Stream in VLC" style="opacity:1; color:var(--accent-color); background:rgba(var(--accent-rgb),0.12); border-color:rgba(var(--accent-rgb),0.35);">${playSvg}</button><button type="button" class="explorer-row-action-btn sv-copy" data-tip="Copy stream link" style="opacity:1;">${linkSvg}</button>`}</span>
     `;
 
-    const getUrl = () => window.lanbeam.ftpStream.getUrl({ deviceId: streamVaultState.currentDeviceId, remotePath: key });
+    const getUrl = () =>
+      window.lanbeam.ftpStream.getUrl({
+        deviceId: streamVaultState.currentDeviceId,
+        remotePath: key,
+      });
 
     if (item.isDirectory) {
-      row.addEventListener('click', (e) => {
+      row.addEventListener("click", (e) => {
         streamVaultState.currentPath = key;
         loadStreamVaultFiles();
       });
@@ -7722,17 +8903,21 @@ function renderStreamVaultList() {
         try {
           await svPlay(streamVaultState.currentDeviceId, key, item.name);
         } catch (err) {
-          console.error('[Stream Vault] Open VLC error:', err);
-          if (typeof showToast === 'function') showToast('Failed to open VLC: ' + err.message);
+          console.error("[Stream Vault] Open VLC error:", err);
+          if (typeof showToast === "function")
+            showToast("Failed to open VLC: " + err.message);
         }
       };
-      row.querySelector('.sv-vlc').addEventListener('click', play);
-      row.addEventListener('click', (e) => { if (!e.target.closest('button')) play(e); });
-      row.querySelector('.sv-copy').addEventListener('click', async (e) => {
+      row.querySelector(".sv-vlc").addEventListener("click", play);
+      row.addEventListener("click", (e) => {
+        if (!e.target.closest("button")) play(e);
+      });
+      row.querySelector(".sv-copy").addEventListener("click", async (e) => {
         e.stopPropagation();
         try {
           await navigator.clipboard.writeText(await getUrl());
-          if (typeof showToast === 'function') showToast('Stream link copied to clipboard');
+          if (typeof showToast === "function")
+            showToast("Stream link copied to clipboard");
         } catch {}
       });
     }
@@ -7741,30 +8926,44 @@ function renderStreamVaultList() {
 }
 
 async function loadStreamVaultFiles() {
-  const container = document.getElementById('sv-file-list');
+  const container = document.getElementById("sv-file-list");
   if (!container) return;
   streamVaultState.selected = new Set();
   streamVaultState.currentPath = svNorm(streamVaultState.currentPath);
   try {
     // Keep Explorer in sync: same device -> same remembered path
-    if (streamVaultState.currentDeviceId && typeof explorerState !== 'undefined') {
+    if (
+      streamVaultState.currentDeviceId &&
+      typeof explorerState !== "undefined"
+    ) {
       explorerState.devicePaths = explorerState.devicePaths || {};
-      explorerState.devicePaths[streamVaultState.currentDeviceId] = 'ftp://' + streamVaultState.currentDeviceId + streamVaultState.currentPath;
+      explorerState.devicePaths[streamVaultState.currentDeviceId] =
+        "ftp://" +
+        streamVaultState.currentDeviceId +
+        streamVaultState.currentPath;
       saveExplorerPersistence();
     }
   } catch {}
   try {
-    localStorage.setItem('lanbeam:sv:deviceId', streamVaultState.currentDeviceId || '');
-    localStorage.setItem('lanbeam:sv:path', streamVaultState.currentPath || '/');
+    localStorage.setItem(
+      "lanbeam:sv:deviceId",
+      streamVaultState.currentDeviceId || "",
+    );
+    localStorage.setItem(
+      "lanbeam:sv:path",
+      streamVaultState.currentPath || "/",
+    );
   } catch {}
   const tok = ++streamVaultState._tok;
   renderStreamVaultChrome();
 
   if (!streamVaultState.currentDeviceId) {
-    container.innerHTML = svMsgHtml('Select a connected FTP device above to stream files.');
+    container.innerHTML = svMsgHtml(
+      "Select a connected FTP device above to stream files.",
+    );
     return;
   }
-  container.innerHTML = svMsgHtml('Loading media list...');
+  container.innerHTML = svMsgHtml("Loading media list...");
 
   try {
     const res = await window.lanbeam.ftpStream.list({
@@ -7773,14 +8972,1611 @@ async function loadStreamVaultFiles() {
     });
     if (tok !== streamVaultState._tok) return;
     if (!res.ok) {
-      container.innerHTML = svErrorHtml('Error listing directory: ' + (res.error || 'Unknown error'));
+      container.innerHTML = svErrorHtml(
+        "Error listing directory: " + (res.error || "Unknown error"),
+      );
       return;
     }
     if (tok !== streamVaultState._tok) return;
     streamVaultState.items = res.items || [];
     renderStreamVaultList();
   } catch (err) {
-    console.error('[Stream Vault] error:', err);
-    container.innerHTML = svErrorHtml('Error: ' + (err.message || String(err)));
+    console.error("[Stream Vault] error:", err);
+    container.innerHTML = svErrorHtml("Error: " + (err.message || String(err)));
   }
+}
+
+// ---------------------------------------------------------------------------
+// Eco — shared text board (PC <-> phones, LAN only)
+// ---------------------------------------------------------------------------
+const ecoState = {
+  rev: -1,
+  cards: [],
+  nodes: new Map(),
+  open: new Set(),
+  editing: null,
+  bound: false,
+};
+const ECO_SVG = {
+  copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>',
+  pinSm:
+    '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/><path d="M12 15v6" fill="none"/></svg>',
+  unpin:
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/><line x1="3" y1="3" x2="21" y2="21"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+};
+
+function ecoTime(ts) {
+  const d = new Date(ts);
+  const t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString()
+    ? t
+    : d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + t;
+}
+
+function ecoSetSnippet(el, text, open) {
+  // Huge cards: only the first slice is laid out until the card is opened.
+  const sn = el.querySelector(".eco-snippet");
+  if (!sn) return;
+  // Display only: stored text is untouched. Indented text (code) is shown monospace
+  // so indentation looks as exact as it is.
+  const shown = (
+    open || text.length <= 1200 ? text : text.slice(0, 1200) + "…"
+  ).replace(/\r\n/g, "\n");
+  sn.textContent = shown;
+  sn.classList.toggle("eco-code", /^[ \t]+\S/m.test(text.slice(0, 20000)));
+}
+
+function buildEcoCard(c) {
+  const el = document.createElement("div");
+  el.className =
+    "eco-card" +
+    (c.pinned ? " pinned" : "") +
+    (ecoState.open.has(c.id) ? " open" : "");
+  el.dataset.id = c.id;
+  el.dataset.v = `${c.updatedAt}|${c.pinned ? 1 : 0}`;
+  el.innerHTML =
+    `<div class="eco-card-row"><div class="eco-card-body"><div class="eco-snippet"></div><div class="eco-meta"></div></div>` +
+    `<div class="eco-actions">` +
+    `<button type="button" class="eco-icon-btn" data-act="copy" data-tip="Copy">${ECO_SVG.copy}</button>` +
+    `<button type="button" class="eco-icon-btn" data-act="pin" data-tip="${c.pinned ? "Unpin" : "Pin"}">${c.pinned ? ECO_SVG.unpin : ECO_SVG.pin}</button>` +
+    `<button type="button" class="eco-icon-btn" data-act="edit" data-tip="Edit">${ECO_SVG.edit}</button>` +
+    `<button type="button" class="eco-icon-btn danger" data-act="del" data-tip="Delete">${ECO_SVG.del}</button>` +
+    `</div></div>`;
+  ecoSetSnippet(el, c.text, el.classList.contains("open"));
+  const meta = el.querySelector(".eco-meta");
+  if (c.pinned) {
+    const p = document.createElement("span");
+    p.className = "eco-pin-mark";
+    p.innerHTML = ECO_SVG.pinSm;
+    meta.appendChild(p);
+  }
+  const b = document.createElement("b");
+  b.textContent = c.author || "Device";
+  const t = document.createElement("span");
+  t.textContent = "· " + ecoTime(c.createdAt);
+  meta.append(b, t);
+  return el;
+}
+
+function renderEco() {
+  const pane = _panes.eco;
+  if (!pane) return;
+  const list = pane.querySelector("#eco-list");
+  const n = ecoState.cards.length;
+  pane.querySelector("#eco-count").textContent =
+    `${n} item${n === 1 ? "" : "s"}`;
+  pane.querySelector("#eco-empty").style.display = n ? "none" : "block";
+  const keep = new Set();
+  let prev = null;
+  for (const c of ecoState.cards) {
+    keep.add(c.id);
+    let node = ecoState.nodes.get(c.id);
+    const ver = `${c.updatedAt}|${c.pinned ? 1 : 0}`;
+    if (!node) {
+      node = buildEcoCard(c);
+      ecoState.nodes.set(c.id, node);
+    } else if (node.dataset.v !== ver && ecoState.editing !== c.id) {
+      const fresh = buildEcoCard(c);
+      node.replaceWith(fresh);
+      node = fresh;
+      ecoState.nodes.set(c.id, node);
+    }
+    const want = prev ? prev.nextSibling : list.firstChild;
+    if (node !== want) list.insertBefore(node, want);
+    prev = node;
+  }
+  for (const [id, node] of ecoState.nodes) {
+    if (keep.has(id)) continue;
+    node.remove();
+    ecoState.nodes.delete(id);
+    ecoState.open.delete(id);
+    if (ecoState.editing === id) ecoState.editing = null;
+  }
+}
+
+function applyEco(snap) {
+  if (!snap || snap.rev === ecoState.rev) return;
+  ecoState.rev = snap.rev;
+  ecoState.cards = snap.cards || [];
+  ecoSetLocked(!!snap.locked);
+  renderEco();
+}
+
+function ecoEndEdit(id) {
+  if (ecoState.editing === id) ecoState.editing = null;
+  const c = ecoState.cards.find((x) => x.id === id);
+  const old = ecoState.nodes.get(id);
+  if (!c || !old) return;
+  const fresh = buildEcoCard(c);
+  old.replaceWith(fresh);
+  ecoState.nodes.set(id, fresh);
+}
+
+function ecoStartEdit(el, c) {
+  if (ecoState.editing) ecoEndEdit(ecoState.editing);
+  el = ecoState.nodes.get(c.id) || el;
+  ecoState.editing = c.id;
+  ecoState.open.add(c.id);
+  el.classList.add("open");
+  const sn = el.querySelector(".eco-snippet");
+  sn.style.display = "none";
+  const wrap = document.createElement("div");
+  wrap.className = "eco-edit";
+  const ta = document.createElement("textarea");
+  ta.className = "eco-textarea";
+  ta.maxLength = 1000000;
+  ta.spellcheck = false;
+  ta.value = c.text;
+  const bar = document.createElement("div");
+  bar.className = "eco-edit-bar";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "ghost-btn";
+  cancel.textContent = "Cancel";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "eco-post-btn";
+  save.textContent = "Save";
+  bar.append(cancel, save);
+  wrap.append(ta, bar);
+  sn.after(wrap);
+  const doSave = async () => {
+    if (!ta.value.trim()) return;
+    save.disabled = true;
+    try {
+      await window.lanbeam.eco.update(c.id, { text: ta.value });
+    } catch {
+      toast("Couldn't save");
+    }
+    ecoEndEdit(c.id);
+  };
+  cancel.addEventListener("click", () => ecoEndEdit(c.id));
+  save.addEventListener("click", doSave);
+  ta.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      doSave();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      ecoEndEdit(c.id);
+    }
+  });
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+
+function showEcoInputMenu(e, ta) {
+  e.preventDefault();
+  closeExplorerContextMenu();
+  ta.focus();
+  const hasSel = ta.selectionStart !== ta.selectionEnd;
+  const menu = document.createElement("div");
+  menu.id = "explorer-ctx-menu";
+  menu.className = "explorer-ctx-menu";
+  menu.addEventListener("mousedown", (ev) => ev.preventDefault());
+  const add = (label, enabled, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "explorer-ctx-item";
+    b.textContent = label;
+    b.disabled = !enabled;
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      closeExplorerContextMenu();
+      ta.focus();
+      fn();
+    });
+    menu.appendChild(b);
+  };
+  const sep = () => {
+    const s = document.createElement("div");
+    s.className = "explorer-ctx-sep";
+    menu.appendChild(s);
+  };
+  add("Undo", true, () => document.execCommand("undo"));
+  add("Redo", true, () => document.execCommand("redo"));
+  sep();
+  add("Cut", hasSel, () => document.execCommand("cut"));
+  add("Copy", hasSel, () => document.execCommand("copy"));
+  add("Paste", true, async () => {
+    try {
+      const rc = await window.lanbeam.eco.readClipboardRich();
+      const t = ecoBestPaste(rc.text, rc.html);
+      if (!t) return;
+      if (
+        t.length > 20000 &&
+        ta.id === "eco-text" &&
+        ecoState.takeBig &&
+        ecoState.takeBig(t)
+      )
+        return;
+      if (!document.execCommand("insertText", false, t)) {
+        ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end");
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } catch {}
+  });
+  sep();
+  add("Select all", !!ta.value, () => ta.select());
+  document.body.appendChild(menu);
+  const r = menu.getBoundingClientRect();
+  menu.style.left =
+    Math.max(8, Math.min(e.clientX, window.innerWidth - r.width - 8)) + "px";
+  menu.style.top =
+    Math.max(8, Math.min(e.clientY, window.innerHeight - r.height - 8)) + "px";
+}
+
+// ── Eco: Trash / Backup / Mirror ────────────────────────────────
+// Paste fidelity: when the source app also put HTML on the clipboard (browsers, chat
+// apps, editors), its plain-text flavour can lose indentation. For code-like HTML,
+// rebuild the text from the HTML with whitespace kept, and use it only if it carries
+// more of the original indentation than the plain text does.
+function ecoHtmlToText(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = [];
+  const BLOCK =
+    /^(DIV|P|LI|TR|H[1-6]|PRE|UL|OL|TABLE|BLOCKQUOTE|SECTION|ARTICLE)$/;
+  const endsNl = () => !out.length || out[out.length - 1].endsWith("\n");
+  const nl = () => {
+    if (!endsNl()) out.push("\n");
+  };
+  const walk = (n, pre) => {
+    if (n.nodeType === 3) {
+      if (pre) out.push(n.data);
+      else if (!n.data.trim()) {
+        if (!endsNl()) out.push(" ");
+      } else out.push(n.data.replace(/\s+/g, " "));
+      return;
+    }
+    if (n.nodeType !== 1) return;
+    const tag = n.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "HEAD") return;
+    if (tag === "BR") {
+      out.push("\n");
+      return;
+    }
+    const p =
+      pre ||
+      tag === "PRE" ||
+      /pre|break-spaces/.test((n.style && n.style.whiteSpace) || "");
+    const blk = BLOCK.test(tag);
+    if (blk) nl();
+    for (const c of n.childNodes) walk(c, p);
+    if (blk) nl();
+  };
+  walk(doc.body, false);
+  return out
+    .join("")
+    .replace(/\u00a0/g, " ")
+    .replace(/\n$/, "");
+}
+
+function ecoIndentScore(t) {
+  let n = 0;
+  for (const l of t.split("\n")) {
+    const m = /^[ \t]+/.exec(l);
+    if (m) n += m[0].length;
+  }
+  return n;
+}
+
+function ecoBestPaste(plain, html) {
+  plain = plain || "";
+  if (
+    !html ||
+    html.length > 5000000 ||
+    !/<pre|white-space:\s*(pre|break-spaces)|<code/i.test(html)
+  )
+    return plain;
+  let h = "";
+  try {
+    h = ecoHtmlToText(html);
+  } catch {
+    return plain;
+  }
+  if (!h.trim()) return plain;
+  const lost =
+    ecoIndentScore(h) > ecoIndentScore(plain) ||
+    (!plain.includes("\n") && h.includes("\n"));
+  return lost ? h : plain;
+}
+
+function ecoInsert(ta, t) {
+  if (!document.execCommand("insertText", false, t)) {
+    ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+const ECO_INPUT_CSS =
+  "width:100%;box-sizing:border-box;background:var(--bg-elev-1);border:2px solid rgba(255,255,255,0.15);border-radius:8px;padding:8px 12px;color:#fff;font-family:var(--font-sans);font-size:13px;outline:none;";
+
+function ecoModal(html) {
+  const m = document.createElement("div");
+  m.className = "modal-overlay open";
+  m.innerHTML = `<div class="modal-card" style="max-width:460px;text-align:left;padding:22px;">${html}</div>`;
+  document.body.appendChild(m);
+  m.addEventListener("click", (e) => {
+    if (e.target === m) m.remove();
+  });
+  return m;
+}
+
+function ecoAskPass(title, confirm) {
+  return new Promise((resolve) => {
+    const m = ecoModal(
+      `<div style="font-size:17px;font-weight:600;margin-bottom:10px;">${escapeHtml(title)}</div>` +
+        `<input type="password" id="ep1" placeholder="Passphrase (8+ characters)" style="${ECO_INPUT_CSS}" />` +
+        (confirm
+          ? `<input type="password" id="ep2" placeholder="Repeat passphrase" style="${ECO_INPUT_CSS};margin-top:8px;" />`
+          : "") +
+        `<div id="ep-err" style="display:none;color:#ff6b6b;font-size:12px;margin-top:8px;"></div>` +
+        `<div style="font-size:11px;opacity:.6;margin-top:8px;">Lose this passphrase and the backup cannot be opened.</div>` +
+        `<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;"><button type="button" class="modal-btn" id="ep-cancel">Cancel</button><button type="button" class="modal-btn modal-btn-primary" id="ep-ok">OK</button></div>`,
+    );
+    const p1 = m.querySelector("#ep1"),
+      p2 = m.querySelector("#ep2"),
+      err = m.querySelector("#ep-err");
+    const done = (v) => {
+      m.remove();
+      resolve(v);
+    };
+    m.querySelector("#ep-cancel").addEventListener("click", () => done(null));
+    m.addEventListener("click", (e) => {
+      if (e.target === m) resolve(null);
+    });
+    const ok = () => {
+      const v = p1.value;
+      const bad =
+        v.length < 8
+          ? "At least 8 characters"
+          : confirm && v !== p2.value
+            ? "Passphrases don't match"
+            : "";
+      if (bad) {
+        err.textContent = bad;
+        err.style.display = "block";
+        return;
+      }
+      done(v);
+    };
+    m.querySelector("#ep-ok").addEventListener("click", ok);
+    m.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") ok();
+    });
+    p1.focus();
+  });
+}
+
+async function openEcoTrash() {
+  const m = ecoModal(
+    `<div style="font-size:17px;font-weight:600;margin-bottom:4px;">Eco Trash</div>` +
+      `<div style="font-size:12px;opacity:.6;margin-bottom:12px;">Deleted cards are kept 30 days.</div>` +
+      `<div id="et-list" style="max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px;"></div>` +
+      `<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button type="button" class="modal-btn" id="et-close">Close</button></div>`,
+  );
+  m.querySelector("#et-close").addEventListener("click", () => m.remove());
+  const list = m.querySelector("#et-list");
+  const render = async () => {
+    const items = (await window.lanbeam.eco.trash().catch(() => [])) || [];
+    list.textContent = "";
+    if (!items.length) {
+      list.innerHTML = `<div style="opacity:.6;font-size:13px;padding:12px 0;">Trash is empty.</div>`;
+      return;
+    }
+    for (const c of items) {
+      const row = document.createElement("div");
+      row.style.cssText =
+        "border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;";
+      const left = document.createElement("div");
+      left.style.cssText = "flex:1;min-width:0;";
+      const t = document.createElement("div");
+      t.style.cssText =
+        "font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+      t.textContent = c.text.replace(/\s+/g, " ").slice(0, 120);
+      const d = document.createElement("div");
+      d.style.cssText = "font-size:11px;opacity:.55;margin-top:2px;";
+      d.textContent = "Deleted " + ecoTime(c.deletedAt);
+      left.append(t, d);
+      const rs = document.createElement("button");
+      rs.className = "modal-btn modal-btn-primary";
+      rs.textContent = "Restore";
+      const del = document.createElement("button");
+      del.className = "modal-btn";
+      del.textContent = "Delete forever";
+      rs.addEventListener("click", async () => {
+        await window.lanbeam.eco.restore(c.id);
+        toast("Restored");
+        render();
+      });
+      del.addEventListener("click", async () => {
+        if (!del.dataset.armed) {
+          del.dataset.armed = "1";
+          del.textContent = "Sure?";
+          setTimeout(() => {
+            del.dataset.armed = "";
+            del.textContent = "Delete forever";
+          }, 2500);
+          return;
+        }
+        await window.lanbeam.eco.purge(c.id);
+        render();
+      });
+      row.append(left, rs, del);
+      list.appendChild(row);
+    }
+  };
+  render();
+}
+
+async function openEcoBackup() {
+  const st = (await window.lanbeam.eco.mirrorStatus().catch(() => null)) || {
+    dir: "",
+    hasPassphrase: false,
+    lastOk: 0,
+    lastError: "",
+  };
+  const m = ecoModal(
+    `<div style="font-size:17px;font-weight:600;margin-bottom:10px;">Eco Backup</div>` +
+      `<div style="font-size:12px;opacity:.7;margin-bottom:12px;">Live data is auto-snapshotted (hourly + daily) and encrypted. Exports and the mirror use your passphrase, so they restore even after a Windows reinstall.</div>` +
+      `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="modal-btn" id="eb-now">Snapshot now</button><button type="button" class="modal-btn" id="eb-exp">Export…</button><button type="button" class="modal-btn" id="eb-imp">Import…</button></div>` +
+      `<div style="margin-top:16px;font-size:13px;font-weight:600;">Mirror folder</div>` +
+      `<div id="eb-dir" style="font-size:12px;opacity:.75;margin:4px 0 8px;word-break:break-all;"></div>` +
+      `<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="modal-btn" id="eb-pick">Choose folder…</button><button type="button" class="modal-btn" id="eb-pass">Set passphrase…</button><button type="button" class="modal-btn" id="eb-off">Turn off</button></div>` +
+      `<div id="eb-stat" style="font-size:11px;opacity:.65;margin-top:8px;"></div>` +
+      `<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button type="button" class="modal-btn" id="eb-close">Close</button></div>`,
+  );
+  const q = (s) => m.querySelector(s);
+  const paint = (s) => {
+    q("#eb-dir").textContent =
+      s.dir || "Not set (optional — pick OneDrive, USB or a NAS folder)";
+    q("#eb-stat").textContent = s.dir
+      ? s.lastError
+        ? "Last error: " + s.lastError
+        : s.lastOk
+          ? "Last mirror: " + ecoTime(s.lastOk)
+          : s.hasPassphrase
+            ? "Waiting for first mirror"
+            : "Passphrase needed"
+      : "";
+    q("#eb-off").style.display = s.dir ? "" : "none";
+  };
+  paint(st);
+  q("#eb-close").addEventListener("click", () => m.remove());
+  q("#eb-now").addEventListener("click", async () => {
+    await window.lanbeam.eco.backupNow();
+    toast("Snapshot taken");
+    paint(await window.lanbeam.eco.mirrorStatus());
+  });
+  q("#eb-exp").addEventListener("click", async () => {
+    const pass = await ecoAskPass("Export passphrase", true);
+    if (!pass) return;
+    const r = await window.lanbeam.eco.export(pass);
+    toast(r.error ? r.error : r.canceled ? "Cancelled" : "Exported");
+  });
+  q("#eb-imp").addEventListener("click", async () => {
+    const pass = await ecoAskPass("Backup passphrase", false);
+    if (!pass) return;
+    const r = await window.lanbeam.eco.import(pass);
+    toast(
+      r.error
+        ? r.error
+        : r.canceled
+          ? "Cancelled"
+          : `Imported ${r.added}, skipped ${r.skipped}`,
+    );
+  });
+  q("#eb-pick").addEventListener("click", async () => {
+    const dir = await window.lanbeam.eco.mirrorPick();
+    if (!dir) return;
+    let pass;
+    if (!(await window.lanbeam.eco.mirrorStatus()).hasPassphrase) {
+      pass = await ecoAskPass("Mirror passphrase", true);
+      if (!pass) return;
+    }
+    const r = await window.lanbeam.eco.mirrorSet(dir, pass);
+    if (r.error) toast(r.error);
+    else paint(r);
+  });
+  q("#eb-pass").addEventListener("click", async () => {
+    const s = await window.lanbeam.eco.mirrorStatus();
+    if (!s.dir) {
+      toast("Choose a folder first");
+      return;
+    }
+    const pass = await ecoAskPass("New mirror passphrase", true);
+    if (!pass) return;
+    const r = await window.lanbeam.eco.mirrorSet(s.dir, pass);
+    if (r.error) toast(r.error);
+    else paint(r);
+  });
+  q("#eb-off").addEventListener("click", async () => {
+    paint(await window.lanbeam.eco.mirrorSet(""));
+    toast("Mirror off");
+  });
+}
+
+// Boot self-heal notice.
+window.lanbeam?.eco
+  ?.takeRecovered?.()
+  .then((n) => {
+    if (n < 0)
+      toast("Eco is in basic mode: SQLite failed to load, no backups or trash");
+    else if (n > 0) toast(`Eco recovered ${n} item${n === 1 ? "" : "s"}`);
+  })
+  .catch(() => {});
+
+// ── Eco: lock (PIN / password / phone key) ──────────────────────
+function ecoPaintLock() {
+  const pane = _panes.eco;
+  if (!pane) return;
+  pane
+    .querySelector(".eco-page")
+    ?.classList.toggle("locked", !!ecoState.locked);
+  const box = pane.querySelector("#eco-lock");
+  if (box) box.hidden = !ecoState.locked;
+  const b = pane.querySelector("#eco-lock-btn");
+  if (b) b.style.display = ecoState.lockOn && !ecoState.locked ? "" : "none";
+  const m = ecoState.methods || ["password"];
+  const knows = m.includes("pin") || m.includes("password");
+  const inp = pane.querySelector("#eco-lock-pass");
+  if (inp) {
+    inp.style.display = knows ? "" : "none";
+    inp.placeholder =
+      m.includes("pin") && m.includes("password")
+        ? "PIN or password"
+        : m.includes("pin")
+          ? "PIN"
+          : "Password";
+  }
+  const go = pane.querySelector("#eco-lock-go");
+  if (go) go.style.display = knows ? "" : "none";
+  const ph = pane.querySelector("#eco-lock-phone");
+  if (ph) ph.style.display = m.includes("phone") ? "" : "none";
+}
+
+function ecoSetLocked(v) {
+  const was = ecoState.locked;
+  ecoState.locked = v;
+  if (v) {
+    ecoState.lockOn = true;
+    const t = _panes.eco && _panes.eco.querySelector("#eco-text");
+    if (t) t.value = "";
+  }
+  ecoPaintLock();
+  if (v && !was) {
+    const le = _panes.eco && _panes.eco.querySelector("#eco-lock-err");
+    if (le) le.textContent = "";
+    refreshEcoSecurity();
+    const p = _panes.eco && _panes.eco.querySelector("#eco-lock-pass");
+    if (p) requestAnimationFrame(() => p.focus());
+  }
+}
+
+function ecoSecretModal({
+  title,
+  note,
+  extra,
+  fields,
+  ack,
+  okText,
+  check,
+  submit,
+}) {
+  return new Promise((resolve) => {
+    const m = ecoModal(
+      `<div style="font-size:17px;font-weight:600;margin-bottom:10px;">${escapeHtml(title)}</div>` +
+        (note
+          ? `<div style="font-size:12px;opacity:.75;margin-bottom:12px;line-height:1.5;">${note}</div>`
+          : "") +
+        (extra || "") +
+        fields
+          .map(
+            (f, i) =>
+              `<input type="password" class="es-f" autocomplete="off" placeholder="${escapeHtml(f)}" style="${ECO_INPUT_CSS}${i ? ";margin-top:8px" : ""}" />`,
+          )
+          .join("") +
+        (ack
+          ? `<label class="es-ack-row"><input type="checkbox" id="es-ack" /><span>${escapeHtml(ack)}</span></label>`
+          : "") +
+        `<div id="es-err" style="display:none;color:#ff6b6b;font-size:12px;margin-top:8px;"></div>` +
+        `<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;"><button type="button" class="modal-btn" id="es-cancel">Cancel</button><button type="button" class="modal-btn modal-btn-primary" id="es-ok">${escapeHtml(okText || "OK")}</button></div>`,
+    );
+    const inputs = [...m.querySelectorAll(".es-f")];
+    const err = m.querySelector("#es-err"),
+      okBtn = m.querySelector("#es-ok");
+    const done = (v) => {
+      m.remove();
+      resolve(v);
+    };
+    const fail = (t) => {
+      err.textContent = t;
+      err.style.display = "block";
+    };
+    m.querySelector("#es-cancel").addEventListener("click", () => done(false));
+    m.addEventListener("click", (e) => {
+      if (e.target === m) resolve(false);
+    });
+    let busy = false;
+    const ackEl = m.querySelector("#es-ack");
+    const refresh = (touched) => {
+      const v = inputs.map((i) => i.value);
+      const hint = check ? check(v) : "";
+      const ready =
+        !busy && v.every(Boolean) && !hint && (!ackEl || ackEl.checked);
+      okBtn.disabled = !ready;
+      okBtn.classList.toggle("is-ready", ready);
+      if (touched) {
+        if (hint) fail(hint);
+        else err.style.display = "none";
+      }
+      return ready;
+    };
+    const go = async () => {
+      if (busy || !refresh(false)) return;
+      busy = true;
+      okBtn.disabled = true;
+      let e = "";
+      try {
+        e = await submit(
+          inputs.map((i) => i.value),
+          m,
+        );
+      } catch (x) {
+        e = String(x?.message || x);
+      }
+      busy = false;
+      refresh(false);
+      if (e) {
+        fail(e);
+        return;
+      }
+      done(true);
+    };
+    okBtn.addEventListener("click", go);
+    inputs.forEach((i) => i.addEventListener("input", () => refresh(true)));
+    if (ackEl) ackEl.addEventListener("change", () => refresh(true));
+    m.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") go();
+    });
+    refresh(false);
+    inputs[0].focus();
+  });
+}
+
+const ECO_METHODS = [
+  {
+    m: "pin",
+    name: "PIN",
+    desc: "6 to 12 digits. Medium security: also tied to this Windows account.",
+  },
+  {
+    m: "password",
+    name: "Password",
+    desc: "8+ characters with a special character. Strongest.",
+  },
+  {
+    m: "phone",
+    name: "Phone key",
+    desc: "Approve unlocks from a paired phone on its HTTPS link. Needs a PIN or password as backup.",
+  },
+];
+
+async function refreshEcoSecurity() {
+  if (!window.lanbeam?.eco?.lockStatus) return;
+  const s = await window.lanbeam.eco.lockStatus().catch(() => null);
+  if (!s) return;
+  ecoState.lockOn = !!s.enabled;
+  ecoState.methods = s.methods && s.methods.length ? s.methods : ["password"];
+  ecoPaintLock();
+  const st = document.getElementById("eco-sec-status");
+  if (!st) return;
+  st.textContent = !s.available
+    ? "Unavailable: Eco is in basic mode (SQLite failed to load)."
+    : s.enabled
+      ? s.locked
+        ? "On. Eco is locked right now."
+        : "On. Eco is encrypted."
+      : "Off. Anyone using this PC account can read Eco.";
+  const rows = document.getElementById("eco-sec-rows");
+  if (rows) {
+    rows.style.display = s.available ? "" : "none";
+    const btn = (act, m, label, dis) =>
+      `<button type="button" class="ghost-btn" data-act="${act}" data-m="${m}"${dis ? " disabled" : ""}>${label}</button>`;
+    rows.innerHTML = ECO_METHODS.map((x) => {
+      const on = (s.methods || []).includes(x.m);
+      const desc =
+        x.m === "phone" && on && s.phoneName
+          ? `${escapeHtml(s.phoneName)}. ${x.desc}`
+          : x.desc;
+      let b;
+      if (x.m === "phone")
+        b = on
+          ? btn("phone", x.m, "Replace…") + btn("remove", x.m, "Remove…")
+          : btn("phone", x.m, "Add phone…", !s.enabled);
+      else
+        b = on
+          ? btn("change", x.m, "Change…") + btn("remove", x.m, "Remove…")
+          : btn("set", x.m, "Set…");
+      return `<div class="eco-sec-row"><div><div class="eco-sec-name">${x.name}${on ? '<span class="eco-sec-on">On</span>' : ""}</div><div class="eco-sec-desc">${desc}</div></div><div class="eco-sec-btns">${b}</div></div>`;
+    }).join("");
+    rows.dataset.enabled = s.enabled ? "1" : "";
+    rows.dataset.methods = (s.methods || []).join(",");
+  }
+  const ar = document.getElementById("eco-sec-auto-row");
+  if (ar) ar.style.display = s.enabled ? "flex" : "none";
+  const sel = document.getElementById("eco-sec-auto");
+  if (sel) sel.value = String(s.autoLockMin);
+}
+
+function bindEcoSecurity() {
+  const q = (id) => document.getElementById(id);
+  if (!q("eco-sec") || q("eco-sec").dataset.bound) return;
+  q("eco-sec").dataset.bound = "1";
+  const lib = window.lanbeam.eco;
+  const sync = async () => {
+    await refreshEcoSecurity();
+    lib
+      .get()
+      .then(applyEco)
+      .catch(() => {});
+  };
+  const label = (m) => (m === "pin" ? "PIN" : "password");
+  const mismatch = (a, b) => (a !== b ? "Entries don't match" : "");
+  const secretCheck = (m, a, b) =>
+    a && m === "pin" && !/^\d{6,12}$/.test(a)
+      ? "PIN must be 6 to 12 digits"
+      : a && m === "password" && (a.length < 8 || !/[^A-Za-z0-9]/.test(a))
+        ? "Use 8+ characters with a special character"
+        : b && a !== b
+          ? "Entries don't match"
+          : "";
+  const res = async (p) => {
+    const r = await p;
+    return r && r.error ? r.error : "";
+  };
+
+  async function setMethod(m, enabled) {
+    const L = label(m);
+    const ok = await ecoSecretModal({
+      title: enabled ? `Add ${L}` : `Set Eco ${L}`,
+      note:
+        m === "pin"
+          ? "6 to 12 digits. A PIN is weaker than a password, so it is also tied to this Windows account."
+          : "8+ characters including a special character (! @ # $ ...).",
+      fields: [
+        ...(enabled ? ["Current PIN or password"] : []),
+        `New ${L}`,
+        `Repeat ${L}`,
+      ],
+      ack: enabled ? "" : `I understand a lost ${L} can't be recovered`,
+      okText: enabled ? "Add" : "Enable lock",
+      check: (v) =>
+        enabled ? secretCheck(m, v[1], v[2]) : secretCheck(m, v[0], v[1]),
+      submit: async (v) => {
+        const [proof, a, b] = enabled ? v : ["", v[0], v[1]];
+        const mm = mismatch(a, b);
+        if (mm) return mm;
+        return res(enabled ? lib.lockAdd(m, a, proof) : lib.lockEnable(m, a));
+      },
+    });
+    if (ok) {
+      toast(
+        enabled
+          ? `${L[0].toUpperCase() + L.slice(1)} added`
+          : "Eco lock enabled",
+      );
+      sync();
+    }
+  }
+
+  async function changeMethod(m) {
+    const L = label(m);
+    const ok = await ecoSecretModal({
+      title: `Change ${L}`,
+      fields: [`Current ${L}`, `New ${L}`, `Repeat new ${L}`],
+      okText: "Change",
+      check: (v) => secretCheck(m, v[1], v[2]),
+      submit: async ([o, a, b]) =>
+        mismatch(a, b) || res(lib.lockChange(m, o, a)),
+    });
+    if (ok) toast(`${L[0].toUpperCase() + L.slice(1)} changed`);
+  }
+
+  async function removeMethod(m) {
+    const have = (q("eco-sec-rows").dataset.methods || "").split(",");
+    const lastKnow =
+      m !== "phone" &&
+      have.filter((x) => x === "pin" || x === "password").length === 1;
+    const ok = await ecoSecretModal({
+      title: m === "phone" ? "Remove phone key" : `Remove ${label(m)}`,
+      note:
+        lastKnow && !have.includes("phone")
+          ? "This is your only method, so the Eco lock turns off. Anyone using this PC account can read Eco."
+          : "",
+      fields: ["Current PIN or password"],
+      okText: "Remove",
+      submit: async ([p]) => res(lib.lockRemove(m, p)),
+    });
+    if (ok) {
+      toast("Removed");
+      sync();
+    }
+  }
+
+  async function addPhone() {
+    const devs = (await lib.phoneDevices().catch(() => [])) || [];
+    if (!devs.length) {
+      toast("No paired phones. Pair one from Home first.");
+      return;
+    }
+    const sel = `<select id="es-dev" style="${ECO_INPUT_CSS};margin-bottom:8px;">${devs.map((d) => `<option value="${escapeHtml(d.deviceId)}">${escapeHtml(d.name || "Phone")}${d.online ? "" : " (offline)"}</option>`).join("")}</select>`;
+    let chosen = "";
+    const ok = await ecoSecretModal({
+      title: "Add phone key",
+      note: "On the phone, open the <b>https</b> link, go to Eco and tap Accept within 2 minutes. The phone then holds the key; this PC never stores it.",
+      extra: sel,
+      fields: ["Current PIN or password"],
+      okText: "Send offer",
+      submit: async ([p], m) => {
+        chosen = m.querySelector("#es-dev").value;
+        return res(lib.phoneEnroll(chosen, p));
+      },
+    });
+    if (!ok) return;
+    toast("Offer sent. Accept it on the phone.");
+    const t0 = Date.now();
+    const iv = setInterval(async () => {
+      const s = await lib.lockStatus().catch(() => null);
+      if (!s) return;
+      if (!s.enrolling && s.phoneDeviceId === chosen) {
+        clearInterval(iv);
+        toast("Phone key added");
+        refreshEcoSecurity();
+      } else if (!s.enrolling || Date.now() - t0 > 125000) {
+        clearInterval(iv);
+        toast("The phone didn't accept in time");
+        refreshEcoSecurity();
+      }
+    }, 1500);
+  }
+
+  q("eco-sec-rows").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    const { act, m } = b.dataset;
+    const enabled = !!q("eco-sec-rows").dataset.enabled;
+    if (act === "set") setMethod(m, enabled);
+    else if (act === "change") changeMethod(m);
+    else if (act === "remove") removeMethod(m);
+    else if (act === "phone") addPhone();
+  });
+  q("eco-sec-auto").addEventListener("change", async (e) => {
+    const r = await lib.lockAuto(Number(e.target.value));
+    if (r && r.error) toast(r.error);
+    refreshEcoSecurity();
+  });
+}
+
+function bindEco() {
+  const pane = _panes.eco;
+  if (!pane || ecoState.bound) return;
+  ecoState.bound = true;
+  const text = pane.querySelector("#eco-text");
+  const post = pane.querySelector("#eco-post");
+  const paste = pane.querySelector("#eco-paste");
+  const chars = pane.querySelector("#eco-chars");
+  const list = pane.querySelector("#eco-list");
+  // Huge pastes never enter the <textarea> (Chromium's textarea is the slow part:
+  // layout of 100k+ chars takes seconds to minutes). They are held as a string and
+  // posted straight from memory, shown as a chip.
+  const BIG = 20000;
+  const ph0 = text.placeholder;
+  const preview = (t) => {
+    const lines = t
+      .slice(0, 4000)
+      .split(/\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 6)
+      .map((l) => (l.length > 160 ? l.slice(0, 160) + "…" : l));
+    return lines.join("\n") + "\n…";
+  };
+  const chip = document.createElement("div");
+  chip.style.cssText =
+    "display:none;align-items:center;gap:10px;margin:8px 0 0;padding:8px 12px;border:2px solid rgba(var(--accent-rgb),0.45);border-radius:10px;font-size:12.5px;color:var(--text-secondary);";
+  const chipTxt = document.createElement("span");
+  chipTxt.style.cssText = "flex:1;";
+  const chipX = document.createElement("button");
+  chipX.type = "button";
+  chipX.className = "ghost-btn";
+  chipX.textContent = "Clear";
+  chipX.style.marginTop = "0";
+  chip.append(chipTxt, chipX);
+  pane.querySelector(".eco-composer-bar").before(chip);
+  const updateChars = () => {
+    const n = text.value.length + (ecoState.big ? ecoState.big.length : 0);
+    chars.textContent = n ? `${n.toLocaleString()} / 1,000,000` : "";
+  };
+  const setBig = (t) => {
+    ecoState.big = t.length > 1000000 ? t.slice(0, 1000000) : t;
+    chipTxt.textContent = `Large paste ready: ${ecoState.big.length.toLocaleString()} chars${t.length > 1000000 ? " (trimmed to limit)" : ""}. Press Post to send.`;
+    chip.style.display = "flex";
+    text.placeholder = preview(ecoState.big);
+    text.classList.add("has-big");
+    updateChars();
+  };
+  const clearBig = () => {
+    ecoState.big = null;
+    chip.style.display = "none";
+    text.placeholder = ph0;
+    text.classList.remove("has-big");
+    updateChars();
+  };
+  ecoState.takeBig = (t) => {
+    if (t.length <= BIG) return false;
+    setBig(t);
+    return true;
+  };
+  chipX.addEventListener("click", clearBig);
+  text.addEventListener("paste", (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const plain = cd.getData("text/plain");
+    const best = ecoBestPaste(plain, cd.getData("text/html"));
+    if (best.length > BIG) {
+      e.preventDefault();
+      setBig(best);
+      return;
+    }
+    if (best !== plain) {
+      e.preventDefault();
+      ecoInsert(text, best);
+      updateChars();
+    }
+  });
+  const send = async () => {
+    const extra = text.value.trim() ? text.value : "";
+    const v = ecoState.big
+      ? ecoState.big + (extra ? "\n" + extra : "")
+      : text.value;
+    if (!v.trim()) return;
+    post.disabled = true;
+    try {
+      await window.lanbeam.eco.add(v);
+      text.value = "";
+      clearBig();
+      text.focus();
+    } catch {
+      toast("Couldn't post");
+    } finally {
+      post.disabled = false;
+    }
+  };
+  post.addEventListener("click", send);
+  text.addEventListener("input", updateChars);
+  text.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      send();
+    }
+  });
+  paste.addEventListener("click", async () => {
+    try {
+      const rc = await window.lanbeam.eco.readClipboardRich();
+      const t = ecoBestPaste(rc.text, rc.html);
+      if (!t) {
+        toast("Clipboard is empty");
+        return;
+      }
+      if (ecoState.takeBig(t)) return;
+      text.setRangeText(t, text.selectionStart, text.selectionEnd, "end");
+      updateChars();
+      text.focus();
+    } catch {
+      toast("Couldn't read clipboard");
+    }
+  });
+  list.addEventListener("click", async (e) => {
+    const card = e.target.closest(".eco-card");
+    if (!card) return;
+    const id = card.dataset.id;
+    const c = ecoState.cards.find((x) => x.id === id);
+    if (!c) return;
+    const btn = e.target.closest("[data-act]");
+    if (!btn) {
+      if (ecoState.editing === id || e.target.closest(".eco-edit")) return;
+      if (String(window.getSelection() || "")) return;
+      const open = !card.classList.contains("open");
+      card.classList.toggle("open", open);
+      if (ecoState.editing !== id) ecoSetSnippet(card, c.text, open);
+      open ? ecoState.open.add(id) : ecoState.open.delete(id);
+      return;
+    }
+    const act = btn.dataset.act;
+    try {
+      if (act === "copy") {
+        await window.lanbeam.eco.copy(c.text);
+        toast("Copied");
+      } else if (act === "pin") {
+        await window.lanbeam.eco.update(id, { pinned: !c.pinned });
+      } else if (act === "edit") {
+        if (c.text.length > 100000)
+          toast("Too large to edit here. Copy it, delete, and repost.");
+        else ecoStartEdit(card, c);
+      } else if (act === "del") {
+        if (!btn.classList.contains("armed")) {
+          btn.classList.add("armed");
+          btn.setAttribute("data-tip", "Click again to move to Trash");
+          setTimeout(() => {
+            btn.classList.remove("armed");
+            btn.setAttribute("data-tip", "Delete");
+          }, 2500);
+        } else {
+          await window.lanbeam.eco.remove(id);
+          toast("Moved to Trash");
+        }
+      }
+    } catch {
+      toast("Action failed");
+    }
+  });
+  pane.addEventListener("contextmenu", (e) => {
+    const ta = e.target.closest(".eco-textarea");
+    if (ta) showEcoInputMenu(e, ta);
+  });
+  pane.querySelector("#eco-trash-btn").addEventListener("click", openEcoTrash);
+  pane
+    .querySelector("#eco-backup-btn")
+    .addEventListener("click", openEcoBackup);
+  const lockPass = pane.querySelector("#eco-lock-pass"),
+    lockErr = pane.querySelector("#eco-lock-err");
+  const unlock = async () => {
+    const r = await window.lanbeam.eco.unlock(lockPass.value);
+    if (r && r.error) {
+      lockErr.textContent = r.error;
+      lockPass.select();
+      return;
+    }
+    lockPass.value = "";
+    lockErr.textContent = "";
+    window.lanbeam.eco
+      .get()
+      .then(applyEco)
+      .catch(() => {});
+    refreshEcoSecurity();
+  };
+  pane.querySelector("#eco-lock-go").addEventListener("click", unlock);
+  lockPass.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") unlock();
+  });
+  pane
+    .querySelector("#eco-lock-btn")
+    .addEventListener("click", () => window.lanbeam.eco.lock());
+  pane.querySelector("#eco-lock-phone").addEventListener("click", async () => {
+    const r = await window.lanbeam.eco.phoneRequest();
+    lockErr.textContent =
+      r && r.error
+        ? r.error
+        : "Request sent. Tap Approve on your phone (https link).";
+  });
+  window.lanbeam.eco.onChanged(applyEco);
+  window.lanbeam.eco
+    .get()
+    .then(applyEco)
+    .catch(() => {});
+  refreshEcoSecurity();
+}
+
+function refreshEco() {
+  window.lanbeam.eco
+    .get()
+    .then(applyEco)
+    .catch(() => {});
+  refreshEcoSecurity();
+  const t =
+    _panes.eco &&
+    _panes.eco.querySelector(ecoState.locked ? "#eco-lock-pass" : "#eco-text");
+  if (t) requestAnimationFrame(() => t.focus());
+}
+
+// ── Horizontal scroll (wheel + mouse drag) for hidden-scrollbar bars ──────
+(function () {
+  const SEL =
+    ".explorer-quick-bar, .explorer-split-quick-bar, .explorer-breadcrumbs, .explorer-pane-path-bar, .cloud-breadcrumbs";
+  document.addEventListener(
+    "wheel",
+    (e) => {
+      const el = e.target.closest?.(SEL);
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      el.scrollLeft += d;
+      e.preventDefault();
+    },
+    { passive: false },
+  );
+
+  let drag = null;
+  let moved = false;
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const el = e.target.closest?.(SEL);
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    drag = { el, x: e.clientX, left: el.scrollLeft };
+    moved = false;
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 4) moved = true;
+    if (moved) drag.el.scrollLeft = drag.left - dx;
+  });
+  document.addEventListener("mouseup", () => {
+    drag = null;
+  });
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (moved) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = false;
+      }
+    },
+    true,
+  );
+})();
+
+// ── LBDrag: app-style drag ghost (replaces native browser drag image) ──
+const NIL_IMG = new Image();
+NIL_IMG.src =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const LBDrag = (() => {
+  let g = null,
+    raf = 0,
+    tx = 0,
+    ty = 0,
+    x = 0,
+    y = 0,
+    rot = 0,
+    lastX = 0;
+  let origin = null,
+    dropRect = null,
+    dropped = false,
+    rows = [];
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ICON_F =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+  const ICON_D =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+  const onOver = (e) => {
+    tx = e.clientX;
+    ty = e.clientY;
+  };
+  const tick = () => {
+    if (!g) return;
+    x += (tx - x) * 0.38;
+    y += (ty - y) * 0.38;
+    const vx = tx - lastX;
+    lastX = tx;
+    rot += (Math.max(-9, Math.min(9, vx * 0.45)) - rot) * 0.2;
+    g.style.transform = `translate3d(${x + 16}px,${y + 16}px,0) rotate(${rot}deg)`;
+    raf = requestAnimationFrame(tick);
+  };
+  function start(e, items, row) {
+    end(true);
+    e.dataTransfer?.setDragImage(NIL_IMG, 0, 0);
+    const first = items[0];
+    const n = items.length;
+    g = document.createElement("div");
+    g.className = "lbg";
+    g.innerHTML = `<div class="lbg-card">${n > 2 ? '<i class="lbg-layer l2"></i>' : ""}${n > 1 ? '<i class="lbg-layer l1"></i>' : ""}<div class="lbg-main"><span class="lbg-ic">${first.isDirectory ? ICON_F : ICON_D}</span><span class="lbg-name">${n > 1 ? n + " items" : escapeHtml(first.name)}</span></div>${n > 1 ? `<b class="lbg-count">${n}</b>` : ""}</div><div class="lbg-hint" data-s="none"></div>`;
+    document.body.appendChild(g);
+    tx = x = e.clientX;
+    ty = y = e.clientY;
+    lastX = tx;
+    rot = 0;
+    const r = row?.getBoundingClientRect();
+    origin = r ? { x: r.left + 20, y: r.top + r.height / 2 } : null;
+    dropped = false;
+    dropRect = null;
+    rows = row
+      ? [...row.parentElement.querySelectorAll(".explorer-row")].filter((r2) =>
+          items.some((it) => it.path === r2.getAttribute("data-item-path")),
+        )
+      : [];
+    rows.forEach((r2) => r2.classList.add("drag-source"));
+    document.documentElement.classList.add("lb-dragging");
+    document.addEventListener("dragover", onOver, true);
+    document.addEventListener("mousemove", onOver, true);
+    document.addEventListener("dragend", onEnd, true);
+    raf = requestAnimationFrame(tick);
+  }
+  function hint(state, text, el) {
+    if (!g) return;
+    const h = g.querySelector(".lbg-hint");
+    if (h.dataset.s !== state || h.textContent !== text) {
+      h.dataset.s = state;
+      h.textContent = text;
+    }
+    g.dataset.s = text ? state : "";
+  }
+  function drop(el) {
+    if (!g) return;
+    dropped = true;
+    const r = el?.getBoundingClientRect?.();
+    dropRect = r
+      ? {
+          x: r.left + Math.min(r.width / 2, 120),
+          y: r.top + Math.min(r.height / 2, 24),
+        }
+      : null;
+  }
+  function onEnd() {
+    end(false);
+  }
+  function end(immediate) {
+    document.removeEventListener("dragover", onOver, true);
+    document.removeEventListener("mousemove", onOver, true);
+    document.removeEventListener("dragend", onEnd, true);
+    document.documentElement.classList.remove("lb-dragging");
+    rows.forEach((r2) => r2.classList.remove("drag-source"));
+    rows = [];
+    cancelAnimationFrame(raf);
+    const el = g;
+    g = null;
+    if (!el) return;
+    if (immediate || reduce()) return el.remove();
+    const to = dropped ? dropRect : origin;
+    el.classList.add(dropped ? "lbg-drop" : "lbg-cancel");
+    if (to)
+      el.style.transform = `translate3d(${to.x}px,${to.y}px,0) scale(${dropped ? 0.4 : 0.9})`;
+    setTimeout(() => el.remove(), 320);
+  }
+  return { start, hint, drop, end };
+})();
+
+// ── Pointer-based split drag (no native HTML5 DnD => no OS drag cursor/square) ──
+function beginSplitPointerDrag(e0, side, item, row) {
+  const sx = e0.clientX,
+    sy = e0.clientY;
+  const paneState =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  let active = false,
+    dragItems = [],
+    tgt = null;
+  let prefetch = null,
+    prefetchPath = null,
+    waiting = false,
+    handedOff = false,
+    warnedBig = false,
+    mouseDown = true;
+  const clearMarks = () =>
+    document
+      .querySelectorAll(
+        ".explorer-row.drop-target, .path-crumb.drop-target, .explorer-pane.drag-over",
+      )
+      .forEach((n) => n.classList.remove("drop-target", "drag-over"));
+  const resolve = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const paneEl = el?.closest('[id^="explorer-pane-"]');
+    if (!paneEl) return null;
+    const pSide = paneEl.id.endsWith("left") ? "left" : "right";
+    const same = pSide === side;
+    const pState =
+      pSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+    const crumb = el.closest(".path-crumb[data-drop-path]");
+    if (crumb && same)
+      return {
+        kind: "crumb",
+        el: crumb,
+        pSide,
+        same,
+        dest: crumb.dataset.dropPath,
+        name: crumb.textContent,
+      };
+    const r = el.closest(".explorer-row");
+    if (r) {
+      const it = pState.items.find(
+        (i) => i.path === r.getAttribute("data-item-path"),
+      );
+      if (
+        it &&
+        it.isDirectory &&
+        !(same && dragItems.some((d) => d.path === it.path))
+      )
+        return {
+          kind: "folder",
+          el: r,
+          pSide,
+          same,
+          dest: it.path,
+          name: it.name,
+        };
+    }
+    if (!same)
+      return {
+        kind: "pane",
+        el: paneEl,
+        pSide,
+        same,
+        dest: null,
+        name: "this folder",
+      };
+    return { kind: "none", el: paneEl, pSide, same };
+  };
+  const onMove = (m) => {
+    if (!active) {
+      if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return;
+      active = true;
+      dragItems = paneState.selectedPaths.has(item.path)
+        ? paneState.items.filter((it) => paneState.selectedPaths.has(it.path))
+        : [item];
+      document._splitDrag = {
+        side,
+        deviceId: paneState.deviceId,
+        paths: dragItems.map((d) => d.path),
+      };
+      window.getSelection()?.removeAllRanges();
+      LBDrag.start(m, dragItems, row);
+    }
+    m.preventDefault();
+    const out =
+      m.clientX <= 1 ||
+      m.clientY <= 1 ||
+      m.clientX >= innerWidth - 1 ||
+      m.clientY >= innerHeight - 1;
+    const near =
+      m.clientX <= 60 ||
+      m.clientY <= 60 ||
+      m.clientX >= innerWidth - 60 ||
+      m.clientY >= innerHeight - 60;
+    const isFtpSrc = String(paneState.deviceId || "").startsWith("ftp");
+    const fileItems = dragItems.filter((d) => !d.isDirectory);
+    const handoff = (paths) => {
+      if (handedOff) return;
+      handedOff = true;
+      window.removeEventListener("mousemove", onMove, true);
+      window.removeEventListener("mouseup", onUp, true);
+      clearMarks();
+      document._splitDrag = null;
+      LBDrag.end(true);
+      const swallow = (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      window.addEventListener("click", swallow, true);
+      setTimeout(() => window.removeEventListener("click", swallow, true), 300);
+      window.lanbeam?.app?.startDrag(paths.length === 1 ? paths[0] : paths);
+    };
+    if (!isFtpSrc) {
+      if (out && fileItems.length) return handoff(fileItems.map((d) => d.path));
+    } else if (dragItems.length === 1 && fileItems.length === 1) {
+      const f = fileItems[0];
+      if (
+        near &&
+        !prefetch &&
+        (f.size || 0) <= 1024 * 1024 * 1024 &&
+        window.lanbeam?.app?.prefetchDrag
+      ) {
+        prefetch = window.lanbeam.app.prefetchDrag(f.path).then((p) => {
+          prefetchPath = p;
+          return p;
+        });
+      }
+      if (near && (f.size || 0) > 1024 * 1024 * 1024 && !warnedBig) {
+        warnedBig = true;
+        toast("Too large to drag out — use Transfer");
+      }
+      if (out && prefetch) {
+        if (prefetchPath) return handoff([prefetchPath]);
+        if (!waiting) {
+          waiting = true;
+          prefetch.then((p) => {
+            if (waiting && mouseDown && !handedOff) {
+              if (p) handoff([p]);
+              else {
+                toast("Couldn't prepare file for drag");
+                LBDrag.end(false);
+              }
+            }
+          });
+        }
+        LBDrag.hint("copy", "Preparing file…");
+        return;
+      }
+      if (!out) waiting = false;
+    }
+    clearMarks();
+    tgt = resolve(m.clientX, m.clientY);
+    if (!tgt || tgt.kind === "none") {
+      LBDrag.hint("none", tgt ? "Drop on a folder" : "");
+      return;
+    }
+    if (tgt.kind === "pane") tgt.el.classList.add("drag-over");
+    else tgt.el.classList.add("drop-target");
+    LBDrag.hint(
+      tgt.same ? "move" : "copy",
+      (tgt.same ? "Move to " : "Copy to ") + tgt.name,
+    );
+  };
+  const onUp = async () => {
+    mouseDown = false;
+    window.removeEventListener("mousemove", onMove, true);
+    window.removeEventListener("mouseup", onUp, true);
+    if (!active) return;
+    if (waiting) {
+      waiting = false;
+      clearMarks();
+      document._splitDrag = null;
+      return LBDrag.end(false);
+    }
+    const swallow = (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    window.addEventListener("click", swallow, true);
+    setTimeout(() => window.removeEventListener("click", swallow, true), 0);
+    const t = tgt;
+    clearMarks();
+    document._splitDrag = null;
+    if (!t || t.kind === "none") return LBDrag.end(false);
+    LBDrag.drop(t.el);
+    LBDrag.end(false);
+    const tState =
+      t.pSide === "left" ? explorerState.splitLeft : explorerState.splitRight;
+    try {
+      if (t.same) {
+        const res = await window.lanbeam.explorer.moveItems({
+          sourcePaths: dragItems.map((d) => d.path),
+          destDir: t.dest,
+        });
+        toast(res?.ok ? "Moved" : res?.error || "Move failed");
+        paneState.selectedPaths.clear();
+        updateSplitSelectionUI(side);
+        await loadSplitPaneDirectory(
+          side,
+          paneState.deviceId,
+          paneState.currentPath,
+        );
+        if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+      } else {
+        const targetDir =
+          t.dest ||
+          tState.currentPath ||
+          (tState.deviceId?.startsWith("ftp-") ? "/" : "C:\\");
+        await runSplitTransferBatch(
+          dragItems,
+          paneState.deviceId,
+          tState.deviceId,
+          targetDir,
+          t.pSide,
+        );
+      }
+    } catch (err) {
+      toast(err.message || "Drop failed");
+    }
+  };
+  window.addEventListener("mousemove", onMove, true);
+  window.addEventListener("mouseup", onUp, true);
+}
+
+// ── Single-pane phone (FTP) file -> drag out to other apps ──
+function beginFtpOutDrag(e0, item, row) {
+  const sx = e0.clientX,
+    sy = e0.clientY;
+  let active = false,
+    prefetch = null,
+    prefetchPath = null,
+    waiting = false,
+    done = false,
+    mouseDown = true,
+    warned = false;
+  const cleanup = () => {
+    done = true;
+    window.removeEventListener("mousemove", onMove, true);
+    window.removeEventListener("mouseup", onUp, true);
+  };
+  const swallowClick = () => {
+    const sw = (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    window.addEventListener("click", sw, true);
+    setTimeout(() => window.removeEventListener("click", sw, true), 300);
+  };
+  const handoff = (p) => {
+    if (done) return;
+    cleanup();
+    LBDrag.end(true);
+    swallowClick();
+    window.lanbeam?.app?.startDrag(p);
+  };
+  const onMove = (m) => {
+    if (!active) {
+      if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return;
+      active = true;
+      window.getSelection()?.removeAllRanges();
+      LBDrag.start(m, [item], row);
+    }
+    m.preventDefault();
+    const near =
+      m.clientX <= 60 ||
+      m.clientY <= 60 ||
+      m.clientX >= innerWidth - 60 ||
+      m.clientY >= innerHeight - 60;
+    const out =
+      m.clientX <= 1 ||
+      m.clientY <= 1 ||
+      m.clientX >= innerWidth - 1 ||
+      m.clientY >= innerHeight - 1;
+    const size = item.size || 0;
+    if (near && size > 1024 * 1024 * 1024) {
+      if (!warned) {
+        warned = true;
+        toast("Too large to drag out — use Transfer");
+      }
+      return;
+    }
+    if (near && !prefetch && window.lanbeam?.app?.prefetchDrag) {
+      prefetch = window.lanbeam.app.prefetchDrag(item.path).then((p) => {
+        prefetchPath = p;
+        return p;
+      });
+    }
+    if (out && prefetch) {
+      if (prefetchPath) return handoff(prefetchPath);
+      if (!waiting) {
+        waiting = true;
+        prefetch.then((p) => {
+          if (waiting && mouseDown && !done) {
+            if (p) handoff(p);
+            else {
+              toast("Couldn't prepare file for drag");
+              cleanup();
+              LBDrag.end(false);
+            }
+          }
+        });
+      }
+      LBDrag.hint("copy", "Preparing file…");
+    } else if (!out) {
+      waiting = false;
+      LBDrag.hint("none", "");
+    }
+  };
+  const onUp = () => {
+    mouseDown = false;
+    waiting = false;
+    cleanup();
+    if (!active) return;
+    swallowClick();
+    LBDrag.end(false);
+  };
+  window.addEventListener("mousemove", onMove, true);
+  window.addEventListener("mouseup", onUp, true);
 }

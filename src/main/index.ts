@@ -14,7 +14,7 @@ import { RcloneService } from './rclone-service';
  *   5. Open the main window; register IPC handlers.
  *   6. If --benchmark flag: run benchmark and exit.
  */
-import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, dialog, screen, powerSaveBlocker, powerMonitor, Notification } from 'electron';
+import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, dialog, screen, powerSaveBlocker, powerMonitor, Notification, clipboard } from 'electron';
 import * as path from 'path';
 import { promises as fs } from 'fs';
 import * as http from 'http';
@@ -22,6 +22,7 @@ import { randomBytes } from 'crypto';
 import QRCode from 'qrcode';
 import os from 'os';
 import { StateStore } from './store';
+import { EcoBoard } from './eco';
 import { explorerService } from './explorer-service';
 import { MdnsService } from './mdns';
 import { PairingManager } from './pairing';
@@ -94,6 +95,7 @@ let mdns: MdnsService | null = null;
 let orchestrator: TransferOrchestrator | null = null;
 let pairManager: PairingManager | null = null;
 let store: StateStore | null = null;
+let eco: EcoBoard | null = null;
 let httpPort = 0;
 let serverReady: Promise<void> = Promise.resolve(); // resolves once HTTP/HTTPS URLs are final
 let baseUrl = '';
@@ -158,7 +160,7 @@ async function createWindow() {
         ? {
             color: 'rgba(0, 0, 0, 0)',
             symbolColor: 'rgba(0, 0, 0, 0)',
-            height: 32,
+            height: 46,
           }
         : undefined,
     webPreferences: {
@@ -170,13 +172,13 @@ async function createWindow() {
   });
 
   mainWindow.removeMenu();
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.once('ready-to-show', () => {
+    applyUiScale(mainWindow, store?.settings?.uiScale as UiScaleChoice | undefined);
+    mainWindow?.show();
+  });
 
   await mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   if (process.env.NODE_ENV === 'development') mainWindow.webContents.openDevTools({ mode: 'detach' });
-
-  // Apply UI scaling for high-DPI panels (4K / 2K). Safe no-op on 1080p.
-  applyUiScale(mainWindow, store?.settings?.uiScale as UiScaleChoice | undefined);
 
   // Re-apply when the user moves the window between monitors with different DPI,
   // or when the OS display metrics change (resolution / scale slider).
@@ -362,6 +364,70 @@ function registerIpc() {
   // single stream (how PC→phone sends work today), then as 6 parallel range
   // lanes (what multi-lane would buy). Loopback-only: this is the engine
   // ceiling; the over-the-air number comes from the phone's speed test card.
+  // Eco — shared text board
+  ipcMain.handle('eco:get', () => eco!.snapshot());
+  ipcMain.handle('eco:add', (_e, text: string) => eco!.add(String(text ?? ''), os.hostname(), store!.localDeviceId));
+  ipcMain.handle('eco:update', (_e, id: string, patch: { text?: string; pinned?: boolean }) => eco!.update(String(id), patch || {}));
+  ipcMain.handle('eco:remove', (_e, id: string) => eco!.remove(String(id)));
+  ipcMain.handle('eco:copy', (_e, text: string) => { clipboard.writeText(String(text ?? '')); return true; });
+  ipcMain.handle('eco:read-clipboard', () => clipboard.readText());
+  ipcMain.handle('eco:read-clipboard-rich', () => ({ text: clipboard.readText(), html: clipboard.readHTML() }));
+  ipcMain.handle('eco:trash', () => eco!.trash());
+  ipcMain.handle('eco:restore', (_e, id: string) => eco!.restore(String(id)));
+  ipcMain.handle('eco:purge', (_e, id: string) => eco!.purge(String(id)));
+  ipcMain.handle('eco:take-recovered', () => (eco!.degraded ? -1 : eco!.takeRecovered()));
+  ipcMain.handle('eco:backup-now', () => { eco!.backupNow(); return true; });
+  ipcMain.handle('eco:export', async (_e, pass: string) => {
+    try {
+      if (!pass || String(pass).length < 8) return { error: 'Passphrase must be at least 8 characters' };
+      const d = new Date();
+      const name = `lanbeam-eco-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.ecobak`;
+      const r = await dialog.showSaveDialog(mainWindow!, { defaultPath: name, filters: [{ name: 'Eco backup', extensions: ['ecobak'] }] });
+      if (r.canceled || !r.filePath) return { canceled: true };
+      await fs.writeFile(r.filePath, eco!.exportEncrypted(String(pass)));
+      return { ok: true, path: r.filePath };
+    } catch (err: any) { return { error: String(err?.message || err) }; }
+  });
+  ipcMain.handle('eco:import', async (_e, pass: string) => {
+    try {
+      const r = await dialog.showOpenDialog(mainWindow!, { properties: ['openFile'], filters: [{ name: 'Eco backup', extensions: ['ecobak'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      const res = eco!.importEncrypted(await fs.readFile(r.filePaths[0]), String(pass ?? ''));
+      return { ok: true, ...res };
+    } catch (err: any) { return { error: String(err?.message || err) }; }
+  });
+  const ecoLockOp = (fn: () => void) => { try { fn(); return { ok: true }; } catch (e: any) { return { error: String(e?.message || e) }; } };
+  ipcMain.handle('eco:lock-status', () => eco!.lockStatus());
+  ipcMain.handle('eco:lock-unlock', (_e, pass: string) => ecoLockOp(() => eco!.unlock(String(pass ?? ''))));
+  ipcMain.handle('eco:lock-now', () => { eco!.lock(); return true; });
+  const ecoType = (t: unknown): 'pin' | 'password' => { if (t !== 'pin' && t !== 'password') throw new Error('Bad method'); return t; };
+  ipcMain.handle('eco:lock-enable', (_e, type: string, secret: string) => ecoLockOp(() => eco!.enableLock(ecoType(type), String(secret ?? ''))));
+  ipcMain.handle('eco:lock-add', (_e, type: string, secret: string, proof: string) => ecoLockOp(() => eco!.addMethod(ecoType(type), String(secret ?? ''), String(proof ?? ''))));
+  ipcMain.handle('eco:lock-remove', (_e, type: string, proof: string) => ecoLockOp(() => {
+    if (type !== 'pin' && type !== 'password' && type !== 'phone') throw new Error('Bad method');
+    eco!.removeMethod(type, String(proof ?? ''));
+  }));
+  ipcMain.handle('eco:lock-change', (_e, type: string, oldSecret: string, next: string) => ecoLockOp(() => eco!.changeSecret(ecoType(type), String(oldSecret ?? ''), String(next ?? ''))));
+  ipcMain.handle('eco:phone-devices', () => store!.pairedDevices.filter(d => d.kind !== 'desktop').sort((a, b) => b.lastSeen - a.lastSeen).map(d => ({ deviceId: d.deviceId, name: d.name, online: !!d.online })));
+  ipcMain.handle('eco:phone-enroll', (_e, deviceId: string, proof: string) => ecoLockOp(() => {
+    const d = store!.pairedDevices.find(x => x.deviceId === String(deviceId));
+    if (!d) throw new Error('Phone not found');
+    eco!.startEnroll(d.deviceId, d.name, String(proof ?? ''));
+  }));
+  ipcMain.handle('eco:phone-cancel', () => { eco!.cancelEnroll(); return true; });
+  ipcMain.handle('eco:phone-request', () => ecoLockOp(() => eco!.requestPhoneUnlock()));
+  ipcMain.handle('eco:lock-auto', (_e, min: number) => ecoLockOp(() => eco!.setAutoLock(Number(min))));
+  ipcMain.handle('eco:mirror-status', () => eco!.mirrorStatus());
+  ipcMain.handle('eco:mirror-pick', async () => {
+    const r = await dialog.showOpenDialog(mainWindow!, { properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled || !r.filePaths[0] ? '' : r.filePaths[0];
+  });
+  ipcMain.handle('eco:mirror-set', (_e, dir: string, pass?: string) => {
+    if (dir && !pass && !eco!.mirrorStatus().hasPassphrase) return { error: 'Set a passphrase (8+ chars)' };
+    if (pass && String(pass).length < 8) return { error: 'Passphrase must be at least 8 characters' };
+    return eco!.setMirror(String(dir || ''), pass ? String(pass) : undefined);
+  });
+
   ipcMain.handle('speedtest:run', async () => {
     if (!httpPort) throw new Error('local server not started');
     const TOTAL = 32 * 1024 * 1024;
@@ -426,6 +492,61 @@ function registerIpc() {
   ipcMain.handle('speedtest:stop', () => {
     lanSpeedtestService?.abort();
     return { ok: true };
+  });
+
+  // Drag-out of phone (FTP) files: download to a temp dir first so the OS gets a real local file.
+  const DRAG_PREFIX = 'lanbeam-drag-';
+  const cleanupDragTemp = async (maxAgeMs: number) => {
+    try {
+      const base = os.tmpdir();
+      for (const name of await fs.readdir(base)) {
+        if (!name.startsWith(DRAG_PREFIX)) continue;
+        const full = path.join(base, name);
+        try {
+          const st = await fs.stat(full);
+          if (maxAgeMs === 0 || Date.now() - st.mtimeMs > maxAgeMs) await fs.rm(full, { recursive: true, force: true });
+        } catch {}
+      }
+    } catch {}
+  };
+  cleanupDragTemp(0).catch(() => {});
+  app.on('will-quit', () => {
+    try {
+      const base = os.tmpdir();
+      for (const name of require('fs').readdirSync(base)) {
+        if (name.startsWith(DRAG_PREFIX)) require('fs').rmSync(path.join(base, name), { recursive: true, force: true });
+      }
+    } catch {}
+  });
+  const dragPrefetch = new Map<string, Promise<string>>();
+  ipcMain.handle('app:prefetch-drag', async (_e, remotePath: string) => {
+    try {
+      if (typeof remotePath !== 'string' || !/^ftp:\/\/[^/]+\//.test(remotePath)) return null;
+      const existing = dragPrefetch.get(remotePath);
+      if (existing) return await existing;
+      const job = (async () => {
+        await cleanupDragTemp(60 * 60 * 1000);
+        const deviceId = remotePath.match(/^ftp:\/\/([^/]+)/)![1];
+        const tmp = await fs.mkdtemp(path.join(os.tmpdir(), DRAG_PREFIX));
+        try {
+          const fileName = path.posix.basename(remotePath.replace(/^ftp:\/\/[^/]+/, '')) || 'file';
+          await explorerService.downloadFtpItem(deviceId, remotePath, tmp, undefined, { targetFileName: fileName });
+          const files = await fs.readdir(tmp);
+          if (files.length !== 1) throw new Error('Unexpected download result');
+          return path.join(tmp, files[0]);
+        } catch (err) {
+          await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+          throw err;
+        }
+      })();
+      dragPrefetch.set(remotePath, job);
+      job.catch(() => dragPrefetch.delete(remotePath));
+      setTimeout(() => dragPrefetch.delete(remotePath), 10 * 60 * 1000);
+      return await job;
+    } catch (err: any) {
+      log.error('Drag prefetch failed:', err);
+      return null;
+    }
   });
 
   // startDrag MUST be synchronous — use ipcMain.on + event.sender.startDrag
@@ -797,6 +918,7 @@ function registerIpc() {
     conflictAction?: 'overwrite' | 'skip' | 'rename' | 'merge';
     targetFileName?: string;
     absentFilesOnly?: string[];
+    deleteSource?: boolean;
   }) => {
     console.log('[IPC explorer:transfer] requested:', opts);
     if (opts.conflictAction === 'skip') {
@@ -936,6 +1058,45 @@ function registerIpc() {
         } else {
           await fs.cp(opts.sourcePath, dest, { recursive: true });
         }
+        explorerService.invalidateDirCache(safeTargetDir);
+      }
+      // 4. FTP -> FTP (same or different server): relay via temp, or server-side rename for same-device move
+      else {
+        const srcRemote = opts.sourcePath.replace(/^ftp:\/\/[^/]+/, '') || '/';
+        const dstDir = (opts.targetDir.replace(/^ftp:\/\/[^/]+/, '') || '/').replace(/\/+$/, '') || '/';
+        const destRemote = `${dstDir === '/' ? '' : dstDir}/${fileName}`;
+        if (opts.deleteSource && opts.sourceDeviceId === opts.targetDeviceId) {
+          if (destRemote === srcRemote) return { ok: true, skipped: true };
+          if (destRemote.startsWith(srcRemote + '/')) throw new Error('Cannot move a folder into itself');
+          await ftpOp(opts.sourcePath, (c, remote) => c.renameRemote(remote, destRemote));
+          opts.deleteSource = false;
+        } else {
+          const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'lanbeam-ftpx-'));
+          try {
+            if (knownTotal > 0) knownTotal *= 2;
+            const dl = await explorerService.downloadFtpItem(opts.sourceDeviceId, opts.sourcePath, tmp, emitProgress, { targetFileName: fileName });
+            if (dl?.skippedFiles?.length) {
+              skippedInfo = dl.skippedFiles;
+              opts.deleteSource = false;
+            }
+            await explorerService.uploadToFtp(opts.targetDeviceId, path.join(tmp, fileName), opts.targetDir, emitProgress, {
+              targetFileName: fileName,
+              absentFilesOnly: opts.absentFilesOnly,
+              conflictAction: opts.conflictAction,
+            });
+          } finally {
+            await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
+          }
+        }
+      }
+
+      if (!opts.targetDeviceId.startsWith('ftp-')) explorerService.invalidateDirCache(safeTargetDir);
+      if (opts.deleteSource && !skippedInfo?.length) {
+        if (opts.sourceDeviceId.startsWith('ftp-')) await ftpOp(opts.sourcePath, (c, remote) => c.removePath(remote));
+        else {
+          await shell.trashItem(opts.sourcePath);
+          explorerService.invalidateDirCache(path.dirname(opts.sourcePath));
+        }
       }
 
       const durationMs = Math.max(50, Date.now() - startTime);
@@ -1009,9 +1170,82 @@ function registerIpc() {
     }
   });
 
+  const ftpOp = async <T>(fullPath: string, fn: (c: any, remote: string, deviceId: string) => Promise<T>): Promise<T> => {
+    const rest = fullPath.slice(6);
+    const slash = rest.indexOf('/');
+    if (slash < 0) throw new Error('Invalid FTP path');
+    const deviceId = rest.slice(0, slash);
+    const client = explorerService.createFtpClient(deviceId);
+    if (!client) throw new Error('FTP device not connected');
+    try {
+      return await fn(client, rest.slice(slash), deviceId);
+    } finally {
+      client.closeAll();
+    }
+  };
+
+  ipcMain.handle('explorer:move', async (_e, opts: { sourcePaths: string[]; destDir: string }) => {
+    try {
+      if (opts?.sourcePaths?.length && opts.destDir && !String(opts.destDir).startsWith('ftp://')) {
+        let moved = 0;
+        const errors: string[] = [];
+        await fs.mkdir(opts.destDir, { recursive: true }).catch(() => {});
+        for (const src of opts.sourcePaths) {
+          try {
+            const dest = path.join(opts.destDir, path.basename(src));
+            if (path.resolve(dest) === path.resolve(src)) continue;
+            const rel = path.relative(path.resolve(src), path.resolve(dest));
+            if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('Cannot move a folder into itself');
+            try {
+              await fs.rename(src, dest);
+            } catch (e: any) {
+              if (e?.code !== 'EXDEV') throw e;
+              await fs.cp(src, dest, { recursive: true });
+              await fs.rm(src, { recursive: true, force: true });
+            }
+            explorerService.invalidateDirCache(path.dirname(src));
+            moved++;
+          } catch (err: any) {
+            errors.push(err?.message || 'Move failed');
+          }
+        }
+        explorerService.invalidateDirCache(opts.destDir);
+        return { ok: errors.length === 0, moved, error: errors[0] };
+      }
+      if (!opts?.sourcePaths?.length || !String(opts.destDir || '').startsWith('ftp://')) return { ok: false, error: 'Invalid move' };
+      let moved = 0;
+      const errors: string[] = [];
+      for (const src of opts.sourcePaths) {
+        try {
+          await ftpOp(src, async (c, remote, dev) => {
+            let dest = opts.destDir.replace(/^ftp:\/\/[^/]+/, '').replace(/\/+$/, '');
+            if (!opts.destDir.startsWith(`ftp://${dev}/`)) throw new Error('Cannot move across devices');
+            dest = `${dest}/${path.posix.basename(remote)}`;
+            if (dest === remote) return;
+            if (dest.startsWith(remote + '/')) throw new Error('Cannot move a folder into itself');
+            await c.renameRemote(remote, dest);
+          });
+          moved++;
+        } catch (err: any) {
+          errors.push(err?.message || 'Move failed');
+        }
+      }
+      return { ok: errors.length === 0, moved, error: errors[0] };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Move failed' };
+    }
+  });
+
   ipcMain.handle('explorer:rename', async (_e, opts: { targetPath: string; newName: string }) => {
     if (!opts?.targetPath || !opts?.newName) return { ok: false, error: 'Missing path or name' };
     try {
+      if (opts.targetPath.startsWith('ftp://')) {
+        return await ftpOp(opts.targetPath, async (c, remote, dev) => {
+          const to = path.posix.join(path.posix.dirname(remote), path.posix.basename(opts.newName));
+          await c.renameRemote(remote, to);
+          return { ok: true, newPath: `ftp://${dev}${to}` };
+        });
+      }
       const dest = path.join(path.dirname(opts.targetPath), path.basename(opts.newName));
       await fs.rename(opts.targetPath, dest);
       explorerService.invalidateDirCache(path.dirname(opts.targetPath));
@@ -1026,20 +1260,7 @@ function registerIpc() {
     if (!targetPath) return { ok: false, error: 'Missing path' };
     try {
       if (targetPath.startsWith('ftp://')) {
-        const rest = targetPath.slice(6);
-        const slash = rest.indexOf('/');
-        if (slash < 0) return { ok: false, error: 'Invalid FTP path' };
-        const deviceId = rest.slice(0, slash);
-        const remotePath = rest.slice(slash);
-        const fcfg = (explorerService as any).ftpConfigs?.get(deviceId);
-        if (!fcfg) return { ok: false, error: 'FTP device not connected' };
-        const { SimpleFtpClient } = await import('./ftp-client.js');
-        const client = new SimpleFtpClient(fcfg);
-        try {
-          await client.deleteRemote(remotePath);
-        } finally {
-          client.closeAll();
-        }
+        await ftpOp(targetPath, (c, remote) => c.removePath(remote));
         return { ok: true };
       }
       await shell.trashItem(targetPath);
@@ -1054,6 +1275,14 @@ function registerIpc() {
   ipcMain.handle('explorer:mkdir', async (_e, opts: { parentPath: string; folderName: string }) => {
     if (!opts?.parentPath || !opts?.folderName) return { ok: false, error: 'Missing path or folder name' };
     try {
+      if (opts.parentPath.startsWith('ftp://')) {
+        const base = opts.parentPath.endsWith('/') ? opts.parentPath : opts.parentPath + '/';
+        return await ftpOp(base, async (c, remote, dev) => {
+          const to = path.posix.join(remote, path.posix.basename(opts.folderName));
+          await c.makeDir(to);
+          return { ok: true, path: `ftp://${dev}${to}` };
+        });
+      }
       const dest = path.join(opts.parentPath, path.basename(opts.folderName));
       await fs.mkdir(dest, { recursive: true });
       explorerService.invalidateDirCache(opts.parentPath);
@@ -1344,6 +1573,11 @@ async function boot() {
 
   // Window + IPC go up NOW; state:get awaits serverReady so the renderer
   // never sees an empty port/URL while cert gen / bind is still running.
+  eco = new EcoBoard(store!);
+  eco.on('changed', (snap) => mainWindow?.webContents.send('eco:changed', snap));
+  powerMonitor.on('lock-screen', () => eco?.lock());
+  powerMonitor.on('suspend', () => eco?.lock());
+
   let markReady!: () => void;
   serverReady = new Promise<void>(r => { markReady = r; });
   registerIpc();
@@ -1354,6 +1588,7 @@ async function boot() {
     hostname: lanIp,
     pairManager,
     store,
+    eco: eco!,
     orchestrator,
     downloadDir: DOWNLOAD_DIR,
     getDownloadDir: currentDownloadDir,
@@ -1566,6 +1801,9 @@ if (process.argv.includes('--benchmark')) {
           } catch {}
           httpClose = null;
         }
+
+        // 4b. Final Eco snapshot + clean DB close (checkpoints the WAL).
+        try { eco?.close(); } catch {}
 
         // 5. Remove tray icon so it disappears immediately.
         try { tray?.destroy(); tray = null; } catch {}

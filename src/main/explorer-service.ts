@@ -306,6 +306,11 @@ class ExplorerService {
     this.phoneVirtualDrives.delete(deviceId);
   }
 
+  createFtpClient(deviceId: string): SimpleFtpClient | null {
+    const cfg = this.ftpConfigs.get(deviceId);
+    return cfg ? new SimpleFtpClient(cfg) : null;
+  }
+
   registerFtpDevice(id: string, name: string, config: FtpConfig): void {
     this.ftpConfigs.set(id, { ...config, name });
   }

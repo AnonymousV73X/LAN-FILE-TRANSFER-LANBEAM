@@ -109,15 +109,16 @@
             data-tip="Stream Vault (FTP Media Stream)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 5.5Q4 2.2 6.8 3.9L18.2 10.3Q21 12 18.2 13.7L6.8 20.1Q4 21.8 4 18.5Z" stroke-linejoin="round" />
+              <path d="M4 5.5Q4 2.2 6.8 3.9L18.2 10.3Q21 12 18.2 13.7L6.8 20.1Q4 21.8 4 18.5Z"
+                stroke-linejoin="round" />
             </svg>
           </button>
-          <button class="nav-item" data-view="devices" aria-label="Devices" data-tip="Devices">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+          <button class="nav-item" data-view="eco" aria-label="Eco" data-tip="Eco (Shared Text)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"
               stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-              <line x1="12" y1="17" x2="12" y2="21" />
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <line x1="8" y1="9" x2="16" y2="9" />
+              <line x1="8" y1="13" x2="13" y2="13" />
             </svg>
           </button>
           <button class="nav-item" data-view="history" id="nav-history-btn" style="display:none" aria-label="History"
@@ -272,6 +273,7 @@
             <div class="explorer-table-header">
               <span class="col-check"></span>
               <span class="col-name">Name</span>
+              <span class="sort-pill" data-tip="Sort by date">Date</span>
               <span class="col-size">Size</span>
             </div>
             <div class="explorer-list" id="explorer-left-list"></div>
@@ -338,6 +340,7 @@
             <div class="explorer-table-header">
               <span class="col-check"></span>
               <span class="col-name">Name</span>
+              <span class="sort-pill" data-tip="Sort by date">Date</span>
               <span class="col-size">Size</span>
             </div>
             <div class="explorer-list" id="explorer-right-list"></div>
@@ -438,57 +441,49 @@
       <section class="transfer-section" id="transfer-section" style="display:none"></section>
     </template>
 
-    <template id="view-devices">
-      <section class="page">
-        <div class="page-head-row">
+    <template id="view-eco">
+      <div class="eco-page">
+        <div class="st-topbar">
           <div>
-            <h2 class="page-title">Devices</h2>
-            <p class="page-sub">Paired devices on this LAN. Click a device to send files.</p>
+            <h2 class="page-title">Eco</h2>
+            <p class="page-sub">Shared text board. Paste on one device, copy on another. LAN only.</p>
+            <p class="page-sub" style="margin-top:2px;font-size:12px;opacity:.6;">Anyone connected via the web portal
+              can see Eco cards. Lock Eco in Settings.</p>
           </div>
-          <button type="button" class="ghost-btn" id="clear-offline-btn"
-            data-tip="Remove every offline device from the list">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
-            <span>Clear offline</span>
-          </button>
-        </div>
-        <div class="device-cards" id="device-cards-page">
-          <div class="device-card" style="opacity:.5;pointer-events:none">
-            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
-              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
-              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
-            </div>
-          </div>
-          <div class="device-card" style="opacity:.5;pointer-events:none">
-            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
-              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
-              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
-            </div>
-          </div>
-          <div class="device-card" style="opacity:.5;pointer-events:none">
-            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
-              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
-              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
-            </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="ghost-btn" id="eco-lock-btn" style="margin-top:0;display:none">Lock</button>
+            <button type="button" class="ghost-btn" id="eco-trash-btn" style="margin-top:0">Trash</button>
+            <button type="button" class="ghost-btn" id="eco-backup-btn" style="margin-top:0">Backup</button>
+            <span class="eco-count" id="eco-count">0 items</span>
           </div>
         </div>
-        <h3 class="page-subtitle">Discovered Peers</h3>
-        <div class="device-cards" id="peer-cards-page">
-          <div class="device-card" style="opacity:.5;pointer-events:none">
-            <div class="device-icon skeleton-shimmer" style="width:40px;height:40px;border-radius:50%"></div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-left:12px">
-              <div class="skeleton-shimmer" style="height:13px;width:50%;border-radius:4px"></div>
-              <div class="skeleton-shimmer" style="height:10px;width:35%;border-radius:4px"></div>
-            </div>
+        <div class="eco-composer">
+          <textarea id="eco-text" class="eco-textarea" maxlength="1000000" spellcheck="false"
+            placeholder="Type or paste text, links, notes…  (Ctrl+Enter to post)"></textarea>
+          <div class="eco-composer-bar">
+            <button type="button" class="ghost-btn" id="eco-paste">Paste</button>
+            <span class="eco-hint" id="eco-chars"></span>
+            <button type="button" class="eco-post-btn" id="eco-post">Post</button>
           </div>
         </div>
-      </section>
+        <div class="eco-lock" id="eco-lock" hidden>
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          <h3>Eco is locked</h3>
+          <p>Enter your password to view and post.</p>
+          <input type="password" id="eco-lock-pass" autocomplete="off" placeholder="Password" />
+          <div class="eco-lock-err" id="eco-lock-err"></div>
+          <button type="button" class="eco-post-btn" id="eco-lock-go">Unlock</button>
+          <button type="button" class="ghost-btn" id="eco-lock-phone" style="margin-top:0;display:none">Unlock with
+            phone</button>
+        </div>
+        <div class="eco-list" id="eco-list"></div>
+        <div class="eco-empty" id="eco-empty">Nothing here yet. Post something and it shows up on every paired device.
+        </div>
+      </div>
     </template>
 
     <template id="view-history">
@@ -573,7 +568,8 @@
             <div class="custom-dropdown" id="dropdown-st-target" data-value="">
               <button type="button" class="dropdown-trigger" style="min-width: 280px;">
                 <span class="dropdown-selected" id="st-target-selected-name">Detecting targets...</span>
-                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="dropdown-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                  stroke-width="2">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
@@ -623,9 +619,11 @@
           <div class="st-gauge-box">
             <svg class="st-gauge-svg" viewBox="0 0 320 220" width="320" height="220">
               <!-- Background Arc (track) -->
-              <path class="st-gauge-bg-arc" d="M 40 180 A 120 120 0 1 1 280 180" fill="none" stroke-width="14" stroke-linecap="round" />
+              <path class="st-gauge-bg-arc" d="M 40 180 A 120 120 0 1 1 280 180" fill="none" stroke-width="14"
+                stroke-linecap="round" />
               <!-- Active Glow Progress Arc -->
-              <path class="st-gauge-fill-arc" id="st-gauge-fill" d="M 40 180 A 120 120 0 1 1 280 180" fill="none" stroke-width="14" stroke-linecap="round" />
+              <path class="st-gauge-fill-arc" id="st-gauge-fill" d="M 40 180 A 120 120 0 1 1 280 180" fill="none"
+                stroke-width="14" stroke-linecap="round" />
               <!-- Ticks -->
               <text x="40" y="204" text-anchor="middle" class="st-gauge-tick">0</text>
               <text x="58" y="80" text-anchor="middle" class="st-gauge-tick">50</text>
@@ -663,12 +661,18 @@
         <div class="st-nerds-section">
           <div class="st-nerds-header">STATS FOR NERDS</div>
           <div class="st-nerds-grid">
-            <div class="st-nerd-item"><span class="st-nerd-k">CHANNEL</span><span class="st-nerd-v" id="st-nerd-channel">--</span></div>
-            <div class="st-nerd-item"><span class="st-nerd-k">BAND / WIDTH</span><span class="st-nerd-v" id="st-nerd-band">--</span></div>
-            <div class="st-nerd-item"><span class="st-nerd-k">PHY LINK</span><span class="st-nerd-v" id="st-nerd-phy">--</span></div>
-            <div class="st-nerd-item"><span class="st-nerd-k">SIGNAL</span><span class="st-nerd-v" id="st-nerd-signal">--</span></div>
-            <div class="st-nerd-item"><span class="st-nerd-k">TARGET</span><span class="st-nerd-v" id="st-nerd-target">--</span></div>
-            <div class="st-nerd-item"><span class="st-nerd-k">EFFICIENCY</span><span class="st-nerd-v" id="st-nerd-eff">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">CHANNEL</span><span class="st-nerd-v"
+                id="st-nerd-channel">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">BAND / WIDTH</span><span class="st-nerd-v"
+                id="st-nerd-band">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">PHY LINK</span><span class="st-nerd-v"
+                id="st-nerd-phy">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">SIGNAL</span><span class="st-nerd-v"
+                id="st-nerd-signal">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">TARGET</span><span class="st-nerd-v"
+                id="st-nerd-target">--</span></div>
+            <div class="st-nerd-item"><span class="st-nerd-k">EFFICIENCY</span><span class="st-nerd-v"
+                id="st-nerd-eff">--</span></div>
           </div>
         </div>
 
@@ -676,11 +680,19 @@
         <div class="st-route-section">
           <div class="st-nerds-header">TRANSFER ROUTE</div>
           <div class="st-route-flow" id="st-route-flow">
-            <div class="st-route-node"><span class="st-route-label">THIS PC</span><span class="st-route-ip" id="st-route-pc">--</span></div>
-            <div class="st-route-link"><span class="st-route-proto" id="st-route-hop1">Wi-Fi</span><div class="st-route-line"></div></div>
-            <div class="st-route-node" id="st-route-mid-node"><span class="st-route-label">ROUTER</span><span class="st-route-ip" id="st-route-gw">--</span></div>
-            <div class="st-route-link" id="st-route-hop2-wrap"><span class="st-route-proto" id="st-route-hop2">LAN</span><div class="st-route-line"></div></div>
-            <div class="st-route-node" id="st-route-dst-node"><span class="st-route-label" id="st-route-dst-label">TARGET</span><span class="st-route-ip" id="st-route-dst">--</span></div>
+            <div class="st-route-node"><span class="st-route-label">THIS PC</span><span class="st-route-ip"
+                id="st-route-pc">--</span></div>
+            <div class="st-route-link"><span class="st-route-proto" id="st-route-hop1">Wi-Fi</span>
+              <div class="st-route-line"></div>
+            </div>
+            <div class="st-route-node" id="st-route-mid-node"><span class="st-route-label">ROUTER</span><span
+                class="st-route-ip" id="st-route-gw">--</span></div>
+            <div class="st-route-link" id="st-route-hop2-wrap"><span class="st-route-proto"
+                id="st-route-hop2">LAN</span>
+              <div class="st-route-line"></div>
+            </div>
+            <div class="st-route-node" id="st-route-dst-node"><span class="st-route-label"
+                id="st-route-dst-label">TARGET</span><span class="st-route-ip" id="st-route-dst">--</span></div>
           </div>
         </div>
       </div>
@@ -832,6 +844,20 @@
               <span class="switch-slider"></span>
             </label>
           </label>
+          <label class="setting">
+            <span class="setting-label">Floating nav on small windows</span>
+            <label class="custom-switch">
+              <input type="checkbox" id="setting-floatnav" />
+              <span class="switch-slider"></span>
+            </label>
+          </label>
+          <label class="setting">
+            <span class="setting-label">Full glassmorphism</span>
+            <label class="custom-switch">
+              <input type="checkbox" id="setting-fullglass" />
+              <span class="switch-slider"></span>
+            </label>
+          </label>
         </div>
         <h3 class="page-subtitle">Accent color</h3>
         <div class="settings-swatches" id="settings-swatches">
@@ -844,6 +870,27 @@
             <input type="color" id="settings-custom-color" value="#00E5FF" class="custom-color-picker-input" />
             <span class="custom-color-swatch-disc" id="settings-custom-swatch"></span>
           </label>
+        </div>
+        <h3 class="page-subtitle">Eco security</h3>
+        <div class="eco-sec" id="eco-sec">
+          <span class="setting-hint" id="eco-sec-status" style="font-size:12px;opacity:.75;">Off. Anyone using this PC
+            account can read Eco.</span>
+          <div class="eco-sec-rows" id="eco-sec-rows"></div>
+          <label id="eco-sec-auto-row" style="display:none;align-items:center;gap:10px;font-size:13px;">
+            <span>Auto-lock after</span>
+            <select id="eco-sec-auto"
+              style="background:var(--bg-elev-1);border:2px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text-primary);font:inherit;font-size:13px;outline:none;">
+              <option value="0">Never</option>
+              <option value="1">1 minute</option>
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">1 hour</option>
+            </select>
+          </label>
+          <span class="setting-hint" style="font-size:11px;opacity:.6;line-height:1.5;">AES-256-GCM. Pick any mix of
+            PIN, password and phone key; any one opens Eco. Locks on screen lock and sleep. While unlocked, paired
+            phones can read and post. Lost PIN/password with no other method = no recovery.</span>
         </div>
         <h3 class="page-subtitle">Benchmark</h3>
         <button class="bench-btn" id="bench-run">Run benchmark</button>
@@ -916,7 +963,8 @@
           <div class="cloud-transfer-col">
             <button class="cloud-beam-btn" id="cloud-start-btn" data-tip="Beam Selected Items to Destination">
               <svg viewBox="0 0 32 32" width="28" height="28" fill="currentColor">
-                <path d="M16,30 C8.268,30 2,23.73 2,16 C2,8.27 8.268,2 16,2 C23.732,2 30,8.27 30,16 C30,23.73 23.732,30 16,30 Z M16,0 C7.163,0 0,7.16 0,16 C0,24.84 7.163,32 16,32 C24.837,32 32,24.84 32,16 C32,7.16 24.837,0 16,0 Z M22.535,15.12 L16.879,9.46 C16.488,9.07 15.855,9.07 15.465,9.46 C15.074,9.86 15.074,10.49 15.465,10.88 L19.586,15 L9,15 C8.447,15 8,15.45 8,16 C8,16.55 8.447,17 9,17 L19.586,17 L15.465,21.12 C15.074,21.51 15.074,22.15 15.465,22.54 C15.855,22.93 16.488,22.93 16.879,22.54 L22.535,16.88 C22.775,16.64 22.85,16.31 22.795,16 C22.85,15.69 22.775,15.36 22.535,15.12 Z" />
+                <path
+                  d="M16,30 C8.268,30 2,23.73 2,16 C2,8.27 8.268,2 16,2 C23.732,2 30,8.27 30,16 C30,23.73 23.732,30 16,30 Z M16,0 C7.163,0 0,7.16 0,16 C0,24.84 7.163,32 16,32 C24.837,32 32,24.84 32,16 C32,7.16 24.837,0 16,0 Z M22.535,15.12 L16.879,9.46 C16.488,9.07 15.855,9.07 15.465,9.46 C15.074,9.86 15.074,10.49 15.465,10.88 L19.586,15 L9,15 C8.447,15 8,15.45 8,16 C8,16.55 8.447,17 9,17 L19.586,17 L15.465,21.12 C15.074,21.51 15.074,22.15 15.465,22.54 C15.855,22.93 16.488,22.93 16.879,22.54 L22.535,16.88 C22.775,16.64 22.85,16.31 22.795,16 C22.85,15.69 22.775,15.36 22.535,15.12 Z" />
               </svg>
             </button>
           </div>
@@ -1031,7 +1079,8 @@
             <h2 style="font-size:20px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
               <svg viewBox="0 0 24 24" width="22" height="22" style="margin-left:-4px;" fill="none"
                 stroke="var(--accent-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 5.5Q4 2.2 6.8 3.9L18.2 10.3Q21 12 18.2 13.7L6.8 20.1Q4 21.8 4 18.5Z" stroke-linejoin="round" />
+                <path d="M4 5.5Q4 2.2 6.8 3.9L18.2 10.3Q21 12 18.2 13.7L6.8 20.1Q4 21.8 4 18.5Z"
+                  stroke-linejoin="round" />
               </svg>
               Stream Vault
             </h2>

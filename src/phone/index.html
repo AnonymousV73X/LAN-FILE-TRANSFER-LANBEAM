@@ -65,6 +65,13 @@
       </button>
     </section>
 
+    <!-- Tabs: Files | Eco -->
+    <div class="seg" id="tabs" role="tablist">
+      <button type="button" class="seg-btn active" role="tab" data-tab="files" aria-selected="true">Files</button>
+      <button type="button" class="seg-btn" role="tab" data-tab="eco" aria-selected="false">Eco<span class="seg-badge" id="eco-badge" hidden></span></button>
+    </div>
+
+    <div id="files-panel">
     <!-- Drop / pick files & folders -->
     <section class="picker">
       <div class="picker-zone" id="picker-zone">
@@ -108,6 +115,32 @@
         <span class="section-note">saves automatically</span>
       </div>
       <div id="received-list"></div>
+    </section>
+    </div>
+
+    <!-- Eco: shared text board -->
+    <section id="eco-panel" style="display:none">
+      <div class="eco-enroll" id="eco-enroll" hidden>
+        <span>The PC wants to use this phone as an Eco key.</span>
+        <button type="button" class="btn-pill btn-pill-accent" id="eco-enroll-btn">Accept</button>
+      </div>
+      <div class="eco-locked" id="eco-locked">
+        <div id="eco-locked-msg">Eco is locked. Unlock it on the PC to view and send.</div>
+        <button type="button" class="btn-pill btn-pill-accent" id="eco-approve-btn" hidden>Approve unlock on PC</button>
+      </div>
+      <div class="eco-composer">
+        <textarea id="eco-text" class="eco-textarea" rows="3" maxlength="1000000" spellcheck="false" placeholder="Type or paste text, links, notes…"></textarea>
+        <div class="eco-composer-bar">
+          <button type="button" class="btn-pill" id="eco-paste">Paste</button>
+          <button type="button" class="btn-pill btn-pill-accent" id="eco-post">Send</button>
+        </div>
+      </div>
+      <div class="section-head">
+        <h3>Shared board</h3>
+        <span class="section-count" id="eco-count">0</span>
+      </div>
+      <div class="eco-list" id="eco-list"></div>
+      <div class="eco-empty" id="eco-empty">Nothing here yet. Send something and it shows up on the PC and every paired device.</div>
     </section>
   </main>
 

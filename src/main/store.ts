@@ -44,6 +44,8 @@ export interface Settings {
   httpPort: number;             // default 0 = random
   fontChoice?: 'figtree' | 'outfit' | 'system'; // default 'figtree'
   showHistory?: boolean;        // default false
+  fullGlass?: boolean;          // default false: frosted-glassmorphic cards/panels everywhere
+  floatingNav?: boolean;        // default true: floating pill nav on narrow windows; false = classic sidebar at all sizes
   // UI scale for high-DPI panels. 'auto' picks a sensible default from the
   // primary display's resolution + OS scale factor (200% on 4K, 175% on 2K
   // when the OS itself is at 100%, 100% otherwise). User can override.
@@ -78,7 +80,18 @@ export interface TransferHistoryEntry {
   status?: 'complete' | 'cancelled' | 'failed';
 }
 
+export interface EcoCard {
+  id: string;
+  text: string;
+  author: string;
+  authorId: string;
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AppState {
+  ecoCards?: EcoCard[];
   ftpDevices?: FtpDevice[];
   pairedDevices: PairedDevice[];
   settings: Settings;
@@ -94,6 +107,8 @@ const DEFAULT_SETTINGS: Settings = {
   accentColor: '#00E5FF',
   fontChoice: 'figtree',
   showHistory: false,
+  floatingNav: true,
+  fullGlass: false,
   uiScale: 'auto',
   quicPort: 0,
   httpPort: 54321,
@@ -290,6 +305,14 @@ export class StateStore {
   addHistory(entry: TransferHistoryEntry): void {
     const history = [entry, ...this.read('history')].slice(0, 500);
     this.write('history', history);
+  }
+
+  get ecoCards(): EcoCard[] {
+    return this.read('ecoCards') || [];
+  }
+
+  setEcoCards(list: EcoCard[]): void {
+    this.write('ecoCards', list);
   }
 
   get localDeviceId(): string {

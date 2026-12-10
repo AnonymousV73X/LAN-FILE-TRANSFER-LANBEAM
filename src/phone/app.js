@@ -1692,11 +1692,425 @@ function registerServiceWorker() {
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Eco — shared text board (phone <-> PC <-> other phones, LAN only)
+// Poll GET /api/eco?rev=N every 2s; the server answers {same:true} until the
+// board changes, so an idle board costs a few bytes per poll.
+// ---------------------------------------------------------------------------
+const ecoState = {
+  rev: -1, cards: [], nodes: new Map(), open: new Set(), editing: null,
+  tab: 'files', busy: false, bound: false,
+  seenTs: Number(localStorage.getItem('lanbeam:ecoSeen') || 0),
+};
+const ECO_SVG = {
+  copy: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  pinSm: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/><path d="M12 15v6" fill="none"/></svg>',
+};
+
+function ecoTime(ts) {
+  const d = new Date(ts);
+  const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString()
+    ? t
+    : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + t;
+}
+
+// Paste fidelity: when the source app also put HTML on the clipboard (browsers, chat
+// apps, editors), its plain-text flavour can lose indentation. For code-like HTML,
+// rebuild the text from the HTML with whitespace kept, and use it only if it carries
+// more of the original indentation than the plain text does.
+function ecoHtmlToText(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = [];
+  const BLOCK = /^(DIV|P|LI|TR|H[1-6]|PRE|UL|OL|TABLE|BLOCKQUOTE|SECTION|ARTICLE)$/;
+  const endsNl = () => !out.length || out[out.length - 1].endsWith("\n");
+  const nl = () => { if (!endsNl()) out.push("\n"); };
+  const walk = (n, pre) => {
+    if (n.nodeType === 3) {
+      if (pre) out.push(n.data);
+      else if (!n.data.trim()) { if (!endsNl()) out.push(" "); }
+      else out.push(n.data.replace(/\s+/g, " "));
+      return;
+    }
+    if (n.nodeType !== 1) return;
+    const tag = n.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "HEAD") return;
+    if (tag === "BR") { out.push("\n"); return; }
+    const p = pre || tag === "PRE" || /pre|break-spaces/.test((n.style && n.style.whiteSpace) || "");
+    const blk = BLOCK.test(tag);
+    if (blk) nl();
+    for (const c of n.childNodes) walk(c, p);
+    if (blk) nl();
+  };
+  walk(doc.body, false);
+  return out.join("").replace(/\u00a0/g, " ").replace(/\n$/, "");
+}
+
+function ecoIndentScore(t) {
+  let n = 0;
+  for (const l of t.split("\n")) { const m = /^[ \t]+/.exec(l); if (m) n += m[0].length; }
+  return n;
+}
+
+function ecoBestPaste(plain, html) {
+  plain = plain || "";
+  if (!html || html.length > 5000000 || !/<pre|white-space:\s*(pre|break-spaces)|<code/i.test(html)) return plain;
+  let h = "";
+  try { h = ecoHtmlToText(html); } catch { return plain; }
+  if (!h.trim()) return plain;
+  const lost = ecoIndentScore(h) > ecoIndentScore(plain) || (!plain.includes("\n") && h.includes("\n"));
+  return lost ? h : plain;
+}
+
+function ecoInsert(ta, t) {
+  if (!document.execCommand("insertText", false, t)) {
+    ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+async function ecoCopy(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  // Plain-HTTP LAN origins are not secure contexts — fall back to execCommand.
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  return ok;
+}
+
+function ecoAutosize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 220) + 'px';
+}
+
+function ecoBadge() {
+  const badge = document.getElementById('eco-badge');
+  if (!badge) return;
+  const n = ecoState.tab === 'eco' ? 0
+    : ecoState.cards.filter((c) => c.createdAt > ecoState.seenTs && c.authorId !== state.deviceId).length;
+  badge.hidden = n === 0;
+  badge.textContent = n > 9 ? '9+' : String(n);
+}
+
+function ecoMarkSeen() {
+  const newest = ecoState.cards.reduce((m, c) => Math.max(m, c.createdAt), 0);
+  if (newest > ecoState.seenTs) {
+    ecoState.seenTs = newest;
+    try { localStorage.setItem('lanbeam:ecoSeen', String(newest)); } catch {}
+  }
+  ecoBadge();
+}
+
+function ecoBuildCard(c) {
+  const el = document.createElement('div');
+  el.className = 'eco-card' + (c.pinned ? ' pinned' : '') + (ecoState.open.has(c.id) ? ' open' : '');
+  el.dataset.id = c.id;
+  el.dataset.v = c.updatedAt + '|' + (c.pinned ? 1 : 0);
+  el.innerHTML =
+    '<div class="eco-card-main"><div class="eco-card-body"><div class="eco-snippet"></div><div class="eco-meta"></div></div>' +
+    '<button type="button" class="eco-copy" data-act="copy" aria-label="Copy">' + ECO_SVG.copy + '</button></div>' +
+    '<div class="eco-tools">' +
+    '<button type="button" class="eco-tool' + (c.pinned ? ' on' : '') + '" data-act="pin">' + (c.pinned ? 'Unpin' : 'Pin') + '</button>' +
+    '<button type="button" class="eco-tool" data-act="edit">Edit</button>' +
+    '<button type="button" class="eco-tool danger" data-act="del">Delete</button></div>';
+  const sn = el.querySelector('.eco-snippet');
+  sn.textContent = c.text.replace(/\r\n/g, '\n');
+  sn.classList.toggle('eco-code', /^[ \t]+\S/m.test(c.text.slice(0, 20000)));
+  const meta = el.querySelector('.eco-meta');
+  if (c.pinned) {
+    const p = document.createElement('span');
+    p.className = 'eco-pin-mark';
+    p.innerHTML = ECO_SVG.pinSm;
+    meta.appendChild(p);
+  }
+  const b = document.createElement('b');
+  b.textContent = c.authorId === state.deviceId ? 'You' : (c.author || 'Device');
+  const t = document.createElement('span');
+  t.textContent = '· ' + ecoTime(c.createdAt);
+  meta.append(b, t);
+  return el;
+}
+
+function ecoRender() {
+  const list = document.getElementById('eco-list');
+  if (!list) return;
+  const n = ecoState.cards.length;
+  document.getElementById('eco-count').textContent = String(n);
+  document.getElementById('eco-empty').style.display = n ? 'none' : 'block';
+  const keep = new Set();
+  let prev = null;
+  for (const c of ecoState.cards) {
+    keep.add(c.id);
+    let node = ecoState.nodes.get(c.id);
+    const ver = c.updatedAt + '|' + (c.pinned ? 1 : 0);
+    if (!node) {
+      node = ecoBuildCard(c);
+      ecoState.nodes.set(c.id, node);
+    } else if (node.dataset.v !== ver && ecoState.editing !== c.id) {
+      const fresh = ecoBuildCard(c);
+      node.replaceWith(fresh);
+      node = fresh;
+      ecoState.nodes.set(c.id, node);
+    }
+    const want = prev ? prev.nextSibling : list.firstChild;
+    if (node !== want) list.insertBefore(node, want);
+    prev = node;
+  }
+  for (const [id, node] of ecoState.nodes) {
+    if (keep.has(id)) continue;
+    node.remove();
+    ecoState.nodes.delete(id);
+    ecoState.open.delete(id);
+    if (ecoState.editing === id) ecoState.editing = null;
+  }
+}
+
+function ecoApply(snap) {
+  if (!snap || snap.same || snap.rev === ecoState.rev) return;
+  ecoState.rev = snap.rev;
+  ecoState.cards = snap.cards || [];
+  const panel = document.getElementById('eco-panel');
+  if (panel) panel.classList.toggle('eco-is-locked', !!snap.locked);
+  ecoState.unlockReq = snap.unlockReq || '';
+  const en = document.getElementById('eco-enroll');
+  if (en) en.hidden = !snap.enroll;
+  const ab = document.getElementById('eco-approve-btn');
+  if (ab) ab.hidden = !(snap.locked && snap.unlockReq && localStorage.getItem(ECO_KEY));
+  const lm = document.getElementById('eco-locked-msg');
+  if (lm) lm.textContent = snap.unlockReq && !localStorage.getItem(ECO_KEY)
+    ? 'The PC asked this phone to unlock Eco, but this phone has no key. Open the https link and use the phone that was enrolled.'
+    : snap.unlockReq ? 'Unlock requested on the PC. Approve it here.'
+    : 'Eco is locked. Unlock it on the PC to view and send.';
+  ecoRender();
+  if (ecoState.tab === 'eco') ecoMarkSeen(); else ecoBadge();
+}
+
+async function ecoPoll(force) {
+  if (ecoState.busy || !state.paired || document.visibilityState !== 'visible') return;
+  ecoState.busy = true;
+  try {
+    const r = await apiFetch('/api/eco?rev=' + (force ? -1 : ecoState.rev), {}, 5000);
+    ecoApply(await r.json());
+  } catch { /* offline — the PC-unreachable banner already covers it */ }
+  finally { ecoState.busy = false; }
+}
+
+const ECO_KEY = 'lanbeam:ecoKey';
+async function ecoKeyPost(url, body) {
+  if (location.protocol !== 'https:') { toast('Open the secure (https) link on this phone first.'); return null; }
+  try {
+    const r = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, 8000);
+    return await r.json();
+  } catch { toast('Could not reach the PC'); return null; }
+}
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('#eco-enroll-btn')) {
+    const j = await ecoKeyPost('/api/eco/enroll');
+    if (!j) return;
+    if (j.key) { try { localStorage.setItem(ECO_KEY, j.key); } catch { toast('Could not store the key'); return; } toast('This phone is now an Eco key'); ecoPoll(true); }
+    else toast(j.error === 'no-offer' ? 'The offer expired. Send it again from the PC.' : 'Failed');
+  } else if (e.target.closest('#eco-approve-btn')) {
+    const key = localStorage.getItem(ECO_KEY);
+    if (!key || !ecoState.unlockReq) return;
+    const j = await ecoKeyPost('/api/eco/unlock', { id: ecoState.unlockReq, key });
+    if (!j) return;
+    if (j.error) toast(j.error); else { ecoApply(j); toast('Eco unlocked'); }
+  }
+});
+
+async function ecoCall(url, body) {
+  const r = await apiFetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  }, 8000);
+  ecoApply(await r.json());
+}
+
+function ecoEndEdit(id) {
+  if (ecoState.editing === id) ecoState.editing = null;
+  const c = ecoState.cards.find((x) => x.id === id);
+  const old = ecoState.nodes.get(id);
+  if (!c || !old) return;
+  const fresh = ecoBuildCard(c);
+  old.replaceWith(fresh);
+  ecoState.nodes.set(id, fresh);
+}
+
+function ecoStartEdit(c) {
+  if (ecoState.editing) ecoEndEdit(ecoState.editing);
+  const el = ecoState.nodes.get(c.id);
+  if (!el) return;
+  ecoState.editing = c.id;
+  ecoState.open.add(c.id);
+  el.classList.add('open');
+  el.querySelector('.eco-snippet').style.display = 'none';
+  const wrap = document.createElement('div');
+  wrap.className = 'eco-edit';
+  const ta = document.createElement('textarea');
+  ta.className = 'eco-textarea';
+  ta.maxLength = 1000000;
+  ta.spellcheck = false;
+  ta.value = c.text;
+  const bar = document.createElement('div');
+  bar.className = 'eco-edit-bar';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn-pill';
+  cancel.textContent = 'Cancel';
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'btn-pill btn-pill-accent';
+  save.textContent = 'Save';
+  bar.append(cancel, save);
+  wrap.append(ta, bar);
+  el.querySelector('.eco-snippet').after(wrap);
+  cancel.addEventListener('click', () => ecoEndEdit(c.id));
+  save.addEventListener('click', async () => {
+    if (!ta.value.trim()) return;
+    save.disabled = true;
+    try { await ecoCall('/api/eco/' + encodeURIComponent(c.id), { text: ta.value }); }
+    catch (e) { toast((e && e.userMessage) || 'Could not save'); }
+    ecoEndEdit(c.id);
+  });
+  ta.focus();
+}
+
+function ecoSetTab(tab) {
+  ecoState.tab = tab;
+  document.querySelectorAll('.seg-btn').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.getElementById('files-panel').style.display = tab === 'files' ? '' : 'none';
+  document.getElementById('eco-panel').style.display = tab === 'eco' ? '' : 'none';
+  try { localStorage.setItem('lanbeam:tab', tab); } catch {}
+  if (tab === 'eco') { ecoMarkSeen(); ecoPoll(true); } else ecoBadge();
+}
+
+function bindEco() {
+  if (ecoState.bound || !document.getElementById('eco-panel')) return;
+  ecoState.bound = true;
+  const ta = document.getElementById('eco-text');
+  const post = document.getElementById('eco-post');
+  const list = document.getElementById('eco-list');
+
+  document.getElementById('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (b) ecoSetTab(b.dataset.tab);
+  });
+  ta.addEventListener('input', () => ecoAutosize(ta));
+  ta.addEventListener('paste', (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const plain = cd.getData('text/plain');
+    const best = ecoBestPaste(plain, cd.getData('text/html'));
+    if (best !== plain) { e.preventDefault(); ecoInsert(ta, best); ecoAutosize(ta); }
+  });
+
+  post.addEventListener('click', async () => {
+    const v = ta.value;
+    if (!v.trim()) return;
+    if (!state.paired) { toast('Pair with the PC first'); return; }
+    post.disabled = true;
+    try {
+      await ecoCall('/api/eco', { text: v });
+      ta.value = '';
+      ecoAutosize(ta);
+      toast('Sent to board');
+    } catch (e) {
+      toast((e && e.userMessage) || 'Could not send');
+    } finally { post.disabled = false; }
+  });
+
+  document.getElementById('eco-paste').addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext) {
+        let t = await navigator.clipboard.readText();
+        try {
+          if (navigator.clipboard.read) {
+            for (const it of await navigator.clipboard.read()) {
+              if (it.types.includes('text/html')) { t = ecoBestPaste(t, await (await it.getType('text/html')).text()); break; }
+            }
+          }
+        } catch {}
+        if (!t) { toast('Clipboard is empty'); return; }
+        ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end');
+        ecoAutosize(ta);
+        return;
+      }
+    } catch {}
+    ta.focus();
+    toast('Long-press the box, then tap Paste');
+  });
+
+  list.addEventListener('click', async (e) => {
+    const card = e.target.closest('.eco-card');
+    if (!card) return;
+    const id = card.dataset.id;
+    const c = ecoState.cards.find((x) => x.id === id);
+    if (!c) return;
+    const btn = e.target.closest('[data-act]');
+    if (!btn) {
+      if (ecoState.editing === id || e.target.closest('.eco-edit')) return;
+      if (String(window.getSelection() || '')) return;
+      const open = !card.classList.contains('open');
+      card.classList.toggle('open', open);
+      if (open) ecoState.open.add(id); else ecoState.open.delete(id);
+      return;
+    }
+    const act = btn.dataset.act;
+    try {
+      if (act === 'copy') {
+        toast(await ecoCopy(c.text) ? 'Copied' : 'Copy blocked — open card, long-press text');
+      } else if (act === 'pin') {
+        await ecoCall('/api/eco/' + encodeURIComponent(id), { pinned: !c.pinned });
+      } else if (act === 'edit') {
+        ecoStartEdit(c);
+      } else if (act === 'del') {
+        if (!btn.classList.contains('armed')) {
+          btn.classList.add('armed');
+          btn.textContent = 'Tap again';
+          setTimeout(() => { btn.classList.remove('armed'); btn.textContent = 'Delete'; }, 2500);
+        } else {
+          await ecoCall('/api/eco/' + encodeURIComponent(id) + '/delete');
+        }
+      }
+    } catch (err) {
+      toast((err && err.userMessage) || 'Action failed');
+    }
+  });
+
+  let saved = 'files';
+  try { saved = localStorage.getItem('lanbeam:tab') || 'files'; } catch {}
+  ecoSetTab(saved === 'eco' ? 'eco' : 'files');
+  setInterval(() => ecoPoll(false), 2000);
+  ecoPoll(true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') ecoPoll(true);
+  });
+}
+
 (async function boot() {
   await tryPair();
   await detectTransport();
   bindPicker();
   bindSheet();
+  bindEco();
   bindSpeedTest();
   registerServiceWorker();
   restoreUploads();

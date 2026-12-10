@@ -1288,6 +1288,67 @@ export class SimpleFtpClient {
     for (const f of big) await this.uploadFile(f.local, f.remote, wrap, false);
   }
 
+  // ───────────────────────── file ops (delete / rename / move / mkdir) ─────────────────────────
+
+  private async withSession<T>(fn: (s: FtpSession) => Promise<T>): Promise<T> {
+    const s = await this.acquire();
+    let ok = false;
+    try {
+      const r = await fn(s);
+      ok = true;
+      return r;
+    } catch (e: any) {
+      ok = !!e?.ftpReply; // FTP-level refusal keeps the session healthy
+      throw e;
+    } finally {
+      this.release(s, ok);
+    }
+  }
+
+  private async cmdOk(s: FtpSession, cmd: string, okMax = 399): Promise<Reply> {
+    const r = await s.sendCmd(cmd);
+    if (r.code >= 400 || r.code > okMax) {
+      const e: any = new Error(`${cmd.split(' ')[0]} failed (${r.code}): ${r.text}`);
+      e.ftpReply = true;
+      throw e;
+    }
+    return r;
+  }
+
+  /** Delete a file or a whole folder tree. Throws on failure. */
+  async removePath(remotePath: string): Promise<void> {
+    const p = remotePath.replace(/\/+$/, '') || '/';
+    if (p === '/') throw new Error('Refusing to delete root');
+    const r = await this.withSession((s) => s.sendCmd(`DELE ${p}`));
+    if (r.code < 400) return;
+    await this.removeDir(p);
+  }
+
+  private async removeDir(dir: string): Promise<void> {
+    const entries = await this.list(dir);
+    for (const e of entries) {
+      const child = `${dir === '/' ? '' : dir}/${e.name}`;
+      if (e.isDirectory) await this.removeDir(child);
+      else await this.withSession((s) => this.cmdOk(s, `DELE ${child}`));
+    }
+    await this.withSession((s) => this.cmdOk(s, `RMD ${dir}`));
+  }
+
+  /** Rename or move (same server). Creates destination parent folders if missing. */
+  async renameRemote(from: string, to: string): Promise<void> {
+    const destDir = path.posix.dirname(to);
+    await this.withSession(async (s) => {
+      if (destDir && destDir !== '/' && destDir !== '.') await this.ensureRemoteDir(s, destDir);
+      await this.cmdOk(s, `RNFR ${from}`, 399);
+      await this.cmdOk(s, `RNTO ${to}`);
+    });
+    this.madeDirs.clear();
+  }
+
+  async makeDir(remotePath: string): Promise<void> {
+    await this.withSession((s) => this.cmdOk(s, `MKD ${remotePath}`));
+  }
+
   private async ensureRemoteDir(s: FtpSession, remotePath: string) {
     const parts = remotePath.split('/').filter(Boolean);
     let cur = '';
