@@ -29,6 +29,7 @@ import * as path from 'path';
 import { URL } from 'url';
 import { randomBytes } from 'crypto';
 import { hostname } from 'os';
+import type { EcoBoard } from './eco';
 import { PairingManager, PairingRequest, issuePairSecret, hashPairSecret, legacyFingerprintFor } from './pairing';
 import { StateStore } from './store';
 import { TransferOrchestrator } from './transfer-orchestrator';
@@ -46,6 +47,7 @@ export interface HttpServerOptions {
   hostname: string;        // e.g. 'lanbeam-abc.local'
   pairManager: PairingManager;
   store: StateStore;
+  eco: EcoBoard;
   orchestrator: TransferOrchestrator;
   downloadDir: string;
   getDownloadDir?: () => string;
@@ -799,6 +801,62 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<HttpServ
         res.end(size === payload.length ? payload : payload.subarray(0, size));
         return;
       }
+      // ---------------------------------------------------------------
+      // Eco — shared text board. Same-origin, device-authenticated.
+      //   GET  /api/eco?rev=N        {rev, same:true} when unchanged, else {rev, cards}
+      //   POST /api/eco              {text}              add
+      //   POST /api/eco/:id          {text?, pinned?}    edit / pin
+      //   POST /api/eco/:id/delete                       remove
+      // Mutations answer with the fresh snapshot so the caller re-renders at once.
+      // ---------------------------------------------------------------
+      if (pathname === '/api/eco' && req.method === 'GET') {
+        const snap = opts.eco.snapshotFor(deviceId);
+        const since = Number(new URL(req.url || '', 'http://x').searchParams.get('rev'));
+        sendJson(res, 200, since === snap.rev ? { rev: snap.rev, same: true } : snap);
+        return;
+      }
+      // Phone-key endpoints carry a 256-bit secret: TLS only.
+      if ((pathname === '/api/eco/enroll' || pathname === '/api/eco/unlock') && req.method === 'POST') {
+        if (!(req.socket as any).encrypted) { sendJson(res, 200, { error: 'https-required' }); return; }
+        try {
+          if (pathname === '/api/eco/enroll') {
+            const key = opts.eco.completeEnroll(deviceId);
+            sendJson(res, 200, key ? { key } : { error: 'no-offer' });
+          } else {
+            const body = JSON.parse((await readBody(req, 4096)).toString('utf8') || '{}');
+            opts.eco.phoneUnlock(deviceId, String(body.id ?? ''), String(body.key ?? ''));
+            sendJson(res, 200, { ok: true, ...opts.eco.snapshotFor(deviceId) });
+          }
+        } catch (e: any) { sendJson(res, 200, { error: String(e?.message || e) }); }
+        return;
+      }
+      if (pathname.startsWith('/api/eco') && req.method === 'POST' && opts.eco.locked) {
+        sendJson(res, 200, opts.eco.snapshotFor(deviceId));
+        return;
+      }
+      if (pathname === '/api/eco' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req, 8 * 1024 * 1024)).toString('utf8') || '{}');
+        const paired = opts.store.pairedDevices.find(d => d.deviceId === deviceId);
+        const card = opts.eco.add(String(body.text ?? ''), paired?.name ?? 'Phone', deviceId);
+        if (!card) { sendJson(res, 400, { error: 'empty' }); return; }
+        sendJson(res, 200, opts.eco.snapshotFor(deviceId));
+        return;
+      }
+      const ecoMatch = pathname.match(/^\/api\/eco\/([A-Za-z0-9-]{1,64})(\/delete)?$/);
+      if (ecoMatch && req.method === 'POST') {
+        if (ecoMatch[2]) {
+          if (!opts.eco.remove(ecoMatch[1])) { sendJson(res, 404, { error: 'not found' }); return; }
+        } else {
+          const body = JSON.parse((await readBody(req, 8 * 1024 * 1024)).toString('utf8') || '{}');
+          const patch: { text?: string; pinned?: boolean } = {};
+          if (typeof body.text === 'string') patch.text = body.text;
+          if (typeof body.pinned === 'boolean') patch.pinned = body.pinned;
+          if (!opts.eco.update(ecoMatch[1], patch)) { sendJson(res, 404, { error: 'not found' }); return; }
+        }
+        sendJson(res, 200, opts.eco.snapshotFor(deviceId));
+        return;
+      }
+
       if (pathname === '/api/state' && req.method === 'GET') {
         const wifi = await queryWifiInfo();
         const paired = opts.store.pairedDevices;

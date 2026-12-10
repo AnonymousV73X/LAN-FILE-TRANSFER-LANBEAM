@@ -1,4 +1,3 @@
-
 /**
  * LANBeam — preload bridge.
  *
@@ -102,6 +101,7 @@ const api = {
     openItem: (targetPath: string) => ipcRenderer.invoke('explorer:open-item', targetPath),
     renameItem: (opts: { targetPath: string; newName: string }) => ipcRenderer.invoke('explorer:rename', opts),
     deleteItem: (targetPath: string) => ipcRenderer.invoke('explorer:delete', targetPath),
+    moveItems: (opts: { sourcePaths: string[]; destDir: string }) => ipcRenderer.invoke('explorer:move', opts),
     createFolder: (opts: { parentPath: string; folderName: string }) => ipcRenderer.invoke('explorer:mkdir', opts),
     search: (opts: { scope: 'folder' | 'drive'; targetPath: string; query: string; deviceId?: string }) => ipcRenderer.invoke('explorer:search', opts),
     addFtpDevice: (config: { host: string; port?: number; user?: string; password?: string; name?: string }) => ipcRenderer.invoke('explorer:add-ftp', config),
@@ -122,6 +122,7 @@ const api = {
       conflictAction?: 'overwrite' | 'skip' | 'rename' | 'merge';
       targetFileName?: string;
       absentFilesOnly?: string[];
+      deleteSource?: boolean;
     }) => ipcRenderer.invoke('explorer:transfer', opts),
     onDevicesUpdated: (cb: (devices: any[]) => void) => {
       const sub = (_e: any, d: any[]) => cb(d);
@@ -136,6 +137,7 @@ const api = {
     // Prevent display sleep/dim while the enlarged QR lightbox is open.
     setPowerSave: (on: boolean) => ipcRenderer.invoke('app:power-save', on),
     startDrag: (filePaths: string | string[]) => ipcRenderer.send('app:start-drag', filePaths),
+    prefetchDrag: (remotePath: string): Promise<string | null> => ipcRenderer.invoke('app:prefetch-drag', remotePath),
     openExternal: (url: string) => ipcRenderer.invoke('app:open-external', url),
   },
   ftpStream: {
@@ -196,6 +198,42 @@ const api = {
       const sub = (_e: any, status: any) => cb(status);
       ipcRenderer.on('cloud:transfer-progress', sub);
       return () => ipcRenderer.removeListener('cloud:transfer-progress', sub);
+    },
+  },
+  eco: {
+    get: () => ipcRenderer.invoke('eco:get'),
+    add: (text: string) => ipcRenderer.invoke('eco:add', text),
+    update: (id: string, patch: { text?: string; pinned?: boolean }) => ipcRenderer.invoke('eco:update', id, patch),
+    remove: (id: string) => ipcRenderer.invoke('eco:remove', id),
+    copy: (text: string) => ipcRenderer.invoke('eco:copy', text),
+    readClipboard: () => ipcRenderer.invoke('eco:read-clipboard'),
+    readClipboardRich: () => ipcRenderer.invoke('eco:read-clipboard-rich'),
+    trash: () => ipcRenderer.invoke('eco:trash'),
+    restore: (id: string) => ipcRenderer.invoke('eco:restore', id),
+    purge: (id: string) => ipcRenderer.invoke('eco:purge', id),
+    takeRecovered: () => ipcRenderer.invoke('eco:take-recovered'),
+    backupNow: () => ipcRenderer.invoke('eco:backup-now'),
+    export: (pass: string) => ipcRenderer.invoke('eco:export', pass),
+    import: (pass: string) => ipcRenderer.invoke('eco:import', pass),
+    mirrorStatus: () => ipcRenderer.invoke('eco:mirror-status'),
+    mirrorPick: () => ipcRenderer.invoke('eco:mirror-pick'),
+    mirrorSet: (dir: string, pass?: string) => ipcRenderer.invoke('eco:mirror-set', dir, pass),
+    lockStatus: () => ipcRenderer.invoke('eco:lock-status'),
+    unlock: (pass: string) => ipcRenderer.invoke('eco:lock-unlock', pass),
+    lock: () => ipcRenderer.invoke('eco:lock-now'),
+    lockEnable: (type: string, secret: string) => ipcRenderer.invoke('eco:lock-enable', type, secret),
+    lockAdd: (type: string, secret: string, proof: string) => ipcRenderer.invoke('eco:lock-add', type, secret, proof),
+    lockRemove: (type: string, proof: string) => ipcRenderer.invoke('eco:lock-remove', type, proof),
+    lockChange: (type: string, oldSecret: string, next: string) => ipcRenderer.invoke('eco:lock-change', type, oldSecret, next),
+    phoneDevices: () => ipcRenderer.invoke('eco:phone-devices'),
+    phoneEnroll: (deviceId: string, proof: string) => ipcRenderer.invoke('eco:phone-enroll', deviceId, proof),
+    phoneCancel: () => ipcRenderer.invoke('eco:phone-cancel'),
+    phoneRequest: () => ipcRenderer.invoke('eco:phone-request'),
+    lockAuto: (min: number) => ipcRenderer.invoke('eco:lock-auto', min),
+    onChanged: (cb: (snap: any) => void) => {
+      const sub = (_e: any, s: any) => cb(s);
+      ipcRenderer.on('eco:changed', sub);
+      return () => ipcRenderer.removeListener('eco:changed', sub);
     },
   },
   speedtest: {

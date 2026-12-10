@@ -261,7 +261,7 @@ function findVlc(): string | null {
 }
 
 let vlc: ChildProcess | null = null;
-export type PlayState = { playing: boolean; name?: string; error?: string };
+export type PlayState = { playing: boolean; name?: string; error?: string; player?: string };
 
 export function launchVlc(url: string, name: string, onState: (s: PlayState) => void): PlayState {
   const exe = findVlc();
@@ -282,7 +282,7 @@ export function launchVlc(url: string, name: string, onState: (s: PlayState) => 
   vlc = p;
   p.once('error', (e) => { if (vlc === p) { vlc = null; onState({ playing: false, error: String(e.message) }); } });
   p.once('exit', () => { if (vlc === p) { vlc = null; dropSpools(); onState({ playing: false }); } });
-  const s = { playing: true, name, player: 'NovaTune' };
+  const s = { playing: true, name, player: 'VLC' };
   onState(s);
   return s;
 }

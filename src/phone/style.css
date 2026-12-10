@@ -842,3 +842,56 @@ svg { display: block; flex-shrink: 0; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ==========================================================================
+   Tabs + Eco (shared text board)
+   ========================================================================== */
+.seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: var(--radius-pill); }
+.seg-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-muted); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.seg-btn.active { background: var(--accent); color: var(--accent-contrast); box-shadow: 0 1px 10px var(--accent-glow); }
+.seg-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-contrast); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.seg-badge[hidden] { display: none; }
+.seg-btn.active .seg-badge { background: var(--accent-contrast); color: var(--accent); }
+
+.eco-composer { background: var(--bg-elev-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); }
+.eco-composer:focus-within { border-color: rgba(var(--accent-rgb), 0.55); box-shadow: 0 0 0 2px var(--accent-soft); }
+.eco-textarea { width: 100%; min-height: 76px; max-height: 220px; resize: none; background: transparent; border: 0; outline: 0; color: var(--text); font-family: inherit; font-size: 16px; line-height: 1.5; -webkit-appearance: none; }
+.eco-textarea::placeholder { color: var(--text-dim); }
+.eco-composer-bar { display: flex; gap: 10px; }
+.btn-pill:disabled { opacity: 0.5; }
+
+.eco-list { display: flex; flex-direction: column; gap: 8px; }
+.eco-card { background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 12px 12px 14px; transition: border-color 0.18s var(--ease-out); content-visibility: auto; contain-intrinsic-size: auto 64px; animation: ecoIn 0.2s var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.eco-enroll { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 12px; background: var(--bg-elev-1); border: 2px solid rgba(var(--accent-rgb), 0.45); border-radius: var(--radius); font-size: 13px; }
+.eco-enroll[hidden] { display: none; }
+.eco-locked #eco-approve-btn { margin-top: 14px; }
+.eco-locked { display: none; padding: 40px 16px; text-align: center; color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+.eco-is-locked > :not(.eco-locked) { display: none !important; }
+.eco-is-locked > .eco-locked { display: block; }
+.eco-card.pinned { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.10), var(--bg-elev-2) 45%); position: relative; padding-left: 36px; }
+.eco-card.pinned::before { content: ''; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; background: rgb(var(--accent-rgb)); pointer-events: none; }
+.eco-card.open { border-color: rgba(var(--accent-rgb), 0.55); }
+@keyframes ecoIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.eco-card-main { display: flex; align-items: flex-start; gap: 10px; }
+.eco-card-body { flex: 1; min-width: 0; }
+.eco-snippet { font-size: 14.5px; line-height: 1.5; color: var(--text-secondary); white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.eco-card.open .eco-snippet { display: block; max-height: 55vh; overflow: auto; -webkit-user-select: text; user-select: text; }
+.eco-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.eco-meta b { font-weight: 600; color: var(--text-secondary); }
+.eco-meta .eco-pin-mark { display: inline-flex; color: var(--accent); }
+.eco-copy { width: 40px; height: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-elev-3); color: var(--accent); cursor: pointer; transition: transform 0.12s var(--ease-out), background 0.18s var(--ease-out); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.eco-copy:active { transform: scale(0.92); background: var(--accent-soft); }
+.eco-tools { display: none; gap: 8px; margin-top: 10px; }
+.eco-card.open .eco-tools { display: flex; }
+.eco-tool { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background: var(--bg-elev-3); color: var(--text-secondary); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.eco-tool:active { background: var(--accent-soft); }
+.eco-tool.on { color: var(--text-muted); }
+.eco-tool.danger { color: var(--status-error); background: rgba(255, 77, 77, 0.1); border-color: rgba(255, 77, 77, 0.45); }
+.eco-tool.danger:active { background: rgba(255, 77, 77, 0.22); }
+.eco-tool.danger.armed { color: #fff; background: var(--status-error); border-color: var(--status-error); }
+.eco-edit { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.eco-edit .eco-textarea { background: var(--bg-elev-1); border: 1px solid rgba(var(--accent-rgb), 0.55); border-radius: var(--radius-sm); padding: 10px; min-height: 96px; }
+.eco-edit-bar { display: flex; gap: 8px; }
+.eco-empty { text-align: center; color: var(--text-dim); font-size: 13.5px; padding: 32px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.eco-composer-bar .btn-pill, .eco-edit-bar .btn-pill { border-radius: 10px; }
+.eco-composer .eco-textarea { padding: 8px 0 0 8px; }
