@@ -2629,6 +2629,7 @@ function playTransferCompleteSound() {
   try {
     if (!window.AudioContext && !window.webkitAudioContext) return;
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
     const now = ctx.currentTime;
     [
       [880, 0, 0.12],
@@ -2926,7 +2927,7 @@ function bindTransferEvents() {
       // the History view. Multiple transfers stack vertically.
       showCompletionToast(ev.result);
       // Play completion chime when window is hidden/backgrounded
-      if (document.hidden) playTransferCompleteSound();
+      playTransferCompleteSound();
       // Unblock sequential queue. Also track in _completedTids so waitForTransfer
       // resolves instantly if the event raced ahead of resolver registration.
       {
@@ -5584,7 +5585,9 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
           : "Date";
         return;
       }
-      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
+      el.innerHTML = active
+        ? `${label} ${SORT_ARROW(stateObj.sortDir)}`
+        : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
