@@ -55,6 +55,8 @@ function currentDownloadDir(): string {
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
+let isQuitting = false;
+const startHidden = process.argv.includes('--hidden');
 
 // ── NovaTune hand-off: files shared via `--share=<path>` wait here until a
 // paired device is online; the renderer drains them (share:get-pending / clear).
@@ -174,7 +176,14 @@ async function createWindow() {
   mainWindow.removeMenu();
   mainWindow.once('ready-to-show', () => {
     applyUiScale(mainWindow, store?.settings?.uiScale as UiScaleChoice | undefined);
-    mainWindow?.show();
+    if (!startHidden) mainWindow?.show();
+  });
+
+  // X hides to tray; the renderer stays loaded so reopen is instant.
+  mainWindow.on('close', (e) => {
+    if (isQuitting) return;
+    e.preventDefault();
+    mainWindow?.hide();
   });
 
   await mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -200,7 +209,7 @@ function buildTrayMenu(): Menu {
     { label: `Paired devices: ${peers}` },
     { label: `Active transfers: ${transfers}` },
     { type: 'separator' },
-    { label: 'Open window', click: () => mainWindow?.show() ?? createWindow() },
+    { label: 'Open window', click: () => { void showMainWindow(); } },
     { label: 'Quit', click: () => app.quit() },
   ]);
 }
@@ -217,7 +226,7 @@ async function buildTray() {
   tray = new Tray(image);
   tray.setToolTip('LANBeam');
   tray.setContextMenu(buildTrayMenu());
-  tray.on('click', () => mainWindow?.show() ?? createWindow());
+  tray.on('click', () => { void showMainWindow(); });
 }
 
 let currentQr: { url: string; png: string; token: string; httpsUrl?: string; httpsPng?: string } | null = null;
@@ -1636,6 +1645,7 @@ async function boot() {
   // QR the moment the pairing:qr event lands.
   refreshQr().catch(() => {});
   await buildTray();
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
 
   startNetworkWatcher();
 
@@ -1771,7 +1781,8 @@ if (process.argv.includes('--benchmark')) {
     // On Windows/Linux, hide to tray — explicit quit from tray menu.
   });
 
-  app.on('activate', () => { if (mainWindow === null) createWindow(); });
+  app.on('before-quit', () => { isQuitting = true; });
+  app.on('activate', () => { void showMainWindow(); });
 
   // ── Clean shutdown: kill every background resource so no zombie processes
   // linger in Task Manager after the app closes. This is the authoritative
