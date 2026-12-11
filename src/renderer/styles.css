@@ -4461,6 +4461,9 @@ input, textarea {
 :root[data-glass="on"] .transfer-card,
 :root[data-glass="on"] .st-metric-card,
 :root[data-glass="on"] .st-gauge-box,
+:root[data-glass="on"] .st-graph-section,
+:root[data-glass="on"] .st-nerds-section,
+:root[data-glass="on"] .st-route-section,
 :root[data-glass="on"] .cloud-job-card,
 :root[data-glass="on"] .history-row,
 :root[data-glass="on"] .history-total-badge,
@@ -4503,6 +4506,11 @@ input, textarea {
   border-radius: 32px;
 }
 :root[data-glass="on"] .st-gauge-box .st-hud-center { top: 112px; }
+:root[data-glass="on"] .st-route-node {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+}
 /* --- Full glassmorphism: Explorer panes (additive, scoped to data-glass="on") --- */
 :root[data-glass="on"] .explorer-pane {
   position: relative;
