@@ -5,7 +5,7 @@
   "main": "dist/main/index.js",
   "author": "LANBeam",
   "license": "FOR SALE",
-  "scripts": {
+    "scripts": {
     "build:ts": "tsc -p tsconfig.json",
     "build:native": "node scripts/build-native.js",
     "build:renderer": "node scripts/copy-renderer.js",
