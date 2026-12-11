@@ -4738,6 +4738,7 @@ input, textarea {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.25);
   backdrop-filter: blur(10px) saturate(160%);
 }
+:root[data-glass="on"] .content::-webkit-scrollbar-track { margin-top: 32px; }
 :root[data-glass="on"] ::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), 0.35); border-color: rgba(var(--accent-rgb), 0.55); }
 :root[data-glass="on"] ::-webkit-scrollbar-thumb:active { background: rgba(var(--accent-rgb), 0.5); }
 
