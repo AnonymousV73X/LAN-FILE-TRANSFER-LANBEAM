@@ -698,11 +698,10 @@ export class SimpleFtpClient {
     canYield: boolean
   ): Promise<void> {
     await fs.promises.mkdir(path.dirname(localDestPath), { recursive: true });
-    let existing = 0;
-    try {
-      existing = (await fs.promises.stat(localDestPath)).size;
-    } catch (_) {}
-    let start = existing > 0 && (size < 0 || existing < size) ? existing : 0;
+    // Always start from byte 0: a same-name file already on disk is an OLD
+    // version, not our partial. Resuming onto it splices old prefix + new tail
+    // (indent/syntax corruption). Mid-transfer retries resume via fetchRange.
+    let start = 0;
 
     for (let pass = 0; pass < 2; pass++) {
       const fh = new DiskWriter(await fs.promises.open(localDestPath, start > 0 ? 'r+' : 'w'));
@@ -981,6 +980,7 @@ export class SimpleFtpClient {
       }
     }
     let attempt = 0;
+    let partialWritten = false; // only a partial WE wrote this call may be resumed
 
     while (attempt < maxRetries) {
       attempt++;
@@ -996,6 +996,7 @@ export class SimpleFtpClient {
 
         let resumeOffset = 0;
         try {
+          if (!partialWritten) throw new Error('fresh upload: overwrite, never append to an old file');
           const sizeRes = await s.sendCmd(`SIZE ${remoteName}`);
           if (sizeRes.code === 213) {
             const remoteSize = parseInt(sizeRes.text.trim(), 10);
@@ -1020,6 +1021,7 @@ export class SimpleFtpClient {
           throw new Error(`FTP ${resumeOffset > 0 ? 'APPE' : 'STOR'} rejected: ${storStart.code} ${storStart.text}`);
         }
         s.socket.setTimeout(0);
+        partialWritten = true;
 
         inStream = fs.createReadStream(localFilePath, { start: resumeOffset, highWaterMark: 1024 * 1024 });
         const rs = inStream;
