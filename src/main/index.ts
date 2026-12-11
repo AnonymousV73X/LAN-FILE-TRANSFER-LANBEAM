@@ -170,6 +170,8 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      autoplayPolicy: 'no-user-gesture-required',
+      backgroundThrottling: false,
     },
   });
 
@@ -1423,7 +1425,7 @@ function registerIpc() {
           title: 'LANBeam — Transfer Complete',
           body: direction + ': ' + fileName + ' ' + (r && r.direction === 'out' ? 'to' : 'from') + ' ' + peerName,
           icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
-          silent: false,
+          silent: true, // chime is played by the renderer (identical on every OS)
         });
         activeNotifs.add(notif);
         notif.on('click', () => { activeNotifs.delete(notif); void showMainWindow(); });
