@@ -4750,6 +4750,9 @@ input, textarea {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.85) !important;
   opacity: 1 !important;
+  right: 8px !important;
+  top: 46px !important;
+  white-space: nowrap !important;
 }
 
 /* Full glassmorphism: no header bar, just glass pills around brand + window buttons */
