@@ -4226,9 +4226,15 @@ input, textarea {
   flex: 1; min-width: 0; padding: 7px 10px;
   background: var(--bg-elev-3); border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm); color: var(--text-primary);
-  font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  direction: rtl; text-align: left;
+  font-size: 12.5px; white-space: nowrap; overflow-x: auto; overflow-y: hidden;
+  display: flex; align-items: center; gap: 2px; scrollbar-width: none;
 }
+.explorer-picker-path::-webkit-scrollbar { display: none; }
+.picker-crumb { padding: 2px 6px; border-radius: 8px; flex: 0 0 auto; cursor: pointer; color: var(--text-secondary); transition: background .15s, color .15s; }
+.picker-crumb:hover { background: var(--accent-soft); color: var(--accent-color); }
+.picker-crumb.current { color: var(--text-primary); font-weight: 600; cursor: default; }
+.picker-crumb.current:hover { background: transparent; color: var(--text-primary); }
+.picker-crumb-sep { flex: 0 0 auto; opacity: .4; }
 .explorer-picker-list {
   height: 240px; overflow-y: auto; background: var(--bg-elev-3);
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm);

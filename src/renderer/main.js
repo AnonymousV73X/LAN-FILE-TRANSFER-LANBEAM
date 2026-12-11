@@ -5354,8 +5354,11 @@ function attachGenericLasso({
   let lassoBox = null;
   let scrollInterval = null;
   let lastClientY = 0;
+  let lastClientX = 0;
+  let lastCtrl = false;
   let startClientX = 0;
   let startClientY = 0;
+  let startScrollTop = 0;
   let initialSelectedAtDragStart = new Set();
   let hasMoved = false;
 
@@ -5376,10 +5379,65 @@ function attachGenericLasso({
     else if (lastClientY > rect.bottom - zone)
       targetEl.scrollTop +=
         Math.min(1, (lastClientY - (rect.bottom - zone)) / zone) * speed;
+    // Re-evaluate every tick: rows move under a stationary cursor while
+    // auto-scrolling, so selection must not wait for the next mousemove.
+    updateLasso();
+  };
+
+  // Anchor is stored in content space (start point + scroll delta) so rows
+  // scrolled out of view stay inside the lasso instead of being deselected.
+  const updateLasso = () => {
+    if (!isSelecting || !lassoBox) return;
+    const anchorY = startClientY - (targetEl.scrollTop - startScrollTop);
+    const top = Math.min(anchorY, lastClientY);
+    const bottom = Math.max(anchorY, lastClientY);
+    const left = Math.min(startClientX, lastClientX);
+    const right = Math.max(startClientX, lastClientX);
+
+    const cr = targetEl.getBoundingClientRect();
+    const vTop = Math.max(top, cr.top);
+    const vBottom = Math.min(bottom, cr.bottom);
+    lassoBox.style.left = left + "px";
+    lassoBox.style.top = vTop + "px";
+    lassoBox.style.width = right - left + "px";
+    lassoBox.style.height = Math.max(0, vBottom - vTop) + "px";
+
+    const lasso = { left, top, right, bottom };
+    const additive = lastCtrl;
+
+    targetEl.querySelectorAll(rowSelector).forEach((r) => {
+      const rr = r.getBoundingClientRect();
+      const hit = !(
+        rr.left > lasso.right ||
+        rr.right < lasso.left ||
+        rr.top > lasso.bottom ||
+        rr.bottom < lasso.top
+      );
+      const key = getItemKey(r);
+      if (!key) return;
+
+      if (additive) {
+        if (hit)
+          initialSelectedAtDragStart.has(key)
+            ? selectedSet.delete(key)
+            : selectedSet.add(key);
+        else
+          initialSelectedAtDragStart.has(key)
+            ? selectedSet.add(key)
+            : selectedSet.delete(key);
+      } else {
+        if (hit) selectedSet.add(key);
+        else if (!initialSelectedAtDragStart.has(key)) selectedSet.delete(key);
+      }
+    });
+
+    onSelectionChanged();
   };
 
   const onMouseMove = (mv) => {
     lastClientY = mv.clientY;
+    lastClientX = mv.clientX;
+    lastCtrl = mv.ctrlKey || mv.metaKey;
     const dx = mv.clientX - startClientX;
     const dy = mv.clientY - startClientY;
 
@@ -5409,46 +5467,7 @@ function attachGenericLasso({
     if (!isSelecting || !lassoBox) return;
 
     mv.preventDefault(); // prevent browser text selection while lassoing
-
-    const left = Math.min(startClientX, mv.clientX);
-    const top = Math.min(startClientY, mv.clientY);
-    const width = Math.abs(dx);
-    const height = Math.abs(dy);
-
-    lassoBox.style.left = left + "px";
-    lassoBox.style.top = top + "px";
-    lassoBox.style.width = width + "px";
-    lassoBox.style.height = height + "px";
-
-    const lasso = { left, top, right: left + width, bottom: top + height };
-
-    targetEl.querySelectorAll(rowSelector).forEach((r) => {
-      const rr = r.getBoundingClientRect();
-      const hit = !(
-        rr.left > lasso.right ||
-        rr.right < lasso.left ||
-        rr.top > lasso.bottom ||
-        rr.bottom < lasso.top
-      );
-      const key = getItemKey(r);
-      if (!key) return;
-
-      if (mv.ctrlKey || mv.metaKey) {
-        if (hit)
-          initialSelectedAtDragStart.has(key)
-            ? selectedSet.delete(key)
-            : selectedSet.add(key);
-        else
-          initialSelectedAtDragStart.has(key)
-            ? selectedSet.add(key)
-            : selectedSet.delete(key);
-      } else {
-        if (hit) selectedSet.add(key);
-        else if (!initialSelectedAtDragStart.has(key)) selectedSet.delete(key);
-      }
-    });
-
-    onSelectionChanged();
+    updateLasso();
   };
 
   const onMouseUp = () => {
@@ -5519,6 +5538,8 @@ function attachGenericLasso({
     startClientX = e.clientX;
     startClientY = e.clientY;
     lastClientY = e.clientY;
+    lastClientX = e.clientX;
+    startScrollTop = targetEl.scrollTop;
     hasMoved = false;
     document._lassoDragging = false;
 
@@ -5585,9 +5606,7 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
           : "Date";
         return;
       }
-      el.innerHTML = active
-        ? `${label} ${SORT_ARROW(stateObj.sortDir)}`
-        : label;
+      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
@@ -8467,9 +8486,9 @@ function showExplorerFolderPicker({
       <div class="explorer-modal-card explorer-picker-card">
         <div class="explorer-modal-title">${escapeHtml(title)}</div>
         <div class="explorer-picker-bar">
-          <button type="button" class="explorer-modal-btn picker-icon picker-up" title="Up one level"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <button type="button" class="explorer-modal-btn picker-icon picker-up" data-tip="Up one level"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
           <div class="explorer-picker-path"></div>
-          <button type="button" class="explorer-modal-btn picker-icon picker-new" title="New folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
+          <button type="button" class="explorer-modal-btn picker-icon picker-new" data-tip="New folder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
         </div>
         <div class="explorer-picker-list"></div>
         <div class="explorer-modal-actions">
@@ -8484,6 +8503,35 @@ function showExplorerFolderPicker({
       backdrop.remove();
       resolve(val);
     };
+    // Clickable breadcrumb: every ancestor segment jumps straight to that folder.
+    const renderCrumbs = (p) => {
+      pathEl.innerHTML = "";
+      const win = !ftp && (/^[A-Za-z]:/.test(p) || p.includes("\\"));
+      const parts = String(p).split(/[\\/]+/).filter(Boolean);
+      const add = (label, target, isLast) => {
+        const c = document.createElement("span");
+        c.className = "picker-crumb" + (isLast ? " current" : "");
+        c.textContent = label;
+        if (!isLast) c.addEventListener("click", () => load(target));
+        pathEl.appendChild(c);
+        if (!isLast) {
+          const s = document.createElement("span");
+          s.className = "picker-crumb-sep";
+          s.textContent = "\u203A";
+          pathEl.appendChild(s);
+        }
+      };
+      if (!win) add("/", "/", parts.length === 0);
+      parts.forEach((seg, i) => {
+        const target = win
+          ? i === 0
+            ? parts[0] + "\\"
+            : parts.slice(0, i + 1).join("\\")
+          : "/" + parts.slice(0, i + 1).join("/");
+        add(seg, target, i === parts.length - 1);
+      });
+      pathEl.scrollLeft = pathEl.scrollWidth;
+    };
     const load = async (path) => {
       listEl.innerHTML = '<div class="explorer-picker-msg">Loading...</div>';
       try {
@@ -8492,8 +8540,7 @@ function showExplorerFolderPicker({
           path,
         });
         cur = (res.currentPath || path).replace(/^ftp:\/\/[^/]+/, "") || "/";
-        pathEl.textContent = cur;
-        pathEl.title = cur;
+        renderCrumbs(cur);
         const dirs = (res.items || []).filter((i) => i.isDirectory);
         listEl.innerHTML = "";
         if (!dirs.length) {
@@ -8532,8 +8579,7 @@ function showExplorerFolderPicker({
         });
         if (!name) return;
         cur = join(cur, name.replace(/^[\\/]+/, ""));
-        pathEl.textContent = cur;
-        pathEl.title = cur;
+        renderCrumbs(cur);
         listEl.innerHTML =
           '<div class="explorer-picker-msg">New folder (created on confirm)</div>';
       });
