@@ -234,7 +234,9 @@ export class TransferOrchestrator extends EventEmitter {
     try {
       await fs.mkdir(fileParentDir, { recursive: true });
       const existing = await fs.stat(outPath).catch(() => null);
-      if (!existing) {
+      // Fresh transfer over a same-name file: truncate, otherwise stale bytes of
+      // the old version survive past the new EOF / between chunks.
+      if (!existing || !this.resumeState.has(manifest.merkleRoot)) {
         const h = await fs.open(outPath, 'w');
         await h.close();
       }
