@@ -5189,10 +5189,23 @@ function updateSplitSelectionUI(side) {
   const livePaths = new Set((pane.items || []).map((it) => it.path));
   for (const p of [...pane.selectedPaths])
     if (!livePaths.has(p)) pane.selectedPaths.delete(p);
+  // Reconcile with rendered rows: the .selected class is the visual truth
+  listEl.querySelectorAll(".explorer-row[data-item-path]").forEach((r) => {
+    const rp = r.getAttribute("data-item-path");
+    if (!rp) return;
+    if (r.classList.contains("selected")) pane.selectedPaths.add(rp);
+    else pane.selectedPaths.delete(rp);
+  });
   const count = pane.selectedPaths.size;
+  const hdrChk = listEl.parentElement?.querySelector(".explorer-header-check");
+  if (hdrChk) {
+    const total = listEl.querySelectorAll(".explorer-row[data-item-path]").length;
+    hdrChk.classList.toggle("checked", total > 0 && count >= total);
+    hdrChk.classList.toggle("partial", count > 0 && count < total);
+  }
   let bar = document.getElementById(`split-batch-bar-${side}`);
   if (count === 0) {
-    if (bar) bar.style.display = "none";
+    if (bar) bar.remove();
     return;
   }
   const isLocal = !pane.deviceId || !String(pane.deviceId).startsWith("ftp");
@@ -5635,9 +5648,7 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
           : "Date";
         return;
       }
-      el.innerHTML = active
-        ? `${label} ${SORT_ARROW(stateObj.sortDir)}`
-        : label;
+      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
@@ -6589,6 +6600,16 @@ function renderSplitPaneList(side) {
     listEl.addEventListener("click", sync, true);
     listEl.addEventListener("change", sync, true);
     listEl.addEventListener("mouseup", sync, true);
+    let selRaf = 0;
+    new MutationObserver((muts) => {
+      if (!muts.some((m) => m.target.classList?.contains("explorer-row"))) return;
+      cancelAnimationFrame(selRaf);
+      selRaf = requestAnimationFrame(() => updateSplitSelectionUI(side));
+    }).observe(listEl, {
+      attributes: true,
+      attributeFilter: ["class"],
+      subtree: true,
+    });
   }
 
   const items = sortFileItems(
@@ -8538,9 +8559,7 @@ function showExplorerFolderPicker({
     const renderCrumbs = (p) => {
       pathEl.innerHTML = "";
       const win = !ftp && (/^[A-Za-z]:/.test(p) || p.includes("\\"));
-      const parts = String(p)
-        .split(/[\\/]+/)
-        .filter(Boolean);
+      const parts = String(p).split(/[\\/]+/).filter(Boolean);
       const add = (label, target, isLast) => {
         const c = document.createElement("span");
         c.className = "picker-crumb" + (isLast ? " current" : "");
@@ -10662,3 +10681,27 @@ function beginFtpOutDrag(e0, item, row) {
   window.addEventListener("mousemove", onMove, true);
   window.addEventListener("mouseup", onUp, true);
 }
+
+// Select-all header checkbox (split Explorer panes)
+document.addEventListener("click", (e) => {
+  const h = e.target.closest?.(".explorer-header-check");
+  if (!h) return;
+  e.stopPropagation();
+  const side = h.dataset.side;
+  const pane = explorerState[side === "left" ? "splitLeft" : "splitRight"];
+  const listEl = document.getElementById(`explorer-${side}-list`);
+  if (!pane || !listEl) return;
+  const rows = [...listEl.querySelectorAll(".explorer-row[data-item-path]")];
+  const all = rows.length > 0 && rows.every((r) => r.classList.contains("selected"));
+  rows.forEach((r) => {
+    const p = r.getAttribute("data-item-path");
+    if (all) {
+      pane.selectedPaths.delete(p);
+      r.classList.remove("selected");
+    } else {
+      pane.selectedPaths.add(p);
+      r.classList.add("selected");
+    }
+  });
+  updateSplitSelectionUI(side);
+}, true);
