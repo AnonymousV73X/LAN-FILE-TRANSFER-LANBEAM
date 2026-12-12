@@ -5054,3 +5054,177 @@ input, textarea {
 .sort-pill.active { color: var(--accent-color); border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .12); }
 
 .sort-arrow { display: inline-block; vertical-align: -1px; margin-left: 4px; flex: none; }
+
+/* ===== Full neumorphism — DARK (Settings > "Full neumorphism (dark)"; data-neu="dark") =====
+   Isolated from glass. Scope: Home view (dropzone, QR panel, device cards). */
+:root[data-neu="dark"] {
+  --neu-bg: #1b1d22;
+  --neu-hi: #262930;
+  --neu-lo: #101215;
+  --neu-out: 8px 8px 18px var(--neu-lo), -8px -8px 18px var(--neu-hi);
+  --neu-out-sm: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+  --neu-in: inset 5px 5px 10px var(--neu-lo), inset -5px -5px 10px var(--neu-hi);
+  --neu-in-sm: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] body,
+:root[data-neu="dark"] .main,
+:root[data-neu="dark"] .content { background: var(--neu-bg); }
+:root[data-neu="dark"] .header,
+:root[data-neu="dark"] .sidebar {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .dropzone,
+:root[data-neu="dark"] .qr-panel,
+:root[data-neu="dark"] .device-card,
+:root[data-neu="dark"] .home-ftp-device-card {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="dark"] .dropzone:hover,
+:root[data-neu="dark"] .dropzone.dragover {
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in);
+}
+:root[data-neu="dark"] .device-card:hover { transform: none; box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .qr-protocol-toggle,
+:root[data-neu="dark"] .qr-url-input,
+:root[data-neu="dark"] .section-meta {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .section-meta { padding: 5px 12px; border-radius: 999px; }
+:root[data-neu="dark"] .qr-proto-btn.active {
+  background: var(--neu-bg);
+  box-shadow: var(--neu-out-sm);
+  color: var(--accent-color);
+}
+:root[data-neu="dark"] .qr-copy-btn {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .qr-copy-btn:hover { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .qr-copy-btn:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .qr-frame {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 6px;
+  box-shadow: var(--neu-in);
+}
+
+/* neu dark: dropzone inward dotted border */
+:root[data-neu="dark"] .dropzone { position: relative; }
+:root[data-neu="dark"] .dropzone::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border: 2px dotted rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  pointer-events: none;
+  transition: border-color 0.15s;
+}
+:root[data-neu="dark"] .dropzone:hover::after,
+:root[data-neu="dark"] .dropzone.dragover::after { border-color: var(--accent-color); }
+
+/* neu dark: storage pill */
+:root[data-neu="dark"] #pc-storage-pill {
+  background: var(--neu-bg) !important;
+  border: none !important;
+  box-shadow: var(--neu-out-sm) !important;
+  opacity: 1 !important;
+  color: var(--text-muted) !important;
+}
+
+/* neu dark: nav */
+:root[data-neu="dark"] .sidebar { box-shadow: var(--neu-out); }
+:root[data-neu="dark"] .nav-item {
+  background: var(--neu-bg);
+  border-radius: 14px;
+  box-shadow: var(--neu-out-sm);
+  transition: box-shadow 0.15s, color 0.15s;
+}
+:root[data-neu="dark"] .nav-item:hover { background: var(--neu-bg); color: var(--text-primary); }
+:root[data-neu="dark"] .nav-item:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .nav-item.active,
+:root[data-neu="dark"]:not([data-nav="classic"]) .nav-item.active {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .nav-item.active::before { display: none; }
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar { box-shadow: none !important; }
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar::before {
+    border: none;
+    background: var(--neu-bg);
+    box-shadow: var(--neu-out);
+  }
+  :root[data-neu="dark"]:not([data-nav="classic"]) .nav-item {
+    background: var(--neu-bg);
+    color: var(--text-dim);
+    box-shadow: var(--neu-out-sm);
+  }
+  :root[data-neu="dark"]:not([data-nav="classic"]) .nav-item:hover { background: var(--neu-bg); color: var(--text-primary); }
+  :root[data-neu="dark"]:not([data-nav="classic"]) .nav-item.active {
+    background: var(--neu-bg);
+    color: var(--accent-color);
+    box-shadow: var(--neu-in-sm);
+  }
+}
+
+/* neu dark: no hard edges — sidebar/header sit flush on bg, shadows never clipped */
+:root[data-neu="dark"] .sidebar,
+:root[data-neu="dark"] .header {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+:root[data-neu="dark"] .sidebar { overflow: visible; position: relative; z-index: 5; }
+:root[data-neu="dark"] .nav-items { padding: 16px; margin: -16px; overflow: visible; }
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar { overflow: visible; }
+  :root[data-neu="dark"]:not([data-nav="classic"]) .nav-items { overflow: visible; padding: 16px; margin: -16px; }
+}
+
+/* neu dark: unified base so header/sidebar blend seamlessly */
+:root[data-neu="dark"],
+:root[data-neu="dark"] html,
+:root[data-neu="dark"] .window,
+:root[data-neu="dark"] .body,
+:root[data-neu="dark"] .header,
+:root[data-neu="dark"] .sidebar { background: var(--neu-bg) !important; }
+
+/* neu dark: no floating pill in narrow mode — same flat nav as full screen */
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar::before {
+    display: none !important;
+    box-shadow: none !important;
+    background: none !important;
+    border: none !important;
+  }
+}
+
+/* neu dark: breathing room for shadows + neumorphic tooltip */
+:root[data-neu="dark"] .top-row { gap: 40px; margin-bottom: 44px; }
+:root[data-neu="dark"] #ui-tooltip {
+  background: var(--neu-bg);
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  box-shadow: var(--neu-out-sm);
+}
+
+/* neu dark: restore absolute nav in narrow mode (neu rule had forced position: relative) */
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar { position: absolute; }
+}
+
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .content { padding-left: 100px; }
+}
