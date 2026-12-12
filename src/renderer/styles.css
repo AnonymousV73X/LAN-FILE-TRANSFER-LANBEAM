@@ -5208,3 +5208,23 @@ input, textarea {
     border: none !important;
   }
 }
+
+/* neu dark: breathing room for shadows + neumorphic tooltip */
+:root[data-neu="dark"] .top-row { gap: 40px; margin-bottom: 44px; }
+:root[data-neu="dark"] #ui-tooltip {
+  background: var(--neu-bg);
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  box-shadow: var(--neu-out-sm);
+}
+
+/* neu dark: restore absolute nav in narrow mode (neu rule had forced position: relative) */
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .sidebar { position: absolute; }
+}
+
+@media (max-width: 1070px) {
+  :root[data-neu="dark"]:not([data-nav="classic"]) .content { padding-left: 100px; }
+}
