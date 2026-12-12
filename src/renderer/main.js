@@ -2153,6 +2153,10 @@ function applyNavMode(on) {
 function applyGlassMode(on) {
   document.documentElement.dataset.glass = on === true ? "on" : "off";
 }
+function applyNeuMode(mode) {
+  document.documentElement.dataset.neu =
+    mode === "dark" || mode === "light" ? mode : "off";
+}
 function syncSettingsControls() {
   refreshEcoSecurity();
   if (!state.settings) return;
@@ -2166,6 +2170,8 @@ function syncSettingsControls() {
   if (floatNav) floatNav.checked = state.settings.floatingNav !== false;
   const fullGlass = document.getElementById("setting-fullglass");
   if (fullGlass) fullGlass.checked = state.settings.fullGlass === true;
+  const fullNeu = document.getElementById("setting-fullneu");
+  if (fullNeu) fullNeu.checked = state.settings.fullNeu === "dark";
   {
     if (chunk) chunk.value = String(state.settings.chunkSizeMB);
     if (chunkVal) chunkVal.textContent = String(state.settings.chunkSizeMB);
@@ -2390,8 +2396,29 @@ function bindSettings() {
   document
     .getElementById("setting-fullglass")
     ?.addEventListener("change", (e) => {
-      window.lanbeam.settings.update({ fullGlass: e.target.checked });
+      const patch = { fullGlass: e.target.checked };
+      if (e.target.checked) {
+        patch.fullNeu = "off";
+        const n = document.getElementById("setting-fullneu");
+        if (n) n.checked = false;
+        applyNeuMode("off");
+      }
+      window.lanbeam.settings.update(patch);
       applyGlassMode(e.target.checked);
+    });
+  document
+    .getElementById("setting-fullneu")
+    ?.addEventListener("change", (e) => {
+      const mode = e.target.checked ? "dark" : "off";
+      const patch = { fullNeu: mode };
+      if (e.target.checked) {
+        patch.fullGlass = false;
+        const g = document.getElementById("setting-fullglass");
+        if (g) g.checked = false;
+        applyGlassMode(false);
+      }
+      window.lanbeam.settings.update(patch);
+      applyNeuMode(mode);
     });
   warn?.addEventListener("change", () => {
     window.lanbeam.settings.update({ warnOnSlowWifi: warn.checked });
@@ -3649,6 +3676,7 @@ async function boot() {
     state.settings = { ...state.settings, ...s };
     applyNavMode(state.settings.floatingNav);
     applyGlassMode(state.settings.fullGlass);
+    applyNeuMode(state.settings.fullNeu);
     if (typeof s.showHistory === "boolean") {
       updateHistoryNav(s.showHistory);
     } else {
@@ -3663,6 +3691,7 @@ async function boot() {
       state.settings = s.settings;
       applyNavMode(s.settings?.floatingNav);
       applyGlassMode(s.settings?.fullGlass);
+      applyNeuMode(s.settings?.fullNeu);
       state.pairedDevices = s.pairedDevices || [];
       state.history = s.history || [];
       state.historyRev = (state.historyRev || 0) + 1;
@@ -5606,7 +5635,9 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
           : "Date";
         return;
       }
-      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
+      el.innerHTML = active
+        ? `${label} ${SORT_ARROW(stateObj.sortDir)}`
+        : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
@@ -8507,7 +8538,9 @@ function showExplorerFolderPicker({
     const renderCrumbs = (p) => {
       pathEl.innerHTML = "";
       const win = !ftp && (/^[A-Za-z]:/.test(p) || p.includes("\\"));
-      const parts = String(p).split(/[\\/]+/).filter(Boolean);
+      const parts = String(p)
+        .split(/[\\/]+/)
+        .filter(Boolean);
       const add = (label, target, isLast) => {
         const c = document.createElement("span");
         c.className = "picker-crumb" + (isLast ? " current" : "");
