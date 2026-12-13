@@ -5691,5 +5691,20 @@ input, textarea {
 .eco-card.open .eco-card-row { max-height: 420px; overflow-y: auto; overflow-x: hidden; }
 .eco-card.open .eco-snippet { max-height: none; overflow: visible; }
 .eco-card.open .eco-actions { position: sticky; top: 0; align-self: flex-start; }
-.eco-card.open .eco-card-row::-webkit-scrollbar { width: 8px; }
+.eco-card.open .eco-card-row::-webkit-scrollbar { width: 14px; }
 .eco-card.open .eco-card-row::-webkit-scrollbar-thumb { border-radius: 4px; }
+
+/* Eco: neu post button - accent inset border instead of fill */
+:root[data-neu="dark"] .eco-post-btn { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 0 0 0 2px var(--accent-color), 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi); }
+:root[data-neu="dark"] .eco-post-btn:hover { box-shadow: inset 0 0 0 2px var(--accent-color), 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="dark"] .eco-post-btn:active { box-shadow: inset 0 0 0 2px var(--accent-color), inset 2px 2px 5px rgba(0,0,0,0.35); }
+
+/* Neu dark: raised scrollbar thumb in inset track */
+:root[data-neu="dark"] ::-webkit-scrollbar { width: 14px; height: 14px; }
+:root[data-neu="dark"] ::-webkit-scrollbar-track { background: var(--neu-bg); border-radius: 10px; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] ::-webkit-scrollbar-thumb { background: var(--neu-bg); border: 3px solid transparent; border-radius: 10px; background-clip: padding-box; box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo); }
+:root[data-neu="dark"] ::-webkit-scrollbar-thumb:hover { background: var(--neu-bg); background-clip: padding-box; box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="dark"] ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Neu dark: room for card shadows inside scroll container */
+:root[data-neu="dark"] .device-cards { padding: 24px 32px 36px; margin: -16px 0 -24px -32px; }
