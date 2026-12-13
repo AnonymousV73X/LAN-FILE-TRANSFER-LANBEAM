@@ -5127,6 +5127,16 @@ function updateExplorerSelectionUI() {
 
   let bar = document.getElementById("explorer-batch-bar");
   const count = explorerState.selectedPaths.size;
+  const hdrChkS = document.querySelector(
+    '.explorer-header-check[data-side="single"]',
+  );
+  if (hdrChkS) {
+    const total = listEl.querySelectorAll(
+      ".explorer-row[data-item-path]",
+    ).length;
+    hdrChkS.classList.toggle("checked", total > 0 && count >= total);
+    hdrChkS.classList.toggle("partial", count > 0 && count < total);
+  }
   if (!bar && count > 0) {
     bar = document.createElement("div");
     bar.id = "explorer-batch-bar";
@@ -5199,7 +5209,9 @@ function updateSplitSelectionUI(side) {
   const count = pane.selectedPaths.size;
   const hdrChk = listEl.parentElement?.querySelector(".explorer-header-check");
   if (hdrChk) {
-    const total = listEl.querySelectorAll(".explorer-row[data-item-path]").length;
+    const total = listEl.querySelectorAll(
+      ".explorer-row[data-item-path]",
+    ).length;
     hdrChk.classList.toggle("checked", total > 0 && count >= total);
     hdrChk.classList.toggle("partial", count > 0 && count < total);
   }
@@ -5648,7 +5660,9 @@ function bindSortHeaders(headerEl, stateObj, onSort) {
           : "Date";
         return;
       }
-      el.innerHTML = active ? `${label} ${SORT_ARROW(stateObj.sortDir)}` : label;
+      el.innerHTML = active
+        ? `${label} ${SORT_ARROW(stateObj.sortDir)}`
+        : label;
       el.style.color = active ? "var(--accent-color)" : "";
     });
   };
@@ -6602,7 +6616,8 @@ function renderSplitPaneList(side) {
     listEl.addEventListener("mouseup", sync, true);
     let selRaf = 0;
     new MutationObserver((muts) => {
-      if (!muts.some((m) => m.target.classList?.contains("explorer-row"))) return;
+      if (!muts.some((m) => m.target.classList?.contains("explorer-row")))
+        return;
       cancelAnimationFrame(selRaf);
       selRaf = requestAnimationFrame(() => updateSplitSelectionUI(side));
     }).observe(listEl, {
@@ -8559,7 +8574,9 @@ function showExplorerFolderPicker({
     const renderCrumbs = (p) => {
       pathEl.innerHTML = "";
       const win = !ftp && (/^[A-Za-z]:/.test(p) || p.includes("\\"));
-      const parts = String(p).split(/[\\/]+/).filter(Boolean);
+      const parts = String(p)
+        .split(/[\\/]+/)
+        .filter(Boolean);
       const add = (label, target, isLast) => {
         const c = document.createElement("span");
         c.className = "picker-crumb" + (isLast ? " current" : "");
@@ -10683,25 +10700,47 @@ function beginFtpOutDrag(e0, item, row) {
 }
 
 // Select-all header checkbox (split Explorer panes)
-document.addEventListener("click", (e) => {
-  const h = e.target.closest?.(".explorer-header-check");
-  if (!h) return;
-  e.stopPropagation();
-  const side = h.dataset.side;
-  const pane = explorerState[side === "left" ? "splitLeft" : "splitRight"];
-  const listEl = document.getElementById(`explorer-${side}-list`);
-  if (!pane || !listEl) return;
-  const rows = [...listEl.querySelectorAll(".explorer-row[data-item-path]")];
-  const all = rows.length > 0 && rows.every((r) => r.classList.contains("selected"));
-  rows.forEach((r) => {
-    const p = r.getAttribute("data-item-path");
-    if (all) {
-      pane.selectedPaths.delete(p);
-      r.classList.remove("selected");
-    } else {
-      pane.selectedPaths.add(p);
-      r.classList.add("selected");
+document.addEventListener(
+  "click",
+  (e) => {
+    const h = e.target.closest?.(".explorer-header-check");
+    if (!h) return;
+    e.stopPropagation();
+    const side = h.dataset.side;
+    if (side === "single") {
+      const sl = document.getElementById("explorer-list");
+      if (!sl) return;
+      const paths = [
+        ...sl.querySelectorAll(".explorer-row[data-item-path]"),
+      ].map((r) => r.getAttribute("data-item-path"));
+      const allSel =
+        paths.length > 0 &&
+        paths.every((p) => explorerState.selectedPaths.has(p));
+      paths.forEach((p) =>
+        allSel
+          ? explorerState.selectedPaths.delete(p)
+          : explorerState.selectedPaths.add(p),
+      );
+      updateExplorerSelectionUI();
+      return;
     }
-  });
-  updateSplitSelectionUI(side);
-}, true);
+    const pane = explorerState[side === "left" ? "splitLeft" : "splitRight"];
+    const listEl = document.getElementById(`explorer-${side}-list`);
+    if (!pane || !listEl) return;
+    const rows = [...listEl.querySelectorAll(".explorer-row[data-item-path]")];
+    const all =
+      rows.length > 0 && rows.every((r) => r.classList.contains("selected"));
+    rows.forEach((r) => {
+      const p = r.getAttribute("data-item-path");
+      if (all) {
+        pane.selectedPaths.delete(p);
+        r.classList.remove("selected");
+      } else {
+        pane.selectedPaths.add(p);
+        r.classList.add("selected");
+      }
+    });
+    updateSplitSelectionUI(side);
+  },
+  true,
+);

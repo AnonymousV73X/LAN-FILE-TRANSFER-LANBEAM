@@ -209,7 +209,11 @@
         </div>
         <div class="explorer-body" id="explorer-single-body">
           <div class="explorer-table-header">
-            <span class="col-check"></span>
+            <span class="col-check"><span class="explorer-header-check" data-side="single" data-tip="Select all"><svg
+                  viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="2,8 6,12 14,4" />
+                </svg></span></span>
             <span class="col-name">Name</span>
             <span class="col-size">Size</span>
             <span class="col-date">Modified</span>
@@ -246,11 +250,6 @@
                 </div>
               </div>
               <div class="explorer-pane-actions">
-                <button class="explorer-btn-icon" id="explorer-left-up-btn" data-tip="Up Directory">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
                 <button class="explorer-btn-icon" id="explorer-left-refresh-btn" data-tip="Refresh">
                   <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
                     <path fill="none" d="M0 0h24v24H0z"></path>
@@ -263,15 +262,26 @@
             </div>
             <div class="explorer-split-quick-bar" id="explorer-left-quick-bar"></div>
             <div class="explorer-pane-path-bar" id="explorer-left-path-bar"></div>
-            <div class="explorer-pane-search">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input type="text" id="explorer-left-search" placeholder="Search..." autocomplete="off" />
+            <div class="explorer-pane-search-row">
+              <button class="explorer-btn-icon" id="explorer-left-up-btn" data-tip="Up Directory">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <div class="explorer-pane-search">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="explorer-left-search" placeholder="Search..." autocomplete="off" />
+              </div>
             </div>
             <div class="explorer-table-header">
-              <span class="col-check"><span class="explorer-header-check" data-side="left" data-tip="Select all"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,8 6,12 14,4"/></svg></span></span>
+              <span class="col-check"><span class="explorer-header-check" data-side="left" data-tip="Select all"><svg
+                    viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="2,8 6,12 14,4" />
+                  </svg></span></span>
               <span class="col-name">Name</span>
               <span class="sort-pill" data-tip="Sort by date">Date</span>
               <span class="col-size">Size</span>
@@ -313,11 +323,6 @@
                 </div>
               </div>
               <div class="explorer-pane-actions">
-                <button class="explorer-btn-icon" id="explorer-right-up-btn" data-tip="Up Directory">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
                 <button class="explorer-btn-icon" id="explorer-right-refresh-btn" data-tip="Refresh">
                   <svg class="refresh-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
                     <path fill="none" d="M0 0h24v24H0z"></path>
@@ -330,15 +335,26 @@
             </div>
             <div class="explorer-split-quick-bar" id="explorer-right-quick-bar"></div>
             <div class="explorer-pane-path-bar" id="explorer-right-path-bar"></div>
-            <div class="explorer-pane-search">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input type="text" id="explorer-right-search" placeholder="Search..." autocomplete="off" />
+            <div class="explorer-pane-search-row">
+              <button class="explorer-btn-icon" id="explorer-right-up-btn" data-tip="Up Directory">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <div class="explorer-pane-search">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="text" id="explorer-right-search" placeholder="Search..." autocomplete="off" />
+              </div>
             </div>
             <div class="explorer-table-header">
-              <span class="col-check"><span class="explorer-header-check" data-side="right" data-tip="Select all"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,8 6,12 14,4"/></svg></span></span>
+              <span class="col-check"><span class="explorer-header-check" data-side="right" data-tip="Select all"><svg
+                    viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="2,8 6,12 14,4" />
+                  </svg></span></span>
               <span class="col-name">Name</span>
               <span class="sort-pill" data-tip="Sort by date">Date</span>
               <span class="col-size">Size</span>

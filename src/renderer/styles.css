@@ -5481,11 +5481,16 @@ input, textarea {
   margin: 0 2px;
   padding: 10px 26px 10px 6px;
 }
-:root[data-neu="dark"] .explorer-pane .col-check { width: 30px; }
+:root[data-neu="dark"] .explorer-pane .col-check { width: 34px; justify-content: flex-start; }
 :root[data-neu="dark"] .explorer-split-container { padding: 4px; }
 
 /* neu dark: faint header select-all until hovered/active */
-:root[data-neu="dark"] .explorer-header-check { opacity: 0.35; transition: opacity 0.15s; }
+:root[data-neu="dark"] .explorer-header-check {
+  opacity: 0.4; transition: opacity 0.15s, box-shadow 0.15s;
+  box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+:root[data-neu="dark"] .explorer-header-check:not(.checked) svg { display: block; opacity: 0; color: var(--accent-color); transition: opacity 0.15s; }
+:root[data-neu="dark"] .explorer-header-check:not(.checked):hover svg { opacity: 0.45; }
 :root[data-neu="dark"] .explorer-header-check:hover,
 :root[data-neu="dark"] .explorer-header-check.checked,
 :root[data-neu="dark"] .explorer-header-check.partial { opacity: 1; }
@@ -5614,3 +5619,18 @@ input, textarea {
 :root[data-neu="dark"] .pl-seg-last .pl-shape { filter: none; }
 :root[data-neu="dark"] .pl-seg-last .pl-shape path { fill: var(--neu-bg); stroke: rgba(var(--accent-rgb), 0.35); }
 :root[data-neu="dark"] .pl-seg-ellipsis .pl-seg-label { color: var(--text-muted); }
+
+/* neu dark: single-pane header aligned with rows (row margin 2px 6px) */
+:root[data-neu="dark"] #explorer-single-body .explorer-row,
+:root[data-neu="dark"] #explorer-single-body .explorer-row.selected { margin: 2px 2px; padding: 10px 12px 10px 6px; }
+:root[data-neu="dark"] #explorer-single-body .explorer-table-header { margin: 0 2px; padding: 10px 12px 10px 6px; }
+:root[data-neu="dark"] #explorer-single-body .col-check { width: 34px; justify-content: flex-start; }
+
+/* neu dark: back button lives left of the pane search */
+.explorer-pane-search-row { display: flex; align-items: center; gap: 12px; }
+.explorer-pane-search-row .explorer-pane-search { flex: 1; min-width: 0; }
+:root[data-neu="dark"] .explorer-pane-search-row { margin-bottom: 8px; padding: 2px 2px 4px; }
+:root[data-neu="dark"] .explorer-pane-search-row .explorer-pane-search { margin-bottom: 0; }
+
+/* neu dark: Connected Devices title nudged right */
+:root[data-neu="dark"] .devices-section .section-header h3 { margin-left: 18px; }
