@@ -5634,3 +5634,62 @@ input, textarea {
 
 /* neu dark: Connected Devices title nudged right */
 :root[data-neu="dark"] .devices-section .section-header h3 { margin-left: 18px; }
+
+/* ===== neu dark: Eco ===== */
+:root[data-neu="dark"] .eco-page { gap: 26px; padding: 4px 6px 16px; }
+:root[data-neu="dark"] .eco-composer {
+  background: var(--neu-bg); border: none; border-radius: 22px;
+  box-shadow: var(--neu-out); padding: 16px 18px; gap: 14px;
+}
+:root[data-neu="dark"] .eco-composer:focus-within { border: none; box-shadow: var(--neu-out); }
+:root[data-neu="dark"] .eco-textarea {
+  background: var(--neu-bg); border-radius: 14px; box-shadow: var(--neu-in);
+  padding: 14px 16px; box-sizing: border-box;
+}
+:root[data-neu="dark"] .eco-count {
+  background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .eco-page .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 14px;
+  box-shadow: var(--neu-out-sm); color: var(--text-primary);
+}
+:root[data-neu="dark"] .eco-page .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .eco-page .ghost-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="dark"] .eco-post-btn {
+  background: var(--accent-color); border: none; border-radius: 14px;
+  box-shadow: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-post-btn:hover { box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="dark"] .eco-post-btn:active { box-shadow: inset 2px 2px 5px rgba(0,0,0,0.35); transform: none; }
+:root[data-neu="dark"] .eco-list { gap: 20px; padding: 4px 6px 12px; }
+:root[data-neu="dark"] .eco-card {
+  background: var(--neu-bg); border: none; border-radius: 18px;
+  box-shadow: var(--neu-out-sm); padding: 14px 18px;
+}
+:root[data-neu="dark"] .eco-card:hover { background: var(--neu-bg); box-shadow: var(--neu-out); }
+:root[data-neu="dark"] .eco-card.open { border: none; box-shadow: var(--neu-in); }
+:root[data-neu="dark"] .eco-card.pinned { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); padding-left: 24px; }
+:root[data-neu="dark"] .eco-card.pinned::before { left: 10px; top: 22px; bottom: 22px; width: 3px; box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.4); }
+:root[data-neu="dark"] .eco-icon-btn { border: none; border-radius: 10px; }
+:root[data-neu="dark"] .eco-icon-btn:hover { background: var(--neu-bg); box-shadow: var(--neu-out-sm); }
+:root[data-neu="dark"] .eco-icon-btn:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .eco-icon-btn.danger:hover, :root[data-neu="dark"] .eco-icon-btn.armed { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .eco-edit .eco-textarea { border: none; box-shadow: var(--neu-in); border-radius: 14px; }
+:root[data-neu="dark"] .eco-empty { border: none; border-radius: 18px; box-shadow: var(--neu-in); background: var(--neu-bg); }
+:root[data-neu="dark"] .eco-lock input { background: var(--neu-bg); border: none; border-radius: 14px; box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .eco-lock input:focus { box-shadow: var(--neu-in), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .eco-sec-row { background: var(--neu-bg); border: none; border-radius: 16px; box-shadow: var(--neu-out-sm); }
+
+/* neu dark: Eco count pill matches button height, text centered */
+:root[data-neu="dark"] .eco-page .st-topbar .ghost-btn,
+:root[data-neu="dark"] .eco-page .st-topbar .eco-count {
+  box-sizing: border-box; height: 44px; margin: 0; padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1; transform: none;
+}
+:root[data-neu="dark"] .eco-page .st-topbar .eco-count { padding-left: 18px; padding-right: 18px; transform: translateY(2px); }
+/* Eco: open-card scrollbar inset from card edge */
+.eco-card.open .eco-card-row { max-height: 420px; overflow-y: auto; overflow-x: hidden; }
+.eco-card.open .eco-snippet { max-height: none; overflow: visible; }
+.eco-card.open .eco-actions { position: sticky; top: 0; align-self: flex-start; }
+.eco-card.open .eco-card-row::-webkit-scrollbar { width: 8px; }
+.eco-card.open .eco-card-row::-webkit-scrollbar-thumb { border-radius: 4px; }
