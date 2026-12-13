@@ -5661,7 +5661,7 @@ input, textarea {
 }
 :root[data-neu="dark"] .eco-post-btn:hover { box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
 :root[data-neu="dark"] .eco-post-btn:active { box-shadow: inset 2px 2px 5px rgba(0,0,0,0.35); transform: none; }
-:root[data-neu="dark"] .eco-list { gap: 20px; padding: 4px 6px 12px; }
+:root[data-neu="dark"] .eco-list { gap: 10px; padding: 4px 6px 12px; }
 :root[data-neu="dark"] .eco-card {
   background: var(--neu-bg); border: none; border-radius: 18px;
   box-shadow: var(--neu-out-sm); padding: 14px 18px;
@@ -5691,5 +5691,115 @@ input, textarea {
 .eco-card.open .eco-card-row { max-height: 420px; overflow-y: auto; overflow-x: hidden; }
 .eco-card.open .eco-snippet { max-height: none; overflow: visible; }
 .eco-card.open .eco-actions { position: sticky; top: 0; align-self: flex-start; }
-.eco-card.open .eco-card-row::-webkit-scrollbar { width: 8px; }
+.eco-card.open .eco-card-row::-webkit-scrollbar { width: 14px; }
 .eco-card.open .eco-card-row::-webkit-scrollbar-thumb { border-radius: 4px; }
+
+/* Eco: neu post button - accent inset border instead of fill */
+:root[data-neu="dark"] .eco-post-btn { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 0 0 0 2px var(--accent-color), 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi); }
+:root[data-neu="dark"] .eco-post-btn:hover { box-shadow: inset 0 0 0 2px var(--accent-color), 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="dark"] .eco-post-btn:active { box-shadow: inset 0 0 0 2px var(--accent-color), inset 2px 2px 5px rgba(0,0,0,0.35); }
+
+/* Neu dark: raised scrollbar thumb in inset track */
+:root[data-neu="dark"] ::-webkit-scrollbar { width: 14px; height: 14px; }
+:root[data-neu="dark"] ::-webkit-scrollbar-track { background: var(--neu-bg); border-radius: 10px; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] ::-webkit-scrollbar-thumb { background: var(--neu-bg); border: 3px solid transparent; border-radius: 10px; background-clip: padding-box; box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo); }
+:root[data-neu="dark"] ::-webkit-scrollbar-thumb:hover { background: var(--neu-bg); background-clip: padding-box; box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="dark"] ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Neu dark: room for card shadows inside scroll container */
+:root[data-neu="dark"] .device-cards { padding: 24px 32px 36px; margin: -16px 0 -24px -32px; }
+
+/* Neu dark: eco cards - scrollbar style: inset trench track + raised body inside (accent bar + gradient only on pinned) */
+:root[data-neu="dark"] .eco-card:not(.open) {
+  position: relative; isolation: isolate; border-radius: 28px; padding: 14px 20px 14px 24px;
+  background: var(--neu-bg); border: none;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-card.pinned:not(.open) { padding-left: 34px; }
+:root[data-neu="dark"] .eco-card:not(.open)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none;
+  border-radius: 24px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+  transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .eco-card.pinned:not(.open)::after { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); }
+:root[data-neu="dark"] .eco-card:not(.open):hover::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="dark"] .eco-card.pinned:not(.open)::before { left: 16px; top: 22px; bottom: 22px; width: 6px; border-radius: 6px; }
+
+/* Neu dark: eco meta as a trench chip hanging on the card's bottom edge */
+:root[data-neu="dark"] .eco-list { gap: 34px; }
+:root[data-neu="dark"] .eco-card:not(.open) { content-visibility: visible; }
+:root[data-neu="dark"] .eco-card:not(.open) .eco-meta {
+  position: absolute; left: 26px; bottom: -14px; z-index: 2; margin: 0; gap: 6px; isolation: isolate;
+  padding: 6px 18px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.2px;
+  background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-card:not(.open) .eco-meta::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo);
+}
+
+/* Neu dark: eco topbar buttons (Trash/Backup) - trench + raised body */
+:root[data-neu="dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover { background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); color: var(--accent-color); }
+:root[data-neu="dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* Neu dark: modals (Eco Trash etc.) */
+:root[data-neu="dark"] .modal-overlay { background: color-mix(in srgb, var(--neu-bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root[data-neu="dark"] .modal-overlay .modal-card {
+  position: relative; isolation: isolate; padding: 30px !important;
+  background: var(--neu-bg); border: none; border-radius: 34px;
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] .modal-overlay .modal-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="dark"] .modal-overlay .modal-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .modal-overlay .modal-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .modal-overlay .modal-btn:hover { background: var(--neu-bg); color: var(--accent-color); }
+:root[data-neu="dark"] .modal-overlay .modal-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .modal-overlay .modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="dark"] .modal-overlay .modal-btn-primary { color: var(--accent-color); }
+:root[data-neu="dark"] .modal-overlay #et-list > div { border: none !important; border-radius: 20px !important; padding: 12px 16px !important; background: var(--neu-bg); box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* Neu dark: eco composer - trench card + trench buttons */
+:root[data-neu="dark"] .eco-composer {
+  position: relative; isolation: isolate; border: none; border-radius: 34px; padding: 22px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-composer:focus-within { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi), inset 0 0 0 1px rgba(var(--accent-rgb), 0.25); }
+:root[data-neu="dark"] .eco-composer::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="dark"] .eco-page :is(#eco-paste,#eco-post) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 22px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-page :is(#eco-paste,#eco-post)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .eco-page :is(#eco-paste,#eco-post):hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] .eco-page :is(#eco-paste,#eco-post):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .eco-page :is(#eco-paste,#eco-post):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="dark"] .eco-page #eco-post { color: var(--accent-color); }
+:root[data-neu="dark"] .eco-page #eco-post::after { box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="dark"] .eco-page #eco-post:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
