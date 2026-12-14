@@ -1703,39 +1703,86 @@ function bindSpeedTest() {
 
     const maxVal = Math.max(100, ..._stGraphHistory) * 1.15;
     const step = w / (_stGraphHistory.length - 1);
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accentColor = rootStyle.getPropertyValue("--accent-color").trim() || "#00e5ff";
+    const accentRgb = rootStyle.getPropertyValue("--accent-rgb").trim() || "0, 229, 255";
+    const ink = document.documentElement.dataset.neu === "dark";
+    const pts = _stGraphHistory.map((v, i) => [i * step, h - (v / maxVal) * (h - 10)]);
 
-    // Area fill
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let i = 0; i < _stGraphHistory.length; i++) {
-      const x = i * step;
-      const y = h - (_stGraphHistory[i] / maxVal) * (h - 10);
-      ctx.lineTo(x, y);
+    const tracePath = (move = true) => {
+      if (move) ctx.moveTo(pts[0][0], pts[0][1]);
+      else ctx.lineTo(pts[0][0], pts[0][1]);
+      if (!ink) {
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        return;
+      }
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last[0], last[1]);
+    };
+    const areaPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      tracePath(false);
+      ctx.lineTo(pts[pts.length - 1][0], h);
+      ctx.closePath();
+    };
+
+    if (ink) {
+      // raised ridge (bulge) along the line with a narrow trench cut down its middle
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      const bg = rootStyle.getPropertyValue("--neu-bg").trim() || "#1b1d22";
+      const stroke = (dx, dy, width, color, shadow) => {
+        ctx.save();
+        if (shadow) {
+          ctx.shadowColor = shadow[0];
+          ctx.shadowBlur = shadow[1];
+          ctx.shadowOffsetX = shadow[2];
+          ctx.shadowOffsetY = shadow[3];
+        }
+        ctx.translate(dx, dy);
+        ctx.beginPath();
+        tracePath(true);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+        ctx.restore();
+      };
+      const lo = rootStyle.getPropertyValue("--neu-lo").trim() || "#0d0f12";
+      const hi = rootStyle.getPropertyValue("--neu-hi").trim() || "#2e323b";
+      stroke(0.6, 0.6, 6, hi, [hi, 2, 1, 1]);
+      stroke(-0.6, -0.6, 6, lo, [lo, 2, -1, -1]);
+      stroke(0, 0, 5, bg);
+      stroke(0, 0, 1.5, bg, [lo, 2, 1, 1]);
+      stroke(0, 0, 1.5, bg, [hi, 2, -1, -1]);
+      return;
+    } else {
+      areaPath();
+      const gradient = ctx.createLinearGradient(0, 0, 0, h);
+      gradient.addColorStop(0, `rgba(${accentRgb}, 0.25)`);
+      gradient.addColorStop(1, `rgba(${accentRgb}, 0)`);
+      ctx.fillStyle = gradient;
+      ctx.fill();
     }
-    ctx.lineTo((_stGraphHistory.length - 1) * step, h);
-    ctx.closePath();
-
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    const accentColor =
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--accent-color")
-        .trim() || "#00e5ff";
-    gradient.addColorStop(0, "rgba(0, 229, 255, 0.25)");
-    gradient.addColorStop(1, "rgba(0, 229, 255, 0.0)");
-    ctx.fillStyle = gradient;
-    ctx.fill();
 
     // Top line
     ctx.beginPath();
-    for (let i = 0; i < _stGraphHistory.length; i++) {
-      const x = i * step;
-      const y = h - (_stGraphHistory[i] / maxVal) * (h - 10);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
+    tracePath(true);
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = ink ? 2.5 : 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (ink) {
+      ctx.shadowColor = `rgba(${accentRgb}, 0.45)`;
+      ctx.shadowBlur = 6;
+    }
     ctx.stroke();
+    ctx.shadowBlur = 0;
   };
 
   const loadTargets = async () => {

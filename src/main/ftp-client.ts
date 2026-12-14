@@ -180,6 +180,8 @@ export class SimpleFtpClient {
   private static storRestCache = new Map<string, boolean>();
   private madeDirs = new Set<string>();
   private pauses = 0;
+  private aborted = false;
+  private dataSocks = new Set<net.Socket>();
 
   constructor(config: FtpConfig) {
     this.config = {
@@ -292,6 +294,7 @@ export class SimpleFtpClient {
   }
 
   private async acquire(): Promise<FtpSession> {
+    if (this.aborted) throw new Error('FTP aborted');
     while (this.idle.length > 0) {
       const s = this.idle.pop()!;
       if (!s.dead && !s.socket.destroyed) {
@@ -334,6 +337,14 @@ export class SimpleFtpClient {
     this.open.clear();
   }
 
+  /** Hard stop: kills data sockets, closes control sessions, and blocks every retry/reconnect. Client is unusable after. */
+  abort(): void {
+    this.aborted = true;
+    for (const d of [...this.dataSocks]) { try { d.destroy(); } catch {} }
+    this.dataSocks.clear();
+    this.closeAll();
+  }
+
   private async cd(s: FtpSession, dir: string): Promise<void> {
     const target = !dir || dir === '.' ? '/' : dir;
     if (s.cwd === target) return;
@@ -365,6 +376,8 @@ export class SimpleFtpClient {
   private connectData(host: string, port: number): Promise<net.Socket> {
     return new Promise((resolve, reject) => {
       const d = new net.Socket();
+      this.dataSocks.add(d);
+      d.once('close', () => this.dataSocks.delete(d));
       d.setNoDelay(true);
       d.setKeepAlive(true, 5000);
       d.setTimeout(15000);
@@ -680,6 +693,7 @@ export class SimpleFtpClient {
         return;
       } catch (err: any) {
         if (s) this.release(s, false);
+        if (this.aborted) throw err;
         if (err instanceof FtpRestError) throw err;
         if (err instanceof FtpLimitError && canYield) throw err;
         const stall = err instanceof FtpStallError;
@@ -1042,6 +1056,7 @@ export class SimpleFtpClient {
         if (s) this.release(s, false);
         if (data) data.destroy();
         if (inStream) inStream.destroy();
+        if (this.aborted) throw err;
         if (err instanceof FtpLimitError && canYield) throw err;
         if (attempt >= maxRetries) throw err;
         console.warn(`[FTP Upload] Attempt ${attempt} interrupted (${err?.message || err}). Retrying...`);
