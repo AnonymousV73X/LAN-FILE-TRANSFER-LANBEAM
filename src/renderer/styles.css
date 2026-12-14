@@ -5929,9 +5929,36 @@ input, textarea {
   box-shadow: var(--neu-in-sm);
 }
 
-/* neu dark: Speed Test graph - ink sits inside the trench, trench shading painted over it */
+/*dark: Speed Test graph - ink sits inside the trench, trench shading painted over it */
 :root[data-neu="dark"] .st-canvas-wrap { position: relative; box-shadow: none; }
 :root[data-neu="dark"] .st-canvas-wrap::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 16px;
   box-shadow: var(--neu-in);
 }
+
+/* neu dark: Now Playing pill - raised body + trench Stop button */
+:root[data-neu="dark"] #sv-nowplaying {
+  background: var(--neu-bg); border: none; border-radius: 999px; padding: 10px 14px 10px 18px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] #sv-nowplaying .sv-np-stop {
+  background: var(--neu-bg); border: none; border-radius: 999px; padding: 6px 16px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] #sv-nowplaying .sv-np-stop:hover { box-shadow: var(--neu-out-sm); }
+:root[data-neu="dark"] #sv-nowplaying .sv-np-stop:active { box-shadow: var(--neu-in-sm); }
+
+/* neu dark: Stream Vault stream button - drop accent bg/border (inline style override) */
+/* neu dark: Stream Vault row buttons - trench + raised body (same as Trash/Backup) */
+:root[data-neu="dark"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy) {
+  position: relative; isolation: isolate; width: 38px; height: 38px; flex: none; border: none !important; border-radius: 19px; background: var(--neu-bg) !important;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi) !important;
+}
+:root[data-neu="dark"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 15px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy):hover::after { box-shadow: inset 4px 4px 6px var(--neu-hi), inset -4px -4px 6px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy):active::after { box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] .col-actions:has(.sv-vlc) { width: 88px !important; }
+:root[data-neu="dark"] .explorer-row:has(.sv-vlc) { padding-top: 4px; padding-bottom: 4px; }
