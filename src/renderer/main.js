@@ -1706,7 +1706,7 @@ function bindSpeedTest() {
     const rootStyle = getComputedStyle(document.documentElement);
     const accentColor = rootStyle.getPropertyValue("--accent-color").trim() || "#00e5ff";
     const accentRgb = rootStyle.getPropertyValue("--accent-rgb").trim() || "0, 229, 255";
-    const ink = document.documentElement.dataset.neu === "dark";
+    const ink = ["dark", "light"].includes(document.documentElement.dataset.neu);
     const pts = _stGraphHistory.map((v, i) => [i * step, h - (v / maxVal) * (h - 10)]);
 
     const tracePath = (move = true) => {
@@ -2219,6 +2219,8 @@ function syncSettingsControls() {
   if (fullGlass) fullGlass.checked = state.settings.fullGlass === true;
   const fullNeu = document.getElementById("setting-fullneu");
   if (fullNeu) fullNeu.checked = state.settings.fullNeu === "dark";
+  const fullNeuLight = document.getElementById("setting-fullneu-light");
+  if (fullNeuLight) fullNeuLight.checked = state.settings.fullNeu === "light";
   {
     if (chunk) chunk.value = String(state.settings.chunkSizeMB);
     if (chunkVal) chunkVal.textContent = String(state.settings.chunkSizeMB);
@@ -2448,6 +2450,8 @@ function bindSettings() {
         patch.fullNeu = "off";
         const n = document.getElementById("setting-fullneu");
         if (n) n.checked = false;
+        const nl = document.getElementById("setting-fullneu-light");
+        if (nl) nl.checked = false;
         applyNeuMode("off");
       }
       window.lanbeam.settings.update(patch);
@@ -2459,6 +2463,24 @@ function bindSettings() {
       const mode = e.target.checked ? "dark" : "off";
       const patch = { fullNeu: mode };
       if (e.target.checked) {
+        const l = document.getElementById("setting-fullneu-light");
+        if (l) l.checked = false;
+        patch.fullGlass = false;
+        const g = document.getElementById("setting-fullglass");
+        if (g) g.checked = false;
+        applyGlassMode(false);
+      }
+      window.lanbeam.settings.update(patch);
+      applyNeuMode(mode);
+    });
+  document
+    .getElementById("setting-fullneu-light")
+    ?.addEventListener("change", (e) => {
+      const mode = e.target.checked ? "light" : "off";
+      const patch = { fullNeu: mode };
+      if (e.target.checked) {
+        const d = document.getElementById("setting-fullneu");
+        if (d) d.checked = false;
         patch.fullGlass = false;
         const g = document.getElementById("setting-fullglass");
         if (g) g.checked = false;
@@ -5434,6 +5456,12 @@ function updateSplitSelectionUI(side) {
     });
     updateSplitSelectionUI(side);
   });
+  // Float: take no layout space so rows never shift when the bar appears/disappears
+  bar.style.marginBottom = "0";
+  const h = bar.getBoundingClientRect().height || bar.offsetHeight;
+  bar.style.marginBottom = `-${Math.round(h)}px`;
+  bar.style.setProperty("--sbb-mb", `-${Math.round(h)}px`);
+  bar.style.pointerEvents = "auto";
 }
 
 function attachGenericLasso({
@@ -5443,13 +5471,14 @@ function attachGenericLasso({
   getItemKey,
   selectedSet,
   onSelectionChanged,
+  accept,
 }) {
   if (!container) return;
-  // If already attached to this container, do not re-add mousedown listeners
-  if (container._lassoAttached) return;
-  container._lassoAttached = true;
-
   const targetEl = targetContainer || container;
+  // One lasso per (container, target) pair; a container may host several.
+  if (!container._lassoTargets) container._lassoTargets = new Set();
+  if (container._lassoTargets.has(targetEl)) return;
+  container._lassoTargets.add(targetEl);
 
   let isSelecting = false;
   let lassoBox = null;
@@ -5472,8 +5501,8 @@ function attachGenericLasso({
   const autoScroll = () => {
     if (!isSelecting) return;
     const rect = targetEl.getBoundingClientRect();
-    const zone = 40,
-      speed = 18;
+    const zone = 28,
+      speed = 12;
     if (lastClientY < rect.top + zone)
       targetEl.scrollTop -=
         Math.min(1, (rect.top + zone - lastClientY) / zone) * speed;
@@ -5508,12 +5537,20 @@ function attachGenericLasso({
 
     targetEl.querySelectorAll(rowSelector).forEach((r) => {
       const rr = r.getBoundingClientRect();
-      const hit = !(
-        rr.left > lasso.right ||
-        rr.right < lasso.left ||
-        rr.top > lasso.bottom ||
-        rr.bottom < lasso.top
-      );
+      // Pointer-accurate: a row is hit only if the lasso overlaps it AND either
+      // the start/end pointer is inside it, or the lasso covers its centre line.
+      // A row the lasso merely grazes (e.g. the one just above the start) is ignored.
+      const overlapY =
+        Math.min(rr.bottom, lasso.bottom) - Math.max(rr.top, lasso.top);
+      const mid = (rr.top + rr.bottom) / 2;
+      const inRow = (y) => y >= rr.top && y <= rr.bottom;
+      const hit =
+        rr.left <= lasso.right &&
+        rr.right >= lasso.left &&
+        overlapY > 0 &&
+        (inRow(anchorY) ||
+          inRow(lastClientY) ||
+          (lasso.top <= mid && lasso.bottom >= mid));
       const key = getItemKey(r);
       if (!key) return;
 
@@ -5542,7 +5579,7 @@ function attachGenericLasso({
     const dx = mv.clientX - startClientX;
     const dy = mv.clientY - startClientY;
 
-    if (!hasMoved && Math.hypot(dx, dy) > 4) {
+    if (!hasMoved && Math.hypot(dx, dy) > 3) {
       hasMoved = true;
       isSelecting = true;
       document._lassoDragging = true;
@@ -5601,6 +5638,10 @@ function attachGenericLasso({
   };
 
   container.addEventListener("mousedown", (e) => {
+    // Only one lasso may run per mousedown (outer pane + inner list both attach)
+    if (e._lassoClaimed) return;
+    if (accept && !accept(e)) return;
+    if (e.button !== 0) return;
     if (e.button !== 0) return;
     // Don't start lasso if clicking directly on buttons, inputs, links, or the checkbox itself
     if (
@@ -5635,6 +5676,7 @@ function attachGenericLasso({
       onSelectionChanged();
     }
 
+    e._lassoClaimed = true;
     initialSelectedAtDragStart = new Set(selectedSet);
     startClientX = e.clientX;
     startClientY = e.clientY;
@@ -6425,6 +6467,37 @@ function initExplorerSplitControls() {
       });
     }
   });
+
+  // Start a lasso from the gap/padding OUTSIDE the cards: pick the pane by side
+  const splitWrap = document.getElementById("explorer-split-container");
+  if (splitWrap) {
+    ["left", "right"].forEach((side) => {
+      const listEl = document.getElementById(`explorer-${side}-list`);
+      const paneState =
+        side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+      if (!listEl) return;
+      attachGenericLasso({
+        container: splitWrap,
+        targetContainer: listEl,
+        rowSelector: ".explorer-row",
+        getItemKey: (r) => r.getAttribute("data-item-path"),
+        selectedSet: paneState.selectedPaths,
+        accept: (e) => {
+          if (e.target.closest(".explorer-pane, .explorer-split-center-col"))
+            return false;
+          const r = splitWrap.getBoundingClientRect();
+          const leftSide = e.clientX < r.left + r.width / 2;
+          return side === "left" ? leftSide : !leftSide;
+        },
+        onSelectionChanged: () => {
+          listEl.querySelectorAll(".explorer-row").forEach((row) => {
+            const p = row.getAttribute("data-item-path");
+            row.classList.toggle("selected", paneState.selectedPaths.has(p));
+          });
+        },
+      });
+    });
+  }
 
   // Search / filter
   ["left", "right"].forEach((side) => {
@@ -7461,6 +7534,14 @@ async function runSplitTransferBatch(
   document.addEventListener(
     "mouseover",
     (e) => {
+      // Truncated transfer names: reveal the full name in the custom tooltip
+      const nm = e.target.closest(".transfer-name");
+      if (nm) {
+        const full = (nm.textContent || "").trim();
+        if (full && full !== "—" && nm.scrollWidth > nm.clientWidth + 1)
+          nm.setAttribute("data-tip", full);
+        else nm.removeAttribute("data-tip");
+      }
       const el = e.target.closest("[data-tip]");
       if (el) showTip(el);
       else hideTip();
