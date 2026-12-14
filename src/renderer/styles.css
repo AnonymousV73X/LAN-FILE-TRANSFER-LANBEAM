@@ -5929,7 +5929,7 @@ input, textarea {
   box-shadow: var(--neu-in-sm);
 }
 
-/*dark: Speed Test graph - ink sits inside the trench, trench shading painted over it */
+/* neu dark: Speed Test graph - ink sits inside the trench, trench shading painted over it */
 :root[data-neu="dark"] .st-canvas-wrap { position: relative; box-shadow: none; }
 :root[data-neu="dark"] .st-canvas-wrap::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 16px;
@@ -5962,3 +5962,66 @@ input, textarea {
 :root[data-neu="dark"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy):active::after { box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
 :root[data-neu="dark"] .col-actions:has(.sv-vlc) { width: 88px !important; }
 :root[data-neu="dark"] .explorer-row:has(.sv-vlc) { padding-top: 4px; padding-bottom: 4px; }
+
+/* neu dark: Settings - raised cards, trench switch/slider with raised knob */
+:root[data-neu="dark"] .settings-grid { gap: 28px; padding: 8px; }
+:root[data-neu="dark"] .setting {
+  background: var(--neu-bg); border: none; border-radius: 22px; padding: 18px 20px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="dark"] .setting select {
+  background-color: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .setting select:hover { border: none; }
+:root[data-neu="dark"] .setting select:focus { border: none; box-shadow: var(--neu-in-sm), 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .switch-slider {
+  background-color: var(--neu-bg); border: none; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .switch-slider:before { background-color: var(--neu-bg); box-shadow: 2px 2px 4px var(--neu-lo), -1px -1px 3px var(--neu-hi); }
+:root[data-neu="dark"] .custom-switch input:checked + .switch-slider { background-color: var(--neu-bg); border: none; }
+:root[data-neu="dark"] .custom-switch input:checked + .switch-slider:before { background-color: var(--accent-color); box-shadow: 2px 2px 4px var(--neu-lo), 0 0 8px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="dark"] .setting input[type="range"] {
+  height: 8px; border-radius: 999px; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  background: linear-gradient(to right, rgba(var(--accent-rgb), 0.55) var(--range-pct, 0%), var(--neu-bg) var(--range-pct, 0%));
+}
+:root[data-neu="dark"] .setting input[type="range"]::-webkit-slider-thumb {
+  width: 18px; height: 18px; background: var(--neu-bg); box-shadow: var(--neu-out-sm); border: 2px solid var(--neu-bg);
+}
+:root[data-neu="dark"] .settings-swatches .swatch { box-shadow: var(--neu-out-sm); border: none; }
+:root[data-neu="dark"] .settings-swatches .swatch.active { transform: none; box-shadow: var(--neu-in-sm), 0 0 0 2px var(--accent-color); }
+:root[data-neu="dark"] .setting .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .setting .ghost-btn:hover { color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+
+/* neu dark: Settings symmetry - even swatches, eco-sec rows/buttons, benchmark */
+:root[data-neu="dark"] .settings-swatches { gap: 18px; padding: 6px 4px; align-items: center; }
+:root[data-neu="dark"] .settings-swatches .swatch { width: 26px; height: 26px; border: none; transform: none; box-shadow: var(--neu-out-sm); }
+:root[data-neu="dark"] .settings-swatches .swatch.active { transform: none; box-shadow: 0 0 0 3px var(--neu-bg), 0 0 0 5px var(--accent-color); }
+:root[data-neu="dark"] .eco-sec-rows { gap: 18px; padding: 6px 4px; }
+:root[data-neu="dark"] .eco-sec-row { padding: 16px 22px; border-radius: 22px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="dark"] .eco-sec-btns .ghost-btn {
+  position: relative; isolation: isolate; min-width: 96px; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .eco-sec-btns .ghost-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .eco-sec-btns .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] .eco-sec-btns .ghost-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="dark"] .eco-sec-btns .ghost-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="dark"] .bench-btn {
+  background: var(--neu-bg); color: var(--accent-color); border: none; border-radius: 22px; padding: 12px 26px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .bench-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .custom-color-picker-label { width: 26px; height: 26px; background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="dark"] .custom-color-swatch-disc { width: 14px; height: 14px; border: none; box-shadow: 1px 1px 3px var(--neu-lo), -1px -1px 2px var(--neu-hi); }
+:root[data-neu="dark"] .custom-color-picker-label:hover .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="dark"] .custom-color-picker-label.active .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px var(--accent-color); }
+:root[data-neu="dark"] .custom-color-picker-label { width: 26px; height: 26px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="dark"] .custom-color-swatch-disc { width: 26px; height: 26px; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
+
+/* neu dark: device icon box - same bg as card, trench */
+:root[data-neu="dark"] .device-card .device-icon { background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm); }
