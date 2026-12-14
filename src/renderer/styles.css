@@ -5803,3 +5803,135 @@ input, textarea {
 :root[data-neu="dark"] .eco-page #eco-post { color: var(--accent-color); }
 :root[data-neu="dark"] .eco-page #eco-post::after { box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
 :root[data-neu="dark"] .eco-page #eco-post:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+
+/* ===== neu dark: History ===== */
+:root[data-neu="dark"] .history-list { gap: 16px; padding: 6px 10px 20px; }
+:root[data-neu="dark"] .history-list > div:not(.history-row) { border: none !important; border-radius: 22px; padding: 14px 22px !important; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .history-total-badge {
+  background: var(--neu-bg); border: none; border-radius: 18px; padding: 10px 20px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .history-row {
+  position: relative; isolation: isolate; border: none; border-radius: 26px; padding: 14px 24px;
+  background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  transition: color .15s, transform .08s;
+}
+:root[data-neu="dark"] .history-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none;
+  border-radius: 22px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+  transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .history-row:hover,
+:root[data-neu="dark"] .history-row:focus-visible {
+  background: var(--neu-bg); border: none;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="dark"] .history-row:hover::after,
+:root[data-neu="dark"] .history-row:focus-visible::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="dark"] .history-row:active { transform: none; }
+:root[data-neu="dark"] .history-row:active::after {
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] .h-action-btn {
+  background: var(--neu-bg); border: none; border-radius: 10px; color: var(--text-secondary);
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .history-row .h-actions { gap: 12px; }
+:root[data-neu="dark"] .h-action-btn:hover {
+  background: var(--neu-bg); color: var(--accent-color); border: none; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .h-action-btn:active { transform: none; box-shadow: var(--neu-in-sm); }
+:root[data-neu="dark"] .h-action-btn:focus-visible { outline: none; box-shadow: var(--neu-in-sm), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+
+/* ===== neu dark: Speed Test ===== */
+:root[data-neu="dark"] .st-page-container { gap: 26px; padding: 6px 12px 24px; }
+:root[data-neu="dark"] .st-network-badge {
+  background: var(--neu-bg); border: none; padding: 8px 18px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .st-controls-bar {
+  background: var(--neu-bg); border: none; border-radius: 22px; padding: 14px 22px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="dark"] .st-ip-pill {
+  padding: 8px 16px; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .st-metrics-row { gap: 22px; }
+:root[data-neu="dark"] .st-metric-card {
+  background: var(--neu-bg); border: none; border-radius: 22px; padding: 16px 20px;
+  box-shadow: var(--neu-out-sm);
+  transition: box-shadow .2s;
+}
+:root[data-neu="dark"] .st-metric-card.active {
+  border: none;
+  box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.45);
+}
+:root[data-neu="dark"] .st-gauge-box {
+  width: 360px; height: 296px; justify-content: flex-start; padding: 24px 20px;
+  border-radius: 34px; background: var(--neu-bg); box-shadow: var(--neu-out);
+}
+:root[data-neu="dark"] .st-gauge-box .st-hud-center { top: 112px; }
+:root[data-neu="dark"] .st-gauge-bg-arc {
+  stroke: #15171b; stroke-width: 16px;
+  filter: drop-shadow(-2px -2px 2px var(--neu-lo)) drop-shadow(2px 2px 2px var(--neu-hi));
+}
+:root[data-neu="dark"] .st-gauge-fill-arc {
+  stroke-width: 6px;
+  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.55));
+}
+:root[data-neu="dark"] .st-hud-speed { text-shadow: none; }
+:root[data-neu="dark"] .st-action-button {
+  background: var(--neu-bg); color: var(--accent-color); border: none; filter: none;
+  padding: 12px 32px; border-radius: 22px;
+  box-shadow: inset 0 0 0 2px var(--accent-color), 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-action-button:hover {
+  transform: none; filter: none;
+  box-shadow: inset 0 0 0 2px var(--accent-color), 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-action-button:active {
+  transform: none;
+  box-shadow: inset 0 0 0 2px var(--accent-color), inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-action-button.running {
+  background: var(--neu-bg); color: #ff5c6a;
+  box-shadow: inset 0 0 0 2px #ff5c6a, 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-action-button.running:hover {
+  box-shadow: inset 0 0 0 2px #ff5c6a, 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-action-button.running:active {
+  box-shadow: inset 0 0 0 2px #ff5c6a, inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="dark"] .st-graph-section,
+:root[data-neu="dark"] .st-nerds-section,
+:root[data-neu="dark"] .st-route-section {
+  background: var(--neu-bg); border: none; border-radius: 26px; padding: 18px 24px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="dark"] .st-graph-section { gap: 14px; }
+:root[data-neu="dark"] .st-canvas-wrap {
+  border-radius: 16px; overflow: hidden; background: var(--neu-bg);
+  box-shadow: var(--neu-in);
+}
+:root[data-neu="dark"] .st-nerds-grid { gap: 14px 24px; }
+:root[data-neu="dark"] .st-nerd-item {
+  padding: 8px 14px; border-radius: 14px; background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="dark"] .st-route-node {
+  background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px;
+  box-shadow: var(--neu-in-sm);
+}
+
+/* neu dark: Speed Test graph - ink sits inside the trench, trench shading painted over it */
+:root[data-neu="dark"] .st-canvas-wrap { position: relative; box-shadow: none; }
+:root[data-neu="dark"] .st-canvas-wrap::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 16px;
+  box-shadow: var(--neu-in);
+}

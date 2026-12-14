@@ -33,6 +33,9 @@ export interface SpeedtestProgressEvent {
   error?: string;
 }
 
+const DL_SEC = 8;
+const UP_SEC = 8;
+
 export class LanSpeedtestService {
   private store: StateStore;
   private httpPort: number;
@@ -53,7 +56,7 @@ export class LanSpeedtestService {
     this.speedtestKey = key;
   }
 
-  async getTargets(): Promise<{ targets: LanSpeedtestTarget[]; wifi: WifiLinkInfo; localIp?: string }> {
+  async getTargets(reachableOnly = true): Promise<{ targets: LanSpeedtestTarget[]; wifi: WifiLinkInfo; localIp?: string }> {
     const targets: LanSpeedtestTarget[] = [];
     let localIp: string | undefined;
 
@@ -61,7 +64,7 @@ export class LanSpeedtestService {
     try {
       const paired = this.store.pairedDevices;
       for (const d of paired) {
-        if (d.ip) {
+        if (d.ip && (!reachableOnly || d.online)) {
           targets.push({
             id: `paired-${d.deviceId}`,
             name: `${d.name || 'Phone'} (LANBeam Web)`,
@@ -88,6 +91,15 @@ export class LanSpeedtestService {
           password: f.password,
           online: true,
         });
+      }
+      if (reachableOnly) {
+        const seen = new Set<string>();
+        const ftpTargets = targets.filter((t) => t.type === 'ftp' && !seen.has(`${t.host}:${t.port}`) && !!seen.add(`${t.host}:${t.port}`));
+        const up = await Promise.all(ftpTargets.map((t) => this.tcpPing(t.host, t.port || 2121, 1000)));
+        const alive = new Set(ftpTargets.filter((_, i) => up[i]));
+        for (let i = targets.length - 1; i >= 0; i--) {
+          if (targets[i].type === 'ftp' && !alive.has(targets[i])) targets.splice(i, 1);
+        }
       }
     } catch {}
 
@@ -138,7 +150,7 @@ export class LanSpeedtestService {
     this.abortCtrl = new AbortController();
     const signal = this.abortCtrl.signal;
 
-    const { targets } = await this.getTargets();
+    const { targets } = await this.getTargets(false);
     const target = targets.find((t) => t.id === targetId) || targets[0];
     if (!target) {
       onProgress({ phase: 'error', error: 'No LAN target found to test against.' });
@@ -241,12 +253,15 @@ export class LanSpeedtestService {
     ping: number,
     jitter: number
   ) {
-    const client = new SimpleFtpClient({
-      host: target.host,
-      port: target.port || 2121,
-      user: target.user || 'anonymous',
-      password: target.password || '',
-    });
+    const mk = () =>
+      new SimpleFtpClient({
+        host: target.host,
+        port: target.port || 2121,
+        user: target.user || 'anonymous',
+        password: target.password || '',
+      });
+    let client = mk();
+    signal.addEventListener('abort', () => { try { client.abort(); } catch {} }, { once: true });
 
     const tempDir = os.tmpdir();
     const tempDlPath = path.join(tempDir, `lanbeam_st_dl_${Date.now()}.tmp`);
@@ -258,14 +273,14 @@ export class LanSpeedtestService {
       let remoteFilePath: string | null = null;
       let fileSize = 0;
 
-      for (const dir of ['/', '/Download', '/Download/Seal', '/DCIM/Camera', '/Documents']) {
+      for (const dir of ['/', '/Download', '/Download/Seal', '/DCIM/Camera', '/Movies', '/Music', '/Documents']) {
         try {
           const entries = await client.list(dir);
-          const match = entries.find((it) => !it.isDirectory && it.size >= 2 * 1024 * 1024);
-          if (match) {
-            remoteFilePath = dir === '/' ? `/${match.name}` : `${dir}/${match.name}`;
-            fileSize = match.size;
-            break;
+          for (const it of entries) {
+            if (!it.isDirectory && it.size >= 2 * 1024 * 1024 && it.size > fileSize) {
+              remoteFilePath = dir === '/' ? `/${it.name}` : `${dir}/${it.name}`;
+              fileSize = it.size;
+            }
           }
         } catch {}
       }
@@ -273,47 +288,69 @@ export class LanSpeedtestService {
       let dlSpeed = 0;
 
       if (remoteFilePath && fileSize > 0) {
-        const testBytes = Math.min(fileSize, 32 * 1024 * 1024);
+        const perPass = Math.min(fileSize, 512 * 1024 * 1024);
         let recvd = 0;
         const t0 = performance.now();
         let lastEmit = 0;
-        let dlEma = 0;
         let dlDone = false;
+        let wB = 0;
+        let wT = 0;
+        let lastByteAt = t0;
+        const calc = (end = performance.now()): number => {
+          const el = (end - t0) / 1000;
+          if (wT > 0 && el - wT >= 0.5) return ((recvd - wB) * 8) / (el - wT) / 1e6;
+          return (recvd * 8) / Math.max(el, 0.01) / 1e6;
+        };
+        // Independent watchdog: time cap + stall guard, so a hung transfer can never block the test.
+        const dlWd = setInterval(() => {
+          const n = performance.now();
+          if (!dlDone && (n - t0 >= DL_SEC * 1000 || (recvd > 0 && n - lastByteAt > 3000))) {
+            dlDone = true;
+            client.abort();
+          }
+        }, 250);
 
-        await client.downloadFile(
-          remoteFilePath,
-          tempDlPath,
-          (bytesTransferred: number) => {
-            if (dlDone || signal.aborted) return;
-            recvd += bytesTransferred;
-            const now = performance.now();
-            const elapsed = (now - t0) / 1000;
-            if (elapsed > 0.4 && now - lastEmit >= 80) {
-              lastEmit = now;
-              const mbps = (recvd * 8) / elapsed / 1e6;
-              dlEma = dlEma === 0 ? mbps : dlEma * 0.7 + mbps * 0.3;
-              dlSpeed = Math.round(dlEma * 10) / 10;
-              const pct = 25 + Math.min(35, Math.round((recvd / testBytes) * 35));
-              onProgress({
-                phase: 'download',
-                pingMs: ping,
-                jitterMs: jitter,
-                currentMbps: dlSpeed,
-                progressPct: pct,
-                bytesTransferred: recvd,
-                totalBytes: testBytes,
-              });
-            }
-            if (recvd >= testBytes || elapsed >= 4.0) {
-              dlDone = true;
-              client.closeAll();
-            }
-          },
-          testBytes
-        ).catch(() => {});
-        if (dlSpeed === 0 && recvd > 0) {
-          const totalElapsed = Math.max(0.01, (performance.now() - t0) / 1000);
-          dlSpeed = Math.round(((recvd * 8) / totalElapsed / 1e6) * 10) / 10;
+        let pass = 0;
+        try {
+        while (!dlDone && !signal.aborted) {
+          const before = recvd;
+          const passPath = `${tempDlPath}.${pass++}`;
+          await client.downloadFile(
+            remoteFilePath,
+            passPath,
+            (n: number) => {
+              if (dlDone || signal.aborted) return;
+              recvd += n;
+              const now = performance.now();
+              lastByteAt = now;
+              const elapsed = (now - t0) / 1000;
+              if (wT === 0 && elapsed >= 1.0) { wT = elapsed; wB = recvd; }
+              if (elapsed > 0.4 && now - lastEmit >= 80) {
+                lastEmit = now;
+                dlSpeed = Math.round(calc() * 10) / 10;
+                onProgress({
+                  phase: 'download',
+                  pingMs: ping,
+                  jitterMs: jitter,
+                  currentMbps: dlSpeed,
+                  progressPct: 25 + Math.min(35, Math.round((elapsed / DL_SEC) * 35)),
+                });
+              }
+              if (elapsed >= DL_SEC) {
+                dlDone = true;
+                client.abort();
+              }
+            },
+            perPass
+          ).catch(() => {});
+          try { await fs.unlink(passPath); } catch {}
+          if (recvd === before) break;
+        }
+        } finally {
+          clearInterval(dlWd);
+        }
+        if (recvd > 0) {
+          dlSpeed = Math.round(calc(lastByteAt) * 10) / 10;
           onProgress({ phase: 'download', pingMs: ping, jitterMs: jitter, currentMbps: dlSpeed, progressPct: 60 });
         }
       } else {
@@ -343,45 +380,78 @@ export class LanSpeedtestService {
       }
 
       // Upload benchmark: write a test buffer to phone
+      client.abort();
+      client = mk();
       onProgress({ phase: 'upload', pingMs: ping, jitterMs: jitter, progressPct: 65, currentMbps: 0 });
-      const upTotal = 32 * 1024 * 1024;
-      const testBuffer = Buffer.alloc(upTotal, 0xa5);
-      await fs.writeFile(tempUpPath, testBuffer);
+      const upTotal = 128 * 1024 * 1024;
+      {
+        const fh = await fs.open(tempUpPath, 'w');
+        try {
+          const chunk = Buffer.alloc(16 * 1024 * 1024, 0xa5);
+          for (let i = 0; i < upTotal / chunk.length; i++) await fh.write(chunk);
+        } finally {
+          await fh.close();
+        }
+      }
       const ut0 = performance.now();
       let upSpeed = 0;
+      let upDone = false;
 
       try {
         let sent = 0;
         let lastUpEmit = 0;
-        let upEma = 0;
+        let uwB = 0;
+        let uwT = 0;
+        let lastSentAt = ut0;
+        const ucalc = (end = performance.now()): number => {
+          const el = (end - ut0) / 1000;
+          if (uwT > 0 && el - uwT >= 0.5) return ((sent - uwB) * 8) / (el - uwT) / 1e6;
+          return (sent * 8) / Math.max(el, 0.01) / 1e6;
+        };
+        const upWd = setInterval(() => {
+          const n = performance.now();
+          if (!upDone && (n - ut0 >= UP_SEC * 1000 || (sent > 0 && n - lastSentAt > 3000))) {
+            upDone = true;
+            client.abort();
+          }
+        }, 250);
+        try {
         await client.uploadFile(
           tempUpPath,
           '/Download/.lanbeam_speedtest.tmp',
           (bytesChunk: number) => {
-            if (signal.aborted) return;
+            if (upDone || signal.aborted) return;
             sent += bytesChunk;
             const now = performance.now();
+            lastSentAt = now;
             const uElapsed = (now - ut0) / 1000;
+            if (uwT === 0 && uElapsed >= 1.0) { uwT = uElapsed; uwB = sent; }
             if (uElapsed > 0.4 && now - lastUpEmit >= 80) {
               lastUpEmit = now;
-              const mbps = (sent * 8) / uElapsed / 1e6;
-              upEma = upEma === 0 ? mbps : upEma * 0.7 + mbps * 0.3;
-              upSpeed = Math.round(upEma * 10) / 10;
-              const pct = 65 + Math.min(30, Math.round((sent / upTotal) * 30));
+              upSpeed = Math.round(ucalc() * 10) / 10;
               onProgress({
                 phase: 'upload',
                 pingMs: ping,
                 jitterMs: jitter,
                 currentMbps: upSpeed,
-                progressPct: pct,
-                bytesTransferred: sent,
-                totalBytes: upTotal,
+                progressPct: 65 + Math.min(30, Math.round((uElapsed / UP_SEC) * 30)),
               });
+            }
+            if (sent >= upTotal || uElapsed >= UP_SEC) {
+              upDone = true;
+              client.abort();
             }
           }
         );
+        } finally {
+          clearInterval(upWd);
+          if (sent > 0) upSpeed = Math.round(ucalc(lastSentAt) * 10) / 10;
+        }
       } catch {
-        upSpeed = Math.round(dlSpeed * 0.85);
+        if (upSpeed === 0 && !upDone) upSpeed = Math.round(dlSpeed * 0.85);
+      }
+      if (upDone || upSpeed > 0) {
+        onProgress({ phase: 'upload', pingMs: ping, jitterMs: jitter, currentMbps: upSpeed, progressPct: 95 });
       }
 
       onProgress({
@@ -392,8 +462,10 @@ export class LanSpeedtestService {
         progressPct: 100,
       });
     } finally {
-      try { await client.deleteRemote('/Download/.lanbeam_speedtest.tmp'); } catch {}
-      client.closeAll();
+      client.abort();
+      const cleaner = mk();
+      try { await cleaner.deleteRemote('/Download/.lanbeam_speedtest.tmp'); } catch {}
+      cleaner.closeAll();
       try { await fs.unlink(tempDlPath); } catch {}
       try { await fs.unlink(tempUpPath); } catch {}
     }
