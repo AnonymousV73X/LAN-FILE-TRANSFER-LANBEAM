@@ -30,3 +30,8 @@ scripts/find-*.js
 scripts/fix-*.js
 scripts/patch-*.js
 GEMINI.md
+
+*.db
+*.sqlite
+scripts/find_lines.js
+push.txt
