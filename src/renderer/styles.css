@@ -7815,3 +7815,238 @@ input, textarea {
 :root[data-neu="trench-dark"] .dropdown-menu::after { inset: 6px; border-radius: 16px; }
 :root[data-neu="trench-dark"] .dropdown-item { border-radius: 14px; padding: 10px 14px; }
 :root[data-neu="trench-dark"] .dropdown-item.selected { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+
+/* ===== trench: Cloud (ported from neu dark) ===== */
+:root[data-neu="trench-dark"] .cloud-beam-btn,
+:root[data-neu="trench-dark"] .explorer-reconnect-btn,
+:root[data-neu="trench-dark"] .explorer-batch-btn-transfer {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-dark"] .cloud-beam-btn:hover,
+:root[data-neu="trench-dark"] .explorer-reconnect-btn:hover,
+:root[data-neu="trench-dark"] .explorer-batch-btn-transfer:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  filter: none;
+}
+:root[data-neu="trench-dark"] .cloud-beam-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-dark"] .cloud-container { gap: 28px; }
+:root[data-neu="trench-dark"] .cloud-bridge-grid { gap: 36px; padding: 8px; }
+:root[data-neu="trench-dark"] .cloud-pane,
+:root[data-neu="trench-dark"] .cloud-job-card,
+:root[data-neu="trench-dark"] .cloud-modal-content {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="trench-dark"] .cloud-badge {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-path-input,
+:root[data-neu="trench-dark"] .cloud-select,
+:root[data-neu="trench-dark"] .cloud-conf-editor,
+:root[data-neu="trench-dark"] .cloud-breadcrumbs {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 12px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-conf-editor { border-radius: 14px; box-shadow: var(--neu-in); }
+:root[data-neu="trench-dark"] .cloud-path-bar { gap: 12px; padding: 6px 4px 12px; }
+:root[data-neu="trench-dark"] .cloud-file-list {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 14px;
+  box-shadow: var(--neu-in);
+  padding: 8px;
+  scrollbar-gutter: stable;
+}
+:root[data-neu="trench-dark"] .cloud-btn-icon,
+:root[data-neu="trench-dark"] .cloud-btn-subtle,
+:root[data-neu="trench-dark"] .cloud-btn-action,
+:root[data-neu="trench-dark"] .modal-close {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-dark"] .cloud-btn-action { color: var(--accent-color); }
+:root[data-neu="trench-dark"] .cloud-btn-icon:hover,
+:root[data-neu="trench-dark"] .cloud-btn-subtle:hover,
+:root[data-neu="trench-dark"] .cloud-btn-action:hover,
+:root[data-neu="trench-dark"] .modal-close:hover {
+  background: var(--neu-bg);
+  color: var(--text-primary);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-btn-icon:active,
+:root[data-neu="trench-dark"] .cloud-btn-subtle:active,
+:root[data-neu="trench-dark"] .cloud-btn-action:active,
+:root[data-neu="trench-dark"] .cloud-beam-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-dark"] .cloud-btn-stop {
+  background: var(--neu-bg);
+  color: #ff5c6a;
+  border: none;
+  border-radius: 10px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-dark"] .cloud-btn-stop:hover { background: var(--neu-bg); color: #ff5c6a; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .cloud-beam-btn { width: 56px; height: 56px; border-radius: 18px; }
+:root[data-neu="trench-dark"] .cloud-file-row { border-radius: 12px; margin: 2px 2px; padding: 8px 10px; }
+:root[data-neu="trench-dark"] .cloud-file-row:hover,
+:root[data-neu="trench-dark"] .cloud-file-row.selected {
+  background: var(--neu-bg) !important;
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-item-check {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 6px;
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-file-row:hover .cloud-item-check { border: none; }
+:root[data-neu="trench-dark"] .cloud-file-row.selected .cloud-item-check {
+  background: var(--accent-color);
+  border: none;
+  box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .cloud-crumb-item:hover { color: var(--accent-color); background: transparent; }
+:root[data-neu="trench-dark"] .cloud-progress-track {
+  background: var(--neu-bg);
+  height: 10px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .cloud-progress-bar { border-radius: 999px; }
+:root[data-neu="trench-dark"] .cloud-modal-backdrop { background: rgba(10, 11, 13, 0.82); }
+:root[data-neu="trench-dark"] .bench-btn {
+  background: var(--neu-bg); color: var(--accent-color); border: none; border-radius: 22px; padding: 12px 26px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-dark"] .bench-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+/* trench: Cloud overrides — trench recipe */
+:root[data-neu="trench-dark"] .cloud-pane,
+:root[data-neu="trench-dark"] .cloud-job-card,
+:root[data-neu="trench-dark"] .cloud-modal-content { position: relative; isolation: isolate; border-radius: 28px; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-dark"] .cloud-pane::after,
+:root[data-neu="trench-dark"] .cloud-job-card::after,
+:root[data-neu="trench-dark"] .cloud-modal-content::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .cloud-btn-icon,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle,
+
+:root[data-neu="trench-dark"] .cloud-btn-action,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn,
+
+:root[data-neu="trench-dark"] .bench-btn,
+
+:root[data-neu="trench-dark"] .modal-close {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .cloud-btn-icon::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-action::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop::after,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn::after,
+
+:root[data-neu="trench-dark"] .bench-btn::after,
+
+:root[data-neu="trench-dark"] .modal-close::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .cloud-btn-icon:hover,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle:hover,
+
+:root[data-neu="trench-dark"] .cloud-btn-action:hover,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop:hover,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn:hover,
+
+:root[data-neu="trench-dark"] .bench-btn:hover,
+
+:root[data-neu="trench-dark"] .modal-close:hover { background: var(--neu-bg); box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-dark"] .cloud-btn-icon:hover::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle:hover::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-action:hover::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop:hover::after,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn:hover::after,
+
+:root[data-neu="trench-dark"] .bench-btn:hover::after,
+
+:root[data-neu="trench-dark"] .modal-close:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .cloud-btn-icon:active,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle:active,
+
+:root[data-neu="trench-dark"] .cloud-btn-action:active,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop:active,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn:active,
+
+:root[data-neu="trench-dark"] .bench-btn:active,
+
+:root[data-neu="trench-dark"] .modal-close:active { box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-dark"] .cloud-btn-icon:active::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-subtle:active::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-action:active::after,
+
+:root[data-neu="trench-dark"] .cloud-btn-stop:active::after,
+
+:root[data-neu="trench-dark"] .cloud-beam-btn:active::after,
+
+:root[data-neu="trench-dark"] .bench-btn:active::after,
+
+:root[data-neu="trench-dark"] .modal-close:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .cloud-btn-stop,
+:root[data-neu="trench-dark"] .cloud-btn-stop:hover { color: #ff5c6a; }
+:root[data-neu="trench-dark"] .cloud-beam-btn { border-radius: 50%; }
+:root[data-neu="trench-dark"] .cloud-pane { padding: 22px 24px; }
+:root[data-neu="trench-dark"] .cloud-path-bar { gap: 12px; padding: 4px 0 12px; margin-bottom: 0; }
+:root[data-neu="trench-dark"] .cloud-btn-icon { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+:root[data-neu="trench-dark"] .cloud-btn-icon svg { width: 15px; height: 15px; }
+:root[data-neu="trench-dark"] .explorer-pane { padding: 20px 22px; }
+
+/* trench: narrow-mode nav stays floating (no gap), header columns mirror list gutter */
+@media (max-width: 1070px) {
+  :root[data-neu="trench-dark"]:not([data-nav="classic"]) .sidebar { position: absolute; }
+  :root[data-neu="trench-dark"]:not([data-nav="classic"]) .content { padding-left: 100px; }
+}
+:root[data-neu="trench-dark"] .explorer-pane .explorer-table-header {
+  margin: 0 2px; padding: 10px calc(12px + 16px) 10px 6px; overflow: hidden;
+}
+:root[data-neu="trench-dark"] :is(.explorer-quick-chip, .explorer-split-quick-chip) { padding: 9px 20px; }
+:root[data-neu="trench-dark"] .explorer-pane .explorer-table-header::-webkit-scrollbar-track,
+:root[data-neu="trench-dark"] .explorer-pane .explorer-table-header::-webkit-scrollbar-thumb { background: transparent; box-shadow: none; border-color: transparent; }
+:root[data-neu="trench-dark"] .explorer-pane .explorer-table-header .col-size { width: 70px; text-align: right; }
