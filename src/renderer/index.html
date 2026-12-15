@@ -45,6 +45,29 @@
 </head>
 
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="neu-trench-in" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+        <feComponentTransfer in="SourceAlpha" result="inv">
+          <feFuncA type="table" tableValues="1 0" />
+        </feComponentTransfer>
+        <feGaussianBlur in="inv" stdDeviation="2" result="blur" />
+        <feOffset in="blur" dx="2.5" dy="2.5" result="o1" />
+        <feFlood style="flood-color: var(--neu-lo, #101215)" result="c1" />
+        <feComposite in="c1" in2="o1" operator="in" result="s1" />
+        <feComposite in="s1" in2="SourceAlpha" operator="in" result="lo" />
+        <feOffset in="blur" dx="-2.5" dy="-2.5" result="o2" />
+        <feFlood style="flood-color: var(--neu-hi, #262930)" result="c2" />
+        <feComposite in="c2" in2="o2" operator="in" result="s2" />
+        <feComposite in="s2" in2="SourceAlpha" operator="in" result="hi" />
+        <feMerge>
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="lo" />
+          <feMergeNode in="hi" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
   <div class="window">
 
 
