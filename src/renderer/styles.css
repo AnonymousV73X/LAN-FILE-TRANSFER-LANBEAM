@@ -4152,6 +4152,8 @@ input, textarea {
 
 .explorer-modal-card {
   width: 340px;
+  max-width: calc(100vw - 48px);
+  box-sizing: content-box;
   background: var(--bg-elev-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -4172,6 +4174,9 @@ input, textarea {
   font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .explorer-modal-input {
@@ -7123,6 +7128,16 @@ input, textarea {
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn:hover { background: var(--neu-bg); border: none; color: var(--accent-color); }
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* neu (dark + light): explorer right-click menu */
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-menu { background: var(--neu-bg); border: none; border-radius: 26px; padding: 12px; gap: 4px; min-width: 210px; box-shadow: var(--neu-out); }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-header { color: var(--text-muted); padding: 8px 14px 10px; }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-item { background: var(--neu-bg); color: var(--text-primary); border-radius: 18px; padding: 9px 14px; box-shadow: none; transition: box-shadow .18s, color .18s; }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-item:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-item:active { box-shadow: var(--neu-in-sm); }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-item.danger { color: var(--status-offline); }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-item.danger:hover { background: var(--neu-bg); color: var(--status-offline); box-shadow: var(--neu-in-sm); }
+:root:is([data-neu="dark"],[data-neu="light"]) .explorer-ctx-sep { height: 2px; margin: 6px 10px; border-radius: 2px; background: var(--neu-bg); box-shadow: inset 1px 1px 2px var(--neu-lo), inset -1px -1px 2px var(--neu-hi); }
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn.primary { background: var(--neu-bg); color: var(--accent-color); border: none; }
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn.danger,
 :root:is([data-neu="dark"],[data-neu="light"]) .explorer-modal-btn.danger:hover { background: var(--neu-bg); color: var(--status-offline); border: none; }
@@ -7136,3 +7151,222 @@ input, textarea {
 
 /* neu: nudge floating batch pill down visually (no layout shift) so its top shadow is not clipped by the list edge */
 :root:is([data-neu="dark"],[data-neu="light"]) .split-batch-bar { transform: translateY(14px); }
+
+/* ===== Neumorphic (trenchy) — DARK (Settings > "Neumorphic trenchy (dark)"; data-neu="trench-dark") =====
+   Trench recipe: outer inset ring + inner ::after plate. Scope: shell + Home view. */
+:root[data-neu="trench-dark"] {
+  --neu-bg: #1b1d22; --neu-hi: #262930; --neu-lo: #101215;
+  --neu-out: 8px 8px 18px var(--neu-lo), -8px -8px 18px var(--neu-hi);
+  --neu-out-sm: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+  --neu-in: inset 5px 5px 10px var(--neu-lo), inset -5px -5px 10px var(--neu-hi);
+  --neu-in-sm: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+  --trench-ring: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+  --trench-plate: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+  --trench-ring-sm: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  --trench-plate-sm: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+}
+:root[data-neu="trench-dark"],
+:root[data-neu="trench-dark"] html,
+:root[data-neu="trench-dark"] body,
+:root[data-neu="trench-dark"] .window,
+:root[data-neu="trench-dark"] .body,
+:root[data-neu="trench-dark"] .main,
+:root[data-neu="trench-dark"] .content,
+:root[data-neu="trench-dark"] .header,
+:root[data-neu="trench-dark"] .sidebar { background: var(--neu-bg) !important; }
+:root[data-neu="trench-dark"] .header,
+:root[data-neu="trench-dark"] .sidebar { border: none; box-shadow: none; }
+:root[data-neu="trench-dark"] .sidebar { overflow: visible; position: relative; z-index: 5; }
+:root[data-neu="trench-dark"] .nav-items { padding: 16px; margin: -16px; overflow: visible; }
+@media (max-width: 1070px) {
+  :root[data-neu="trench-dark"]:not([data-nav="classic"]) .sidebar { overflow: visible; box-shadow: none !important; }
+  :root[data-neu="trench-dark"]:not([data-nav="classic"]) .sidebar::before { display: none !important; }
+  :root[data-neu="trench-dark"]:not([data-nav="classic"]) .nav-items { overflow: visible; padding: 16px; margin: -16px; }
+}
+
+/* trench: nav */
+:root[data-neu="trench-dark"] .nav-item {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 16px;
+  box-shadow: var(--trench-ring-sm); transition: color .15s;
+}
+:root[data-neu="trench-dark"] .nav-item::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 12px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .15s;
+}
+:root[data-neu="trench-dark"] .nav-item:hover { background: var(--neu-bg); color: var(--text-primary); }
+:root[data-neu="trench-dark"] .nav-item:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .nav-item.active,
+:root[data-neu="trench-dark"]:not([data-nav="classic"]) .nav-item.active { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .nav-item.active::before { display: none; }
+:root[data-neu="trench-dark"] .nav-item.active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+
+/* trench: big surfaces */
+:root[data-neu="trench-dark"] .dropzone,
+:root[data-neu="trench-dark"] .qr-panel,
+:root[data-neu="trench-dark"] .device-card,
+:root[data-neu="trench-dark"] .home-ftp-device-card {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 28px;
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .qr-panel::after,
+:root[data-neu="trench-dark"] .device-card::after,
+:root[data-neu="trench-dark"] .home-ftp-device-card::after,
+:root[data-neu="trench-dark"] .dropzone::before {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .dropzone:hover,
+:root[data-neu="trench-dark"] .dropzone.dragover { background: var(--neu-bg); box-shadow: var(--trench-ring); }
+:root[data-neu="trench-dark"] .dropzone:hover::before,
+:root[data-neu="trench-dark"] .dropzone.dragover::before { box-shadow: var(--neu-in); }
+:root[data-neu="trench-dark"] .device-card:hover,
+:root[data-neu="trench-dark"] .home-ftp-device-card:hover { transform: none; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-dark"] .device-card:hover::after,
+:root[data-neu="trench-dark"] .home-ftp-device-card:hover::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .dropzone::after {
+  content: ""; position: absolute; inset: 20px; border: 2px dotted rgba(255, 255, 255, 0.22); border-radius: 16px;
+  pointer-events: none; transition: border-color .15s;
+}
+:root[data-neu="trench-dark"] .dropzone:hover::after,
+:root[data-neu="trench-dark"] .dropzone.dragover::after { border-color: var(--accent-color); }
+
+/* trench: small controls */
+:root[data-neu="trench-dark"] .qr-protocol-toggle,
+:root[data-neu="trench-dark"] .qr-url-input,
+:root[data-neu="trench-dark"] .section-meta { background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .section-meta { padding: 5px 12px; border-radius: 999px; }
+:root[data-neu="trench-dark"] .qr-proto-btn.active { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-dark"] .qr-frame { background: var(--neu-bg); border: none; border-radius: 6px; box-shadow: var(--neu-in); }
+:root[data-neu="trench-dark"] .qr-frame img { border-radius: 4px; }
+:root[data-neu="trench-dark"] .qr-copy-btn {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 18px;
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .qr-copy-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 14px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .qr-copy-btn:hover { background: var(--neu-bg); color: var(--accent-color); }
+:root[data-neu="trench-dark"] .qr-copy-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .qr-copy-btn:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] #pc-storage-pill {
+  background: var(--neu-bg) !important; border: none !important; opacity: 1 !important; color: var(--text-muted) !important;
+  box-shadow: var(--trench-ring-sm) !important;
+}
+:root[data-neu="trench-dark"] .device-card .device-icon { background: var(--neu-bg) !important; border: none; border-radius: 50%; box-shadow: var(--neu-in-sm); }
+
+/* trench: QR "click to enlarge" pill + expand chip */
+:root[data-neu="trench-dark"] .qr-frame { overflow: visible; margin-top: 26px; }
+:root[data-neu="trench-dark"] .qr-frame #qr-skeleton { border-radius: 4px; }
+:root[data-neu="trench-dark"] .qr-tip,
+:root[data-neu="trench-dark"] .qr-expand-chip {
+  isolation: isolate; background: var(--neu-bg); border: none; color: var(--text-primary);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .qr-tip::after,
+:root[data-neu="trench-dark"] .qr-expand-chip::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-dark"] .qr-tip { padding: 8px 16px; top: 0; transform: translateX(-50%) translateY(-30%) scale(0.96); }
+:root[data-neu="trench-dark"] .qr-frame:hover .qr-tip,
+:root[data-neu="trench-dark"] .qr-frame:focus-visible .qr-tip { transform: translateX(-50%) translateY(-50%) scale(1); }
+:root[data-neu="trench-dark"] .qr-expand-chip { border-radius: 50%; }
+:root[data-neu="trench-dark"] .qr-frame:hover .qr-expand-chip,
+:root[data-neu="trench-dark"] .qr-frame:focus-visible .qr-expand-chip { border: none; }
+
+/* trench: QR lightbox */
+:root[data-neu="trench-dark"] .qr-lightbox { background: color-mix(in srgb, var(--neu-bg) 92%, transparent); backdrop-filter: blur(10px); }
+:root[data-neu="trench-dark"] .qr-lightbox-card {
+  isolation: isolate; background: var(--neu-bg); border-radius: 36px; padding: 40px 40px 32px; gap: 20px;
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .qr-lightbox-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 30px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .qr-lightbox-frame {
+  box-sizing: border-box; padding: 16px; background: #fff; border-radius: 12px;
+  box-shadow: 0 0 0 8px var(--neu-bg), 0 0 0 9px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] .qr-lightbox-url {
+  padding: 8px 18px; border-radius: 999px; background: var(--neu-bg); color: var(--text-secondary);
+  font-family: inherit; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .qr-lightbox-hint { color: var(--text-muted); }
+:root[data-neu="trench-dark"] .qr-lightbox-close {
+  isolation: isolate; top: 16px; right: 16px; width: 40px; height: 40px; background: var(--neu-bg); border: none;
+  color: var(--text-secondary); box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .qr-lightbox-close::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 50%; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .qr-lightbox-close:hover { transform: none; color: var(--accent-color); }
+:root[data-neu="trench-dark"] .qr-lightbox-close:active::after { box-shadow: var(--neu-in-sm); }
+
+/* trench: transfer status cards + toast notification card */
+:root[data-neu="trench-dark"] :is(.float-transfer, .transfer-card, .toast-card) {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 28px;
+  box-shadow: var(--trench-ring); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-neu="trench-dark"] .float-transfer { position: fixed; }
+:root[data-neu="trench-dark"] :is(.float-transfer, .transfer-card) { padding: 22px 26px; }
+:root[data-neu="trench-dark"] .float-transfer:hover { box-shadow: var(--trench-ring); }
+:root[data-neu="trench-dark"] :is(.float-transfer, .transfer-card, .toast-card)::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .toast-card.fail { border: none; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-dark"] .toast-card-head { padding: 20px 20px 10px; }
+:root[data-neu="trench-dark"] .toast-card-actions { gap: 14px; padding: 8px 20px 20px; }
+:root[data-neu="trench-dark"] :is(.toast-card-icon, .float-icon-wrap) {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 50%; background: var(--neu-bg); box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .toast-card.fail .toast-card-icon { background: var(--neu-bg); }
+:root[data-neu="trench-dark"] .float-icon-wrap svg { width: 22px; height: 22px; }
+:root[data-neu="trench-dark"] :is(.float-transfer, .transfer-card) .progress-bar {
+  height: 10px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); padding: 2px;
+}
+:root[data-neu="trench-dark"] :is(.float-transfer, .transfer-card) .progress-fill { border-radius: 999px; box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.45); }
+:root[data-neu="trench-dark"] .toast-progress-track {
+  background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm); margin: 0 26px 18px; border-radius: 999px; height: 6px; overflow: hidden;
+}
+:root[data-neu="trench-dark"] .toast-progress-fill { border-radius: 999px; }
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; background: var(--neu-bg); color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm); filter: none;
+}
+:root[data-neu="trench-dark"] .toast-action-btn { padding: 11px 14px; }
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn):hover { background: var(--neu-bg); border: none; color: var(--accent-color); }
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn):hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn):active { transform: none; }
+:root[data-neu="trench-dark"] :is(.toast-action-btn, .transfer-cancel-btn):active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .toast-action-btn-primary,
+:root[data-neu="trench-dark"] .toast-action-btn-primary:hover { background: var(--neu-bg); color: var(--accent-color); border: none; filter: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .toast-close-btn { border-radius: 50%; background: var(--neu-bg); border: none; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-dark"] .toast-close-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .lanbeam-toast { background: var(--neu-bg); border: none; color: var(--text-primary); padding: 12px 24px; font-weight: 600; box-shadow: var(--trench-ring); }
+
+/* trench: scrollbars — channel track, plate thumb */
+:root[data-neu="trench-dark"] ::-webkit-scrollbar { width: 16px; height: 16px; }
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-corner { background: transparent; }
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-button { display: none; }
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-track {
+  background: var(--neu-bg); border-radius: 999px; margin: 6px; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-thumb {
+  background: var(--neu-bg); background-clip: padding-box; border: 3px solid transparent; border-radius: 999px;
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--neu-bg); background-clip: padding-box;
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-dark"] ::-webkit-scrollbar-thumb:active { background: var(--neu-bg); background-clip: padding-box; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .explorer-pane .explorer-list { scrollbar-gutter: stable; }

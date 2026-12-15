@@ -2202,7 +2202,7 @@ function applyGlassMode(on) {
 }
 function applyNeuMode(mode) {
   document.documentElement.dataset.neu =
-    mode === "dark" || mode === "light" ? mode : "off";
+    mode === "dark" || mode === "light" || mode === "trench-dark" ? mode : "off";
 }
 function syncSettingsControls() {
   refreshEcoSecurity();
@@ -2221,6 +2221,8 @@ function syncSettingsControls() {
   if (fullNeu) fullNeu.checked = state.settings.fullNeu === "dark";
   const fullNeuLight = document.getElementById("setting-fullneu-light");
   if (fullNeuLight) fullNeuLight.checked = state.settings.fullNeu === "light";
+  const fullNeuTrenchDark = document.getElementById("setting-fullneu-trench-dark");
+  if (fullNeuTrenchDark) fullNeuTrenchDark.checked = state.settings.fullNeu === "trench-dark";
   {
     if (chunk) chunk.value = String(state.settings.chunkSizeMB);
     if (chunkVal) chunkVal.textContent = String(state.settings.chunkSizeMB);
@@ -2452,6 +2454,8 @@ function bindSettings() {
         if (n) n.checked = false;
         const nl = document.getElementById("setting-fullneu-light");
         if (nl) nl.checked = false;
+        const nt = document.getElementById("setting-fullneu-trench-dark");
+        if (nt) nt.checked = false;
         applyNeuMode("off");
       }
       window.lanbeam.settings.update(patch);
@@ -2465,6 +2469,8 @@ function bindSettings() {
       if (e.target.checked) {
         const l = document.getElementById("setting-fullneu-light");
         if (l) l.checked = false;
+        const t = document.getElementById("setting-fullneu-trench-dark");
+        if (t) t.checked = false;
         patch.fullGlass = false;
         const g = document.getElementById("setting-fullglass");
         if (g) g.checked = false;
@@ -2481,9 +2487,27 @@ function bindSettings() {
       if (e.target.checked) {
         const d = document.getElementById("setting-fullneu");
         if (d) d.checked = false;
+        const t = document.getElementById("setting-fullneu-trench-dark");
+        if (t) t.checked = false;
         patch.fullGlass = false;
         const g = document.getElementById("setting-fullglass");
         if (g) g.checked = false;
+        applyGlassMode(false);
+      }
+      window.lanbeam.settings.update(patch);
+      applyNeuMode(mode);
+    });
+  document
+    .getElementById("setting-fullneu-trench-dark")
+    ?.addEventListener("change", (e) => {
+      const mode = e.target.checked ? "trench-dark" : "off";
+      const patch = { fullNeu: mode };
+      if (e.target.checked) {
+        for (const id of ["setting-fullneu", "setting-fullneu-light", "setting-fullglass"]) {
+          const el = document.getElementById(id);
+          if (el) el.checked = false;
+        }
+        patch.fullGlass = false;
         applyGlassMode(false);
       }
       window.lanbeam.settings.update(patch);

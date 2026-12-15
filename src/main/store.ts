@@ -44,7 +44,7 @@ export interface Settings {
   httpPort: number;             // default 0 = random
   fontChoice?: 'figtree' | 'outfit' | 'system'; // default 'figtree'
   showHistory?: boolean;        // default false
-  fullNeu?: 'off' | 'dark' | 'light'; // default off: neumorphism (dark first)
+  fullNeu?: 'off' | 'dark' | 'light' | 'trench-dark'; // default off: neumorphism (dark first)
   fullGlass?: boolean;          // default false: frosted-glassmorphic cards/panels everywhere
   floatingNav?: boolean;        // default true: floating pill nav on narrow windows; false = classic sidebar at all sizes
   // UI scale for high-DPI panels. 'auto' picks a sensible default from the
