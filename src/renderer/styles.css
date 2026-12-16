@@ -8267,3 +8267,84 @@ input, textarea {
 :root[data-neu="trench-dark"] .h-action-btn:active { transform: none; }
 :root[data-neu="trench-dark"] .h-action-btn:active::after { box-shadow: var(--neu-in-sm); }
 :root[data-neu="trench-dark"] .h-action-btn:focus-visible { outline: none; box-shadow: var(--trench-ring-sm), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+
+/* ===== trench: Speed Test ===== */
+:root[data-neu="trench-dark"] .st-page-container { gap: 30px; padding: 6px 12px 28px; }
+:root[data-neu="trench-dark"] .st-network-badge {
+  position: relative; isolation: isolate; border: none; padding: 9px 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .st-network-badge::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-dark"] .st-controls-bar {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 16px 28px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .st-controls-bar::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .st-ip-pill { padding: 8px 16px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .st-metrics-row { gap: 24px; }
+:root[data-neu="trench-dark"] .st-metric-card {
+  position: relative; isolation: isolate; border: none; border-radius: 26px; padding: 18px 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .st-metric-card::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .st-metric-card.active { border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .st-metric-card.active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.45); }
+:root[data-neu="trench-dark"] .st-gauge-box {
+  isolation: isolate; width: 360px; height: 296px; justify-content: flex-start; padding: 24px 20px;
+  border-radius: 38px; background: var(--neu-bg); box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .st-gauge-box::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 32px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .st-gauge-box .st-hud-center { top: 112px; }
+:root[data-neu="trench-dark"] .st-gauge-bg-arc {
+  stroke: #15171b; stroke-width: 16px;
+  filter: drop-shadow(-2px -2px 2px var(--neu-lo)) drop-shadow(2px 2px 2px var(--neu-hi));
+}
+:root[data-neu="trench-dark"] .st-gauge-fill-arc { stroke-width: 6px; filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.55)); }
+:root[data-neu="trench-dark"] .st-hud-speed { text-shadow: none; }
+:root[data-neu="trench-dark"] .st-action-button {
+  position: relative; isolation: isolate; background: var(--neu-bg); color: var(--accent-color); border: none; filter: none;
+  padding: 12px 32px; border-radius: 22px; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .st-action-button::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm), inset 0 0 0 2px var(--accent-color); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .st-action-button:hover { transform: none; filter: none; background: var(--neu-bg); }
+:root[data-neu="trench-dark"] .st-action-button:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-dark"] .st-action-button:active { transform: none; }
+:root[data-neu="trench-dark"] .st-action-button:active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-dark"] .st-action-button.running,
+:root[data-neu="trench-dark"] .st-action-button.running:hover { background: var(--neu-bg); color: #ff5c6a; }
+:root[data-neu="trench-dark"] .st-action-button.running::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 2px #ff5c6a; }
+:root[data-neu="trench-dark"] .st-action-button.running:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px #ff5c6a; }
+:root[data-neu="trench-dark"] .st-action-button.running:active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 2px #ff5c6a; }
+:root[data-neu="trench-dark"] .st-graph-section,
+:root[data-neu="trench-dark"] .st-nerds-section,
+:root[data-neu="trench-dark"] .st-route-section {
+  position: relative; isolation: isolate; border: none; border-radius: 30px; padding: 24px 30px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .st-graph-section::after,
+:root[data-neu="trench-dark"] .st-nerds-section::after,
+:root[data-neu="trench-dark"] .st-route-section::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .st-graph-section { gap: 14px; }
+:root[data-neu="trench-dark"] .st-canvas-wrap { position: relative; border-radius: 16px; overflow: hidden; background: var(--neu-bg); box-shadow: none; }
+:root[data-neu="trench-dark"] .st-canvas-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 16px; box-shadow: var(--neu-in); }
+:root[data-neu="trench-dark"] .st-nerds-grid { gap: 14px 24px; }
+:root[data-neu="trench-dark"] .st-nerd-item { padding: 8px 14px; border-radius: 14px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .st-route-node { background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px; box-shadow: var(--neu-in-sm); }
