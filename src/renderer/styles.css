@@ -8050,3 +8050,220 @@ input, textarea {
 :root[data-neu="trench-dark"] .explorer-pane .explorer-table-header::-webkit-scrollbar-track,
 :root[data-neu="trench-dark"] .explorer-pane .explorer-table-header::-webkit-scrollbar-thumb { background: transparent; box-shadow: none; border-color: transparent; }
 :root[data-neu="trench-dark"] .explorer-pane .explorer-table-header .col-size { width: 70px; text-align: right; }
+
+/* ===== trench: Eco (ported from neu dark) ===== */
+:root[data-neu="trench-dark"] .cloud-beam-btn,
+:root[data-neu="trench-dark"] .explorer-reconnect-btn,
+:root[data-neu="trench-dark"] .explorer-batch-btn-transfer {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-dark"] .cloud-beam-btn:hover,
+:root[data-neu="trench-dark"] .explorer-reconnect-btn:hover,
+:root[data-neu="trench-dark"] .explorer-batch-btn-transfer:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  filter: none;
+}
+:root[data-neu="trench-dark"] .eco-page { gap: 26px; padding: 4px 6px 16px; }
+:root[data-neu="trench-dark"] .eco-composer {
+  background: var(--neu-bg); border: none; border-radius: 22px;
+  box-shadow: var(--neu-out); padding: 16px 18px; gap: 14px;
+}
+:root[data-neu="trench-dark"] .eco-composer:focus-within { border: none; box-shadow: var(--neu-out); }
+:root[data-neu="trench-dark"] .eco-textarea {
+  background: var(--neu-bg); border-radius: 14px; box-shadow: var(--neu-in);
+  padding: 14px 16px; box-sizing: border-box;
+}
+:root[data-neu="trench-dark"] .eco-count {
+  background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .eco-page .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 14px;
+  box-shadow: var(--neu-out-sm); color: var(--text-primary);
+}
+:root[data-neu="trench-dark"] .eco-page .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .eco-page .ghost-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-dark"] .eco-post-btn {
+  background: var(--accent-color); border: none; border-radius: 14px;
+  box-shadow: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-post-btn:hover { box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-post-btn:active { box-shadow: inset 2px 2px 5px rgba(0,0,0,0.35); transform: none; }
+:root[data-neu="trench-dark"] .eco-list { gap: 10px; padding: 4px 6px 12px; }
+:root[data-neu="trench-dark"] .eco-card {
+  background: var(--neu-bg); border: none; border-radius: 18px;
+  box-shadow: var(--neu-out-sm); padding: 14px 18px;
+}
+:root[data-neu="trench-dark"] .eco-card:hover { background: var(--neu-bg); box-shadow: var(--neu-out); }
+:root[data-neu="trench-dark"] .eco-card.open { border: none; box-shadow: var(--neu-in); }
+:root[data-neu="trench-dark"] .eco-card.pinned { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); padding-left: 24px; }
+:root[data-neu="trench-dark"] .eco-card.pinned::before { left: 10px; top: 22px; bottom: 22px; width: 3px; box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.4); }
+:root[data-neu="trench-dark"] .eco-icon-btn { border: none; border-radius: 10px; }
+:root[data-neu="trench-dark"] .eco-icon-btn:hover { background: var(--neu-bg); box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-dark"] .eco-icon-btn:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .eco-icon-btn.danger:hover, :root[data-neu="trench-dark"] .eco-icon-btn.armed { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .eco-edit .eco-textarea { border: none; box-shadow: var(--neu-in); border-radius: 14px; }
+:root[data-neu="trench-dark"] .eco-empty { border: none; border-radius: 18px; box-shadow: var(--neu-in); background: var(--neu-bg); }
+:root[data-neu="trench-dark"] .eco-lock input { background: var(--neu-bg); border: none; border-radius: 14px; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .eco-lock input:focus { box-shadow: var(--neu-in), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .eco-sec-row { background: var(--neu-bg); border: none; border-radius: 16px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-dark"] .eco-page .st-topbar .ghost-btn,
+:root[data-neu="trench-dark"] .eco-page .st-topbar .eco-count {
+  box-sizing: border-box; height: 44px; margin: 0; padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1; transform: none;
+}
+:root[data-neu="trench-dark"] .eco-page .st-topbar .eco-count { padding-left: 18px; padding-right: 18px; transform: translateY(2px); }
+:root[data-neu="trench-dark"] .eco-post-btn { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 0 0 0 2px var(--accent-color), 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-post-btn:hover { box-shadow: inset 0 0 0 2px var(--accent-color), 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-post-btn:active { box-shadow: inset 0 0 0 2px var(--accent-color), inset 2px 2px 5px rgba(0,0,0,0.35); }
+:root[data-neu="trench-dark"] .eco-card:not(.open) {
+  position: relative; isolation: isolate; border-radius: 28px; padding: 14px 20px 14px 24px;
+  background: var(--neu-bg); border: none;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-card.pinned:not(.open) { padding-left: 34px; }
+:root[data-neu="trench-dark"] .eco-card:not(.open)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none;
+  border-radius: 24px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+  transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .eco-card.pinned:not(.open)::after { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); }
+:root[data-neu="trench-dark"] .eco-card:not(.open):hover::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-dark"] .eco-card.pinned:not(.open)::before { left: 16px; top: 22px; bottom: 22px; width: 6px; border-radius: 6px; }
+:root[data-neu="trench-dark"] .eco-list { gap: 34px; }
+:root[data-neu="trench-dark"] .eco-card:not(.open) { content-visibility: visible; }
+:root[data-neu="trench-dark"] .eco-card:not(.open) .eco-meta {
+  position: absolute; left: 26px; bottom: -14px; z-index: 2; margin: 0; gap: 6px; isolation: isolate;
+  padding: 6px 18px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.2px;
+  background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-card:not(.open) .eco-meta::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover { background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); color: var(--accent-color); }
+:root[data-neu="trench-dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-composer {
+  position: relative; isolation: isolate; border: none; border-radius: 34px; padding: 22px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-composer:focus-within { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi), inset 0 0 0 1px rgba(var(--accent-rgb), 0.25); }
+:root[data-neu="trench-dark"] .eco-composer::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-paste,#eco-post) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 22px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-paste,#eco-post)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .eco-page :is(#eco-paste,#eco-post):hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-page :is(#eco-paste,#eco-post):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .eco-page :is(#eco-paste,#eco-post):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-page #eco-post { color: var(--accent-color); }
+:root[data-neu="trench-dark"] .eco-page #eco-post::after { box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-dark"] .eco-page #eco-post:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-dark"] .setting .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-dark"] .setting .ghost-btn:hover { color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .eco-sec-rows { gap: 18px; padding: 6px 4px; }
+:root[data-neu="trench-dark"] .eco-sec-row { padding: 16px 22px; border-radius: 22px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-dark"] .eco-sec-btns .ghost-btn {
+  position: relative; isolation: isolate; min-width: 96px; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .eco-sec-btns .ghost-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .eco-sec-btns .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="trench-dark"] .eco-sec-btns .ghost-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .eco-sec-btns .ghost-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* trench: generic modal (Eco Trash etc.) */
+:root[data-neu="trench-dark"] .modal-overlay { background: color-mix(in srgb, var(--neu-bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root[data-neu="trench-dark"] .modal-overlay .modal-card {
+  position: relative; isolation: isolate; padding: 30px !important;
+  background: var(--neu-bg); border: none; border-radius: 34px;
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .modal-overlay .modal-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn:hover { background: var(--neu-bg); color: var(--accent-color); }
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-dark"] .modal-overlay .modal-btn-primary { color: var(--accent-color); }
+:root[data-neu="trench-dark"] .modal-overlay #et-list > div { border: none !important; border-radius: 20px !important; padding: 12px 16px !important; background: var(--neu-bg); box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* ===== trench: History ===== */
+:root[data-neu="trench-dark"] .history-list { gap: 18px; padding: 6px 10px 20px; }
+:root[data-neu="trench-dark"] .history-list > div:not(.history-row) { border: none !important; border-radius: 22px; padding: 14px 22px !important; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .history-total-badge {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 10px 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .history-total-badge::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-dark"] .history-row {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 14px 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm); transition: color .15s, transform .08s;
+}
+:root[data-neu="trench-dark"] .history-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .history-row:hover,
+:root[data-neu="trench-dark"] .history-row:focus-visible { background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .history-row:hover::after,
+:root[data-neu="trench-dark"] .history-row:focus-visible::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-dark"] .history-row:active { transform: none; }
+:root[data-neu="trench-dark"] .history-row:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .history-row .h-actions { gap: 12px; }
+:root[data-neu="trench-dark"] .h-action-btn {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 10px; color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm); transform: none;
+}
+:root[data-neu="trench-dark"] .h-action-btn::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 7px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .h-action-btn:hover { background: var(--neu-bg); color: var(--accent-color); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .h-action-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .h-action-btn:active { transform: none; }
+:root[data-neu="trench-dark"] .h-action-btn:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-dark"] .h-action-btn:focus-visible { outline: none; box-shadow: var(--trench-ring-sm), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
