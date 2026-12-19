@@ -8348,3 +8348,1306 @@ input, textarea {
 :root[data-neu="trench-dark"] .st-nerds-grid { gap: 14px 24px; }
 :root[data-neu="trench-dark"] .st-nerd-item { padding: 8px 14px; border-radius: 14px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
 :root[data-neu="trench-dark"] .st-route-node { background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px; box-shadow: var(--neu-in-sm); }
+
+/* ===== trench: Settings ===== */
+:root[data-neu="trench-dark"] .settings-grid { gap: 34px; padding: 8px; }
+:root[data-neu="trench-dark"] .setting {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 22px 26px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-dark"] .setting::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-dark"] .setting:has(.custom-dropdown.open) { z-index: 30; }
+:root[data-neu="trench-dark"] .setting select {
+  background-color: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-dark"] .setting select:hover { border: none; }
+:root[data-neu="trench-dark"] .setting select:focus { border: none; box-shadow: var(--neu-in-sm), 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] #setting-downloaddir {
+  border: none !important; border-radius: 999px !important; padding: 10px 18px !important; background: var(--neu-bg) !important;
+  box-shadow: var(--neu-in-sm); outline: none;
+}
+:root[data-neu="trench-dark"] .setting .ghost-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .setting .ghost-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-dark"] .setting .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .setting .ghost-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-dark"] .setting .ghost-btn:active::after { box-shadow: var(--neu-in-sm); }
+
+/* trench: switch - ring track, plate inside, raised knob on top */
+:root[data-neu="trench-dark"] .switch-slider {
+  background-color: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .switch-slider::after {
+  content: ""; position: absolute; inset: 3px; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+:root[data-neu="trench-dark"] .switch-slider:before {
+  z-index: 1; background-color: var(--neu-bg); box-shadow: 2px 2px 4px var(--neu-lo), -1px -1px 3px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .custom-switch input:checked + .switch-slider { background-color: var(--neu-bg); border: none; }
+:root[data-neu="trench-dark"] .custom-switch input:checked + .switch-slider::after { box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+:root[data-neu="trench-dark"] .custom-switch input:checked + .switch-slider:before {
+  background-color: var(--accent-color); box-shadow: 2px 2px 4px var(--neu-lo), 0 0 8px rgba(var(--accent-rgb), 0.5);
+}
+
+/* trench: sliders */
+:root[data-neu="trench-dark"] .setting input[type="range"] {
+  height: 10px; border-radius: 999px; box-shadow: var(--trench-ring-sm);
+  background: linear-gradient(to right, rgba(var(--accent-rgb), 0.55) var(--range-pct, 0%), var(--neu-bg) var(--range-pct, 0%));
+}
+:root[data-neu="trench-dark"] .setting input[type="range"]::-webkit-slider-thumb {
+  width: 20px; height: 20px; background: var(--neu-bg); border: 2px solid var(--neu-bg);
+  box-shadow: var(--neu-out-sm), inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+
+/* trench: accent swatches */
+:root[data-neu="trench-dark"] .settings-swatches { gap: 20px; padding: 8px 6px; align-items: center; }
+:root[data-neu="trench-dark"] .settings-swatches .swatch {
+  width: 26px; height: 26px; border: none; transform: none;
+  box-shadow: inset 2px 2px 3px rgba(255, 255, 255, 0.14), inset -2px -2px 3px rgba(0, 0, 0, 0.35), 3px 3px 6px var(--neu-lo), -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-dark"] .settings-swatches .swatch.active { transform: none; box-shadow: 0 0 0 3px var(--neu-bg), 0 0 0 5px var(--accent-color); }
+:root[data-neu="trench-dark"] .custom-color-picker-label { width: 26px; height: 26px; background: var(--neu-bg); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-dark"] .custom-color-swatch-disc {
+  width: 26px; height: 26px; border: none; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px);
+}
+:root[data-neu="trench-dark"] .custom-color-picker-label:hover .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="trench-dark"] .custom-color-picker-label.active .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px var(--accent-color); }
+
+/* trench: Eco security rows + select, benchmark results */
+:root[data-neu="trench-dark"] .eco-sec-rows { gap: 22px; padding: 8px 4px; }
+:root[data-neu="trench-dark"] .eco-sec-row {
+  position: relative; isolation: isolate; padding: 16px 26px; border: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-dark"] .eco-sec-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-dark"] #eco-sec-auto {
+  background: var(--neu-bg) !important; border: none !important; border-radius: 999px !important; padding: 8px 16px !important;
+  box-shadow: var(--neu-in-sm); color: var(--text-primary);
+}
+:root[data-neu="trench-dark"] .bench-results { gap: 16px; padding: 4px; }
+:root[data-neu="trench-dark"] .bench-row { background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px; box-shadow: var(--neu-in-sm); }
+
+/* trench: floating batch pill - fit inside the list viewport (was clipped at the right edge/scrollbar gutter) */
+:root[data-neu="trench-dark"] .split-batch-bar { box-sizing: border-box; max-width: calc(100% - 4px); gap: 4px !important; padding: 8px 10px !important; overflow: visible !important; }
+:root[data-neu="trench-dark"] .split-batch-bar button { flex: 0 0 auto; }
+
+/* trench: nudge floating batch pill down visually (no layout shift) so its top shadow is not clipped by the list edge */
+:root[data-neu="trench-dark"] .split-batch-bar { transform: translateY(14px); }
+
+/* ===== Neumorphic (trenchy) — LIGHT (Settings > "Neumorphic trenchy (light)"; data-neu="trench-light") =====
+   Trench recipe: outer inset ring + inner ::after plate. Scope: shell + Home view. */
+:root[data-neu="trench-light"] {
+  color-scheme: light;
+  --neu-bg: #e3e7ed; --neu-hi: #ffffff; --neu-lo: #b3bac7;
+  --bg: #e3e7ed; --bg-elev-1: #e3e7ed; --bg-elev-2: #e3e7ed; --bg-elev-3: #d9dee6;
+  --border: #cfd5df; --border-strong: #b3bac7;
+  --text-primary: #262b34; --text-secondary: #3a404b; --text-muted: #6b7380; --text-dim: #8a919d;
+  --bg-hover: #dce1e9; --bg-elevated: #e3e7ed;
+  --neu-out: 8px 8px 18px var(--neu-lo), -8px -8px 18px var(--neu-hi);
+  --neu-out-sm: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+  --neu-in: inset 5px 5px 10px var(--neu-lo), inset -5px -5px 10px var(--neu-hi);
+  --neu-in-sm: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+  --trench-ring: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+  --trench-plate: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+  --trench-ring-sm: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  --trench-plate-sm: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+}
+:root[data-neu="trench-light"],
+:root[data-neu="trench-light"] html,
+:root[data-neu="trench-light"] body,
+:root[data-neu="trench-light"] .window,
+:root[data-neu="trench-light"] .body,
+:root[data-neu="trench-light"] .main,
+:root[data-neu="trench-light"] .content,
+:root[data-neu="trench-light"] .header,
+:root[data-neu="trench-light"] .sidebar { background: var(--neu-bg) !important; }
+:root[data-neu="trench-light"] .header,
+:root[data-neu="trench-light"] .sidebar { border: none; box-shadow: none; }
+:root[data-neu="trench-light"] .sidebar { overflow: visible; position: relative; z-index: 5; }
+:root[data-neu="trench-light"] .nav-items { padding: 16px; margin: -16px; overflow: visible; }
+@media (max-width: 1070px) {
+  :root[data-neu="trench-light"]:not([data-nav="classic"]) .sidebar { overflow: visible; box-shadow: none !important; }
+  :root[data-neu="trench-light"]:not([data-nav="classic"]) .sidebar::before { display: none !important; }
+  :root[data-neu="trench-light"]:not([data-nav="classic"]) .nav-items { overflow: visible; padding: 16px; margin: -16px; }
+}
+
+/* trench: nav */
+:root[data-neu="trench-light"] .nav-item {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 16px;
+  box-shadow: var(--trench-ring-sm); transition: color .15s;
+}
+:root[data-neu="trench-light"] .nav-item::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 12px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .15s;
+}
+:root[data-neu="trench-light"] .nav-item:hover { background: var(--neu-bg); color: var(--text-primary); }
+:root[data-neu="trench-light"] .nav-item:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .nav-item.active,
+:root[data-neu="trench-light"]:not([data-nav="classic"]) .nav-item.active { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .nav-item.active::before { display: none; }
+:root[data-neu="trench-light"] .nav-item.active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+
+/* trench: big surfaces */
+:root[data-neu="trench-light"] .dropzone,
+:root[data-neu="trench-light"] .qr-panel,
+:root[data-neu="trench-light"] .device-card,
+:root[data-neu="trench-light"] .home-ftp-device-card {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 28px;
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-light"] .qr-panel::after,
+:root[data-neu="trench-light"] .device-card::after,
+:root[data-neu="trench-light"] .home-ftp-device-card::after,
+:root[data-neu="trench-light"] .dropzone::before {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .dropzone:hover,
+:root[data-neu="trench-light"] .dropzone.dragover { background: var(--neu-bg); box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .dropzone:hover::before,
+:root[data-neu="trench-light"] .dropzone.dragover::before { box-shadow: var(--neu-in); }
+:root[data-neu="trench-light"] .device-card:hover,
+:root[data-neu="trench-light"] .home-ftp-device-card:hover { transform: none; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .device-card:hover::after,
+:root[data-neu="trench-light"] .home-ftp-device-card:hover::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .dropzone::after {
+  content: ""; position: absolute; inset: 20px; border: 2px dotted rgba(107, 115, 128, 0.45); border-radius: 16px;
+  pointer-events: none; transition: border-color .15s;
+}
+:root[data-neu="trench-light"] .dropzone:hover::after,
+:root[data-neu="trench-light"] .dropzone.dragover::after { border-color: var(--accent-color); }
+
+/* trench: small controls */
+:root[data-neu="trench-light"] .qr-protocol-toggle,
+:root[data-neu="trench-light"] .qr-url-input,
+:root[data-neu="trench-light"] .section-meta { background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .section-meta { padding: 5px 12px; border-radius: 999px; }
+:root[data-neu="trench-light"] .qr-proto-btn.active { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-light"] .qr-frame { background: var(--neu-bg); border: none; border-radius: 6px; box-shadow: var(--neu-in); }
+:root[data-neu="trench-light"] .qr-frame img { border-radius: 4px; }
+:root[data-neu="trench-light"] .qr-copy-btn {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 18px;
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .qr-copy-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 14px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .qr-copy-btn:hover { background: var(--neu-bg); color: var(--accent-color); }
+:root[data-neu="trench-light"] .qr-copy-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .qr-copy-btn:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] #pc-storage-pill {
+  background: var(--neu-bg) !important; border: none !important; opacity: 1 !important; color: var(--text-muted) !important;
+  box-shadow: var(--trench-ring-sm) !important;
+}
+:root[data-neu="trench-light"] .device-card .device-icon { background: var(--neu-bg) !important; border: none; border-radius: 50%; box-shadow: var(--neu-in-sm); }
+
+/* trench: QR "click to enlarge" pill + expand chip */
+:root[data-neu="trench-light"] .qr-frame { overflow: visible; margin-top: 26px; }
+:root[data-neu="trench-light"] .qr-frame #qr-skeleton { border-radius: 4px; }
+:root[data-neu="trench-light"] .qr-tip,
+:root[data-neu="trench-light"] .qr-expand-chip {
+  isolation: isolate; background: var(--neu-bg); border: none; color: var(--text-primary);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .qr-tip::after,
+:root[data-neu="trench-light"] .qr-expand-chip::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] .qr-tip { padding: 8px 16px; top: 0; transform: translateX(-50%) translateY(-30%) scale(0.96); }
+:root[data-neu="trench-light"] .qr-frame:hover .qr-tip,
+:root[data-neu="trench-light"] .qr-frame:focus-visible .qr-tip { transform: translateX(-50%) translateY(-50%) scale(1); }
+:root[data-neu="trench-light"] .qr-expand-chip { border-radius: 50%; }
+:root[data-neu="trench-light"] .qr-frame:hover .qr-expand-chip,
+:root[data-neu="trench-light"] .qr-frame:focus-visible .qr-expand-chip { border: none; }
+
+/* trench: QR lightbox */
+:root[data-neu="trench-light"] .qr-lightbox { background: color-mix(in srgb, var(--neu-bg) 92%, transparent); backdrop-filter: blur(10px); }
+:root[data-neu="trench-light"] .qr-lightbox-card {
+  isolation: isolate; background: var(--neu-bg); border-radius: 36px; padding: 40px 40px 32px; gap: 20px;
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-light"] .qr-lightbox-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 30px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-light"] .qr-lightbox-frame {
+  box-sizing: border-box; padding: 16px; background: #fff; border-radius: 12px;
+  box-shadow: 0 0 0 8px var(--neu-bg), 0 0 0 9px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .qr-lightbox-url {
+  padding: 8px 18px; border-radius: 999px; background: var(--neu-bg); color: var(--text-secondary);
+  font-family: inherit; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .qr-lightbox-hint { color: var(--text-muted); }
+:root[data-neu="trench-light"] .qr-lightbox-close {
+  isolation: isolate; top: 16px; right: 16px; width: 40px; height: 40px; background: var(--neu-bg); border: none;
+  color: var(--text-secondary); box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .qr-lightbox-close::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 50%; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .qr-lightbox-close:hover { transform: none; color: var(--accent-color); }
+:root[data-neu="trench-light"] .qr-lightbox-close:active::after { box-shadow: var(--neu-in-sm); }
+
+/* trench: transfer status cards + toast notification card */
+:root[data-neu="trench-light"] :is(.float-transfer, .transfer-card, .toast-card) {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 28px;
+  box-shadow: var(--trench-ring); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-neu="trench-light"] .float-transfer { position: fixed; }
+:root[data-neu="trench-light"] :is(.float-transfer, .transfer-card) { padding: 22px 26px; }
+:root[data-neu="trench-light"] .float-transfer:hover { box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] :is(.float-transfer, .transfer-card, .toast-card)::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-light"] .toast-card.fail { border: none; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .toast-card-head { padding: 20px 20px 10px; }
+:root[data-neu="trench-light"] .toast-card-actions { gap: 14px; padding: 8px 20px 20px; }
+:root[data-neu="trench-light"] :is(.toast-card-icon, .float-icon-wrap) {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 50%; background: var(--neu-bg); box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .toast-card.fail .toast-card-icon { background: var(--neu-bg); }
+:root[data-neu="trench-light"] .float-icon-wrap svg { width: 22px; height: 22px; }
+:root[data-neu="trench-light"] :is(.float-transfer, .transfer-card) .progress-bar {
+  height: 10px; border-radius: 999px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); padding: 2px;
+}
+:root[data-neu="trench-light"] :is(.float-transfer, .transfer-card) .progress-fill { border-radius: 999px; box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.45); }
+:root[data-neu="trench-light"] .toast-progress-track {
+  background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm); margin: 0 26px 18px; border-radius: 999px; height: 6px; overflow: hidden;
+}
+:root[data-neu="trench-light"] .toast-progress-fill { border-radius: 999px; }
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; background: var(--neu-bg); color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm); filter: none;
+}
+:root[data-neu="trench-light"] .toast-action-btn { padding: 11px 14px; }
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn):hover { background: var(--neu-bg); border: none; color: var(--accent-color); }
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn):hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn):active { transform: none; }
+:root[data-neu="trench-light"] :is(.toast-action-btn, .transfer-cancel-btn):active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .toast-action-btn-primary,
+:root[data-neu="trench-light"] .toast-action-btn-primary:hover { background: var(--neu-bg); color: var(--accent-color); border: none; filter: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .toast-close-btn { border-radius: 50%; background: var(--neu-bg); border: none; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-light"] .toast-close-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .lanbeam-toast { background: var(--neu-bg); border: none; color: var(--text-primary); padding: 12px 24px; font-weight: 600; box-shadow: var(--trench-ring); }
+
+/* trench: scrollbars — channel track, plate thumb */
+:root[data-neu="trench-light"] ::-webkit-scrollbar { width: 16px; height: 16px; }
+:root[data-neu="trench-light"] ::-webkit-scrollbar-corner { background: transparent; }
+:root[data-neu="trench-light"] ::-webkit-scrollbar-button { display: none; }
+:root[data-neu="trench-light"] ::-webkit-scrollbar-track {
+  background: var(--neu-bg); border-radius: 999px; margin: 6px; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] ::-webkit-scrollbar-thumb {
+  background: var(--neu-bg); background-clip: padding-box; border: 3px solid transparent; border-radius: 999px;
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+:root[data-neu="trench-light"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--neu-bg); background-clip: padding-box;
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-light"] ::-webkit-scrollbar-thumb:active { background: var(--neu-bg); background-clip: padding-box; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-pane .explorer-list { scrollbar-gutter: stable; }
+
+
+/* trench light: nav icon colors (base pill-nav rule forces white) */
+:root[data-neu="trench-light"] .nav-item,
+:root[data-neu="trench-light"]:not([data-nav="classic"]) .nav-item { color: var(--text-muted); }
+:root[data-neu="trench-light"] .nav-item:hover,
+:root[data-neu="trench-light"]:not([data-nav="classic"]) .nav-item:hover { color: var(--text-primary); }
+:root[data-neu="trench-light"] .nav-item.active,
+:root[data-neu="trench-light"]:not([data-nav="classic"]) .nav-item.active { color: var(--accent-color); }
+
+/* trench light: tooltip */
+:root[data-neu="trench-light"] #ui-tooltip {
+  isolation: isolate; padding: 9px 16px; border: none; border-radius: 16px; background: var(--neu-bg); color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm), 0 8px 18px rgba(107, 115, 128, 0.35);
+}
+:root[data-neu="trench-light"] #ui-tooltip::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 13px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+
+/* trench light: window controls */
+:root[data-neu="trench-light"] .win-btn { color: var(--text-muted); }
+:root[data-neu="trench-light"] .win-btn:hover { background: rgba(107, 115, 128, 0.16); }
+:root[data-neu="trench-light"] .win-btn:active { background: rgba(107, 115, 128, 0.26); }
+:root[data-neu="trench-light"] .win-btn.win-close:hover { background: #e81123; color: #fff; }
+:root[data-neu="trench-light"] .win-btn.win-close:active { background: #f1707a; color: #fff; }
+
+/* ===== trench: Explorer (ported from neu dark) ===== */
+:root[data-neu="trench-light"] #ui-tooltip {
+  background: var(--neu-bg);
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .explorer-split-container { gap: 36px; padding: 8px; }
+:root[data-neu="trench-light"] .explorer-pane,
+:root[data-neu="trench-light"] .explorer-batch-bar {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="trench-light"] .explorer-pane.drag-over {
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in);
+  outline: 2px dotted var(--accent-color);
+  outline-offset: -8px;
+}
+:root[data-neu="trench-light"] .explorer-pane-path-bar,
+:root[data-neu="trench-light"] .explorer-pane-search,
+:root[data-neu="trench-light"] .explorer-search-box,
+:root[data-neu="trench-light"] .explorer-breadcrumbs-bar,
+:root[data-neu="trench-light"] .explorer-pane-title-group .dropdown-trigger,
+:root[data-neu="trench-light"] .dropdown-trigger {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 12px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-pane-search { padding: 7px 12px; margin-bottom: 8px; }
+:root[data-neu="trench-light"] .explorer-search-box:focus-within { box-shadow: var(--neu-in); border: none; }
+:root[data-neu="trench-light"] .dropdown-menu {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 14px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="trench-light"] .dropdown-item:hover { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-btn-icon,
+:root[data-neu="trench-light"] .explorer-quick-chip,
+:root[data-neu="trench-light"] .explorer-device-tab,
+:root[data-neu="trench-light"] .explorer-row-action-btn,
+:root[data-neu="trench-light"] .explorer-batch-btn-clear,
+:root[data-neu="trench-light"] .sort-pill {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .explorer-btn-icon:hover,
+:root[data-neu="trench-light"] .explorer-quick-chip:hover,
+:root[data-neu="trench-light"] .explorer-device-tab:hover,
+:root[data-neu="trench-light"] .explorer-row-action-btn:hover,
+:root[data-neu="trench-light"] .sort-pill:hover { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-btn-icon:active,
+:root[data-neu="trench-light"] .explorer-quick-chip:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-device-tab.active,
+:root[data-neu="trench-light"] .sort-pill.active {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-scope-pill {
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-beam-btn,
+:root[data-neu="trench-light"] .explorer-reconnect-btn,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-light"] .cloud-beam-btn:hover,
+:root[data-neu="trench-light"] .explorer-reconnect-btn:hover,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  filter: none;
+}
+:root[data-neu="trench-light"] .explorer-table-header { background: transparent; border-bottom: none; }
+:root[data-neu="trench-light"] .explorer-row { border-bottom: none; border-radius: 12px; margin: 2px 6px; }
+:root[data-neu="trench-light"] .explorer-row:hover { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-row.selected {
+  background: var(--neu-bg) !important;
+  box-shadow: var(--neu-in-sm);
+  margin: 2px 6px;
+}
+:root[data-neu="trench-light"] .explorer-row.drop-target {
+  background: var(--neu-bg) !important;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-row-checkbox {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-row-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-row:hover .explorer-row-checkbox { border: none; }
+:root[data-neu="trench-light"] .explorer-row.selected .explorer-row-checkbox {
+  background: var(--accent-color);
+  border: none;
+  box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .split-batch-bar {
+  background: var(--neu-bg) !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 8px 14px !important;
+  gap: 8px !important;
+  margin-bottom: var(--sbb-mb, 0px) !important;
+  box-shadow: var(--neu-out-sm) !important;
+}
+:root[data-neu="trench-light"] .split-batch-bar button {
+  background: var(--neu-bg) !important;
+  border-radius: 10px !important;
+  padding: 7px !important;
+  box-shadow: var(--neu-out-sm) !important;
+}
+:root[data-neu="trench-light"] .split-batch-bar button:hover,
+:root[data-neu="trench-light"] .split-batch-bar button:active {
+  background: var(--neu-bg) !important;
+  box-shadow: var(--neu-in-sm) !important;
+}
+:root[data-neu="trench-light"] .split-batch-bar[style*="display: none"] { display: none !important; }
+:root[data-neu="trench-light"] .explorer-split-quick-bar,
+:root[data-neu="trench-light"] .explorer-quick-bar { padding: 8px 10px 12px; margin: -6px -10px -4px; gap: 12px; }
+:root[data-neu="trench-light"] .explorer-split-quick-chip {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 14px;
+  padding: 5px 12px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .explorer-split-quick-chip:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-split-quick-chip:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-split-quick-bar,
+:root[data-neu="trench-light"] .explorer-quick-bar {
+  margin: -6px 0 -4px;
+  padding: 8px 10px 12px 6px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+:root[data-neu="trench-light"] .explorer-pane-actions { gap: 14px; }
+:root[data-neu="trench-light"] .explorer-pane-header { gap: 14px; }
+:root[data-neu="trench-light"] .explorer-pane-actions .explorer-btn-icon { margin: 0; }
+:root[data-neu="trench-light"] .explorer-header-check {
+  width: 18px; height: 18px; border: none; border-radius: 6px;
+  background: var(--neu-bg); box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .explorer-header-check.partial { background: var(--neu-bg); box-shadow: var(--neu-in-sm), inset 0 0 0 2px rgba(var(--accent-rgb), 0.55); }
+:root[data-neu="trench-light"] .explorer-header-check.checked {
+  background: var(--accent-color);
+  box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .explorer-pane .explorer-list { scrollbar-gutter: stable; }
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header { margin: 0 6px; padding-right: 30px; }
+:root[data-neu="trench-light"] .explorer-pane .explorer-row,
+:root[data-neu="trench-light"] .explorer-pane .explorer-row.selected {
+  margin: 2px 2px;
+  padding: 10px 12px 10px 6px;
+}
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header {
+  margin: 0 2px;
+  padding: 10px 26px 10px 6px;
+}
+:root[data-neu="trench-light"] .explorer-pane .col-check { width: 34px; justify-content: flex-start; }
+:root[data-neu="trench-light"] .explorer-split-container { padding: 4px; }
+:root[data-neu="trench-light"] .explorer-header-check {
+  opacity: 0.4; transition: opacity 0.15s, box-shadow 0.15s;
+  box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(107, 115, 128, 0.14);
+}
+:root[data-neu="trench-light"] .explorer-header-check:not(.checked) svg { display: block; opacity: 0; color: var(--accent-color); transition: opacity 0.15s; }
+:root[data-neu="trench-light"] .explorer-header-check:not(.checked):hover svg { opacity: 0.45; }
+:root[data-neu="trench-light"] .explorer-header-check:hover,
+:root[data-neu="trench-light"] .explorer-header-check.checked,
+:root[data-neu="trench-light"] .explorer-header-check.partial { opacity: 1; }
+:root[data-neu="trench-light"] .explorer-devices-tabs {
+  gap: 18px;
+  padding: 10px 18px 18px;
+  margin: -8px -18px -10px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 40px), transparent 100%);
+}
+:root[data-neu="trench-light"] .explorer-device-tab { border-radius: 14px; padding: 9px 16px; }
+:root[data-neu="trench-light"] .explorer-breadcrumbs { gap: 10px; padding: 8px 14px 14px; margin: -6px 0 -8px; }
+:root[data-neu="trench-light"] .pl-seg { margin-bottom: 0; }
+:root[data-neu="trench-light"] .pl-shape {
+  filter: drop-shadow(3px 3px 4px var(--neu-lo)) drop-shadow(-3px -3px 4px var(--neu-hi));
+  transition: filter 0.15s;
+}
+:root[data-neu="trench-light"] .pl-shape path { fill: var(--neu-bg); stroke: transparent; }
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):hover .pl-shape path { fill: var(--neu-bg); }
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):hover .pl-shape {
+  filter: drop-shadow(1px 1px 2px var(--neu-lo)) drop-shadow(-1px -1px 2px var(--neu-hi));
+}
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):active .pl-shape { filter: none; }
+:root[data-neu="trench-light"] .pl-seg-last .pl-shape { filter: none; }
+:root[data-neu="trench-light"] .pl-seg-last .pl-shape path { fill: var(--neu-bg); stroke: rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .pl-seg-ellipsis .pl-seg-label { color: var(--text-muted); }
+:root[data-neu="trench-light"] #explorer-single-body .explorer-row,
+:root[data-neu="trench-light"] #explorer-single-body .explorer-row.selected { margin: 2px 2px; padding: 10px 12px 10px 6px; }
+:root[data-neu="trench-light"] #explorer-single-body .explorer-table-header { margin: 0 2px; padding: 10px 12px 10px 6px; }
+:root[data-neu="trench-light"] #explorer-single-body .col-check { width: 34px; justify-content: flex-start; }
+:root[data-neu="trench-light"] .explorer-pane-search-row { margin-bottom: 8px; padding: 2px 2px 4px; }
+:root[data-neu="trench-light"] .explorer-pane-search-row .explorer-pane-search { margin-bottom: 0; }
+:root[data-neu="trench-light"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy) {
+  position: relative; isolation: isolate; width: 38px; height: 38px; flex: none; border: none !important; border-radius: 19px; background: var(--neu-bg) !important;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi) !important;
+}
+:root[data-neu="trench-light"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 15px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy):hover::after { box-shadow: inset 4px 4px 6px var(--neu-hi), inset -4px -4px 6px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .explorer-row-action-btn:is(.sv-vlc,.sv-copy):active::after { box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="trench-light"] .col-actions:has(.sv-vlc) { width: 88px !important; }
+:root[data-neu="trench-light"] .explorer-row:has(.sv-vlc) { padding-top: 4px; padding-bottom: 4px; }
+/* trench: explorer prompt/confirm modal */
+:root[data-neu="trench-light"] .explorer-modal-backdrop { background: color-mix(in srgb, var(--neu-bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root[data-neu="trench-light"] .explorer-modal-card {
+  position: relative; isolation: isolate; padding: 30px; background: var(--neu-bg); border: none; border-radius: 34px;
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .explorer-modal-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .explorer-modal-input { background: var(--neu-bg); border: none; border-radius: 999px; padding: 11px 18px; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-modal-input:focus { border: none; box-shadow: var(--neu-in-sm), 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .explorer-modal-actions { gap: 14px; }
+:root[data-neu="trench-light"] .explorer-modal-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 22px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .explorer-modal-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .explorer-modal-btn:hover { background: var(--neu-bg); border: none; color: var(--accent-color); }
+:root[data-neu="trench-light"] .explorer-modal-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .explorer-modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-light"] .explorer-modal-btn.primary { background: var(--neu-bg); color: var(--accent-color); border: none; }
+:root[data-neu="trench-light"] .explorer-modal-btn.danger,
+:root[data-neu="trench-light"] .explorer-modal-btn.danger:hover { background: var(--neu-bg); color: var(--status-offline); border: none; }
+:root[data-neu="trench-light"] .explorer-modal-btn.danger:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(255, 77, 77, 0.4); }
+/* trench: Explorer overrides — trench recipe on panes, bars, buttons, menus */
+:root[data-neu="trench-light"] .explorer-pane,
+:root[data-neu="trench-light"] .explorer-batch-bar { position: relative; isolation: isolate; border-radius: 28px; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .explorer-pane::after,
+:root[data-neu="trench-light"] .explorer-batch-bar::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .explorer-pane.drag-over { box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .explorer-pane.drag-over::after { box-shadow: var(--neu-in); }
+:root[data-neu="trench-light"] .explorer-btn-icon,
+
+:root[data-neu="trench-light"] .explorer-quick-chip,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip,
+
+:root[data-neu="trench-light"] .explorer-device-tab,
+
+:root[data-neu="trench-light"] .sort-pill,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer,
+
+:root[data-neu="trench-light"] .split-batch-bar button {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .explorer-btn-icon::after,
+
+:root[data-neu="trench-light"] .explorer-quick-chip::after,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip::after,
+
+:root[data-neu="trench-light"] .explorer-device-tab::after,
+
+:root[data-neu="trench-light"] .sort-pill::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear::after,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer::after,
+
+:root[data-neu="trench-light"] .split-batch-bar button::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .explorer-btn-icon:hover,
+
+:root[data-neu="trench-light"] .explorer-quick-chip:hover,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip:hover,
+
+:root[data-neu="trench-light"] .explorer-device-tab:hover,
+
+:root[data-neu="trench-light"] .sort-pill:hover,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear:hover,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn:hover,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:hover,
+
+:root[data-neu="trench-light"] .split-batch-bar button:hover { background: var(--neu-bg); box-shadow: var(--trench-ring-sm); color: var(--accent-color); }
+:root[data-neu="trench-light"] .explorer-btn-icon:hover::after,
+
+:root[data-neu="trench-light"] .explorer-quick-chip:hover::after,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip:hover::after,
+
+:root[data-neu="trench-light"] .explorer-device-tab:hover::after,
+
+:root[data-neu="trench-light"] .sort-pill:hover::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear:hover::after,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn:hover::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:hover::after,
+
+:root[data-neu="trench-light"] .split-batch-bar button:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .explorer-btn-icon:active,
+
+:root[data-neu="trench-light"] .explorer-quick-chip:active,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip:active,
+
+:root[data-neu="trench-light"] .explorer-device-tab:active,
+
+:root[data-neu="trench-light"] .sort-pill:active,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear:active,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn:active,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:active,
+
+:root[data-neu="trench-light"] .split-batch-bar button:active { box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-light"] .explorer-btn-icon:active::after,
+
+:root[data-neu="trench-light"] .explorer-quick-chip:active::after,
+
+:root[data-neu="trench-light"] .explorer-split-quick-chip:active::after,
+
+:root[data-neu="trench-light"] .explorer-device-tab:active::after,
+
+:root[data-neu="trench-light"] .sort-pill:active::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-clear:active::after,
+
+:root[data-neu="trench-light"] .explorer-reconnect-btn:active::after,
+
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:active::after,
+
+:root[data-neu="trench-light"] .split-batch-bar button:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-device-tab.active,
+:root[data-neu="trench-light"] .sort-pill.active { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .explorer-device-tab.active::after,
+:root[data-neu="trench-light"] .sort-pill.active::after { box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+:root[data-neu="trench-light"] .dropdown-menu { position: absolute; isolation: isolate; border-radius: 22px; padding: 8px; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .dropdown-menu::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] .explorer-ctx-menu { position: fixed; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 28px; padding: 14px; gap: 4px; min-width: 220px; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .explorer-ctx-menu::after {
+  content: ""; position: absolute; inset: 6px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-light"] .explorer-ctx-header { color: var(--text-muted); padding: 8px 14px 10px; }
+:root[data-neu="trench-light"] .explorer-ctx-item { background: transparent; color: var(--text-primary); border-radius: 16px; padding: 9px 14px; transition: box-shadow .18s, color .18s; }
+:root[data-neu="trench-light"] .explorer-ctx-item:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-ctx-item.danger { color: var(--status-offline); }
+:root[data-neu="trench-light"] .explorer-ctx-item.danger:hover { background: var(--neu-bg); color: var(--status-offline); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .explorer-ctx-sep { height: 2px; margin: 6px 10px; border-radius: 2px; background: var(--neu-bg); box-shadow: inset 1px 1px 2px var(--neu-lo), inset -1px -1px 2px var(--neu-hi); }
+
+/* trench: breadcrumb path-ladder (SVG inset via #neu-trench-in) + row action buttons */
+:root[data-neu="trench-light"] .pl-shape,
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):hover .pl-shape,
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):active .pl-shape,
+:root[data-neu="trench-light"] .pl-seg-last .pl-shape { filter: url(#neu-trench-in); }
+:root[data-neu="trench-light"] .pl-shape path,
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):hover .pl-shape path { fill: var(--neu-bg); stroke: transparent; }
+:root[data-neu="trench-light"] .pl-seg-last .pl-shape path { fill: var(--neu-bg); stroke: rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .pl-seg:not(.pl-seg-last):hover { --pl-text: var(--accent-color); }
+:root[data-neu="trench-light"] .explorer-row-action-btn:not(.sv-vlc):not(.sv-copy) {
+  position: relative; isolation: isolate; width: 28px; height: 28px; background: var(--neu-bg); border: none; border-radius: 10px;
+  box-shadow: var(--trench-ring-sm); transform: none;
+}
+:root[data-neu="trench-light"] .explorer-row-action-btn:not(.sv-vlc):not(.sv-copy)::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 7px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .explorer-row-action-btn:not(.sv-vlc):not(.sv-copy):hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-light"] .explorer-row-action-btn:not(.sv-vlc):not(.sv-copy):hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .explorer-row-action-btn:not(.sv-vlc):not(.sv-copy):active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] :is(#explorer-refresh-btn, #explorer-left-refresh-btn, #explorer-right-refresh-btn, #sv-refresh-btn) { border-radius: 50%; }
+:root[data-neu="trench-light"] .explorer-pane-header { padding: 0 4px; }
+:root[data-neu="trench-light"] .sort-pill { padding: 8px 16px; }
+
+/* trench: tooltip */
+:root[data-neu="trench-light"] #ui-tooltip {
+  isolation: isolate; padding: 9px 16px; border: none; border-radius: 16px; background: var(--neu-bg); color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm), 0 8px 18px rgba(107, 115, 128, 0.35);
+}
+:root[data-neu="trench-light"] #ui-tooltip::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 13px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] .explorer-device-tab.has-del { padding-right: 46px; }
+:root[data-neu="trench-light"] .explorer-ftp-del-btn { right: 12px; }
+
+/* trench: dropdown menu padding + items */
+:root[data-neu="trench-light"] .dropdown-menu { padding: 14px; }
+:root[data-neu="trench-light"] .dropdown-menu::after { inset: 6px; border-radius: 16px; }
+:root[data-neu="trench-light"] .dropdown-item { border-radius: 14px; padding: 10px 14px; }
+:root[data-neu="trench-light"] .dropdown-item.selected { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+
+
+/* trench light: floating batch pill fit + nudge */
+:root[data-neu="trench-light"] .split-batch-bar { box-sizing: border-box; max-width: calc(100% - 4px); gap: 4px !important; padding: 8px 10px !important; overflow: visible !important; transform: translateY(14px); }
+:root[data-neu="trench-light"] .split-batch-bar button { flex: 0 0 auto; }
+
+/* ===== trench: Cloud (ported from neu dark) ===== */
+:root[data-neu="trench-light"] .cloud-beam-btn,
+:root[data-neu="trench-light"] .explorer-reconnect-btn,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-light"] .cloud-beam-btn:hover,
+:root[data-neu="trench-light"] .explorer-reconnect-btn:hover,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  filter: none;
+}
+:root[data-neu="trench-light"] .cloud-beam-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-light"] .cloud-container { gap: 28px; }
+:root[data-neu="trench-light"] .cloud-bridge-grid { gap: 36px; padding: 8px; }
+:root[data-neu="trench-light"] .cloud-pane,
+:root[data-neu="trench-light"] .cloud-job-card,
+:root[data-neu="trench-light"] .cloud-modal-content {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 22px;
+  box-shadow: var(--neu-out);
+}
+:root[data-neu="trench-light"] .cloud-badge {
+  background: var(--neu-bg);
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-path-input,
+:root[data-neu="trench-light"] .cloud-select,
+:root[data-neu="trench-light"] .cloud-conf-editor,
+:root[data-neu="trench-light"] .cloud-breadcrumbs {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 12px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-conf-editor { border-radius: 14px; box-shadow: var(--neu-in); }
+:root[data-neu="trench-light"] .cloud-path-bar { gap: 12px; padding: 6px 4px 12px; }
+:root[data-neu="trench-light"] .cloud-file-list {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 14px;
+  box-shadow: var(--neu-in);
+  padding: 8px;
+  scrollbar-gutter: stable;
+}
+:root[data-neu="trench-light"] .cloud-btn-icon,
+:root[data-neu="trench-light"] .cloud-btn-subtle,
+:root[data-neu="trench-light"] .cloud-btn-action,
+:root[data-neu="trench-light"] .modal-close {
+  background: var(--neu-bg);
+  border: none;
+  border-radius: 12px;
+  color: var(--text-secondary);
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-light"] .cloud-btn-action { color: var(--accent-color); }
+:root[data-neu="trench-light"] .cloud-btn-icon:hover,
+:root[data-neu="trench-light"] .cloud-btn-subtle:hover,
+:root[data-neu="trench-light"] .cloud-btn-action:hover,
+:root[data-neu="trench-light"] .modal-close:hover {
+  background: var(--neu-bg);
+  color: var(--text-primary);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-btn-icon:active,
+:root[data-neu="trench-light"] .cloud-btn-subtle:active,
+:root[data-neu="trench-light"] .cloud-btn-action:active,
+:root[data-neu="trench-light"] .cloud-beam-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-light"] .cloud-btn-stop {
+  background: var(--neu-bg);
+  color: #ff5c6a;
+  border: none;
+  border-radius: 10px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .cloud-btn-stop:hover { background: var(--neu-bg); color: #ff5c6a; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .cloud-beam-btn { width: 56px; height: 56px; border-radius: 18px; }
+:root[data-neu="trench-light"] .cloud-file-row { border-radius: 12px; margin: 2px 2px; padding: 8px 10px; }
+:root[data-neu="trench-light"] .cloud-file-row:hover,
+:root[data-neu="trench-light"] .cloud-file-row.selected {
+  background: var(--neu-bg) !important;
+  border: none;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-item-check {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 6px;
+  background: var(--neu-bg);
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-file-row:hover .cloud-item-check { border: none; }
+:root[data-neu="trench-light"] .cloud-file-row.selected .cloud-item-check {
+  background: var(--accent-color);
+  border: none;
+  box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .cloud-crumb-item:hover { color: var(--accent-color); background: transparent; }
+:root[data-neu="trench-light"] .cloud-progress-track {
+  background: var(--neu-bg);
+  height: 10px;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .cloud-progress-bar { border-radius: 999px; }
+:root[data-neu="trench-light"] .cloud-modal-backdrop { background: rgba(10, 11, 13, 0.82); }
+:root[data-neu="trench-light"] .bench-btn {
+  background: var(--neu-bg); color: var(--accent-color); border: none; border-radius: 22px; padding: 12px 26px;
+  box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .bench-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+/* trench: Cloud overrides — trench recipe */
+:root[data-neu="trench-light"] .cloud-pane,
+:root[data-neu="trench-light"] .cloud-job-card,
+:root[data-neu="trench-light"] .cloud-modal-content { position: relative; isolation: isolate; border-radius: 28px; box-shadow: var(--trench-ring); }
+:root[data-neu="trench-light"] .cloud-pane::after,
+:root[data-neu="trench-light"] .cloud-job-card::after,
+:root[data-neu="trench-light"] .cloud-modal-content::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-light"] .cloud-btn-icon,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle,
+
+:root[data-neu="trench-light"] .cloud-btn-action,
+
+:root[data-neu="trench-light"] .cloud-btn-stop,
+
+:root[data-neu="trench-light"] .cloud-beam-btn,
+
+:root[data-neu="trench-light"] .bench-btn,
+
+:root[data-neu="trench-light"] .modal-close {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .cloud-btn-icon::after,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle::after,
+
+:root[data-neu="trench-light"] .cloud-btn-action::after,
+
+:root[data-neu="trench-light"] .cloud-btn-stop::after,
+
+:root[data-neu="trench-light"] .cloud-beam-btn::after,
+
+:root[data-neu="trench-light"] .bench-btn::after,
+
+:root[data-neu="trench-light"] .modal-close::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .cloud-btn-icon:hover,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle:hover,
+
+:root[data-neu="trench-light"] .cloud-btn-action:hover,
+
+:root[data-neu="trench-light"] .cloud-btn-stop:hover,
+
+:root[data-neu="trench-light"] .cloud-beam-btn:hover,
+
+:root[data-neu="trench-light"] .bench-btn:hover,
+
+:root[data-neu="trench-light"] .modal-close:hover { background: var(--neu-bg); box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-light"] .cloud-btn-icon:hover::after,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle:hover::after,
+
+:root[data-neu="trench-light"] .cloud-btn-action:hover::after,
+
+:root[data-neu="trench-light"] .cloud-btn-stop:hover::after,
+
+:root[data-neu="trench-light"] .cloud-beam-btn:hover::after,
+
+:root[data-neu="trench-light"] .bench-btn:hover::after,
+
+:root[data-neu="trench-light"] .modal-close:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .cloud-btn-icon:active,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle:active,
+
+:root[data-neu="trench-light"] .cloud-btn-action:active,
+
+:root[data-neu="trench-light"] .cloud-btn-stop:active,
+
+:root[data-neu="trench-light"] .cloud-beam-btn:active,
+
+:root[data-neu="trench-light"] .bench-btn:active,
+
+:root[data-neu="trench-light"] .modal-close:active { box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-light"] .cloud-btn-icon:active::after,
+
+:root[data-neu="trench-light"] .cloud-btn-subtle:active::after,
+
+:root[data-neu="trench-light"] .cloud-btn-action:active::after,
+
+:root[data-neu="trench-light"] .cloud-btn-stop:active::after,
+
+:root[data-neu="trench-light"] .cloud-beam-btn:active::after,
+
+:root[data-neu="trench-light"] .bench-btn:active::after,
+
+:root[data-neu="trench-light"] .modal-close:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .cloud-btn-stop,
+:root[data-neu="trench-light"] .cloud-btn-stop:hover { color: #ff5c6a; }
+:root[data-neu="trench-light"] .cloud-beam-btn { border-radius: 50%; }
+:root[data-neu="trench-light"] .cloud-pane { padding: 22px 24px; }
+:root[data-neu="trench-light"] .cloud-path-bar { gap: 12px; padding: 4px 0 12px; margin-bottom: 0; }
+:root[data-neu="trench-light"] .cloud-btn-icon { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+:root[data-neu="trench-light"] .cloud-btn-icon svg { width: 15px; height: 15px; }
+:root[data-neu="trench-light"] .explorer-pane { padding: 20px 22px; }
+
+/* trench: narrow-mode nav stays floating (no gap), header columns mirror list gutter */
+@media (max-width: 1070px) {
+  :root[data-neu="trench-light"]:not([data-nav="classic"]) .sidebar { position: absolute; }
+  :root[data-neu="trench-light"]:not([data-nav="classic"]) .content { padding-left: 100px; }
+}
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header {
+  margin: 0 2px; padding: 10px calc(12px + 16px) 10px 6px; overflow: hidden;
+}
+:root[data-neu="trench-light"] :is(.explorer-quick-chip, .explorer-split-quick-chip) { padding: 9px 20px; }
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header::-webkit-scrollbar-track,
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header::-webkit-scrollbar-thumb { background: transparent; box-shadow: none; border-color: transparent; }
+:root[data-neu="trench-light"] .explorer-pane .explorer-table-header .col-size { width: 70px; text-align: right; }
+
+
+/* trench light: breathing room in Explorer header stack */
+:root[data-neu="trench-light"] .explorer-header { gap: 14px; }
+:root[data-neu="trench-light"] .explorer-devices-tabs { padding-bottom: 12px; }
+:root[data-neu="trench-light"] .explorer-quick-bar { margin: 0 0 -6px; padding: 8px 10px 10px 6px; }
+
+/* trench light: Stream Vault - header badge, Now Playing pill, Stop button */
+:root[data-neu="trench-light"] .streamvault-header h2 + span {
+  position: relative; isolation: isolate; background: var(--neu-bg) !important; border: none !important; border-radius: 999px !important;
+  padding: 5px 14px !important; color: var(--accent-color); box-shadow: var(--trench-ring-sm) !important;
+}
+:root[data-neu="trench-light"] .streamvault-header h2 + span::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-hi), inset -2px -2px 4px var(--neu-lo);
+}
+:root[data-neu="trench-light"] #sv-nowplaying {
+  isolation: isolate; background: var(--neu-bg); border: none; border-radius: 999px; padding: 14px 18px 14px 24px;
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-light"] #sv-nowplaying::after {
+  content: ""; position: absolute; inset: 5px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-name { color: var(--text-muted); opacity: 1; }
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-stop {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 999px; padding: 8px 20px;
+  color: var(--text-primary); box-shadow: var(--trench-ring-sm); transition: color .2s, box-shadow .2s;
+}
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-stop::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-hi), inset -2px -2px 4px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-stop:hover { color: var(--status-offline); }
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-stop:hover::after { box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo), inset 0 0 0 1px rgba(255, 77, 77, 0.35); }
+:root[data-neu="trench-light"] #sv-nowplaying .sv-np-stop:active::after { box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+
+
+/* trench light: Stream Vault error state - Retry Connection / Edit-Reconnect buttons (inline-styled .modal-btn) */
+:root[data-neu="trench-light"] #sv-file-list .modal-btn {
+  position: relative; isolation: isolate; border: none !important; border-radius: 22px; padding: 11px 22px !important; background: var(--neu-bg) !important;
+  color: var(--text-primary); box-shadow: var(--trench-ring-sm); transition: color .2s, box-shadow .2s; cursor: pointer;
+}
+:root[data-neu="trench-light"] #sv-file-list .modal-btn::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 19px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] #sv-file-list .modal-btn:hover { background: var(--neu-bg) !important; color: var(--accent-color); box-shadow: var(--trench-ring-sm); transform: none; }
+:root[data-neu="trench-light"] #sv-file-list .modal-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] #sv-file-list .modal-btn:active::after { box-shadow: var(--neu-in-sm); }
+
+
+/* ===== trench: Eco (ported from trench dark) ===== */
+:root[data-neu="trench-light"] .cloud-beam-btn,
+:root[data-neu="trench-light"] .explorer-reconnect-btn,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  border: none;
+  box-shadow: var(--neu-out-sm);
+  filter: none;
+}
+:root[data-neu="trench-light"] .cloud-beam-btn:hover,
+:root[data-neu="trench-light"] .explorer-reconnect-btn:hover,
+:root[data-neu="trench-light"] .explorer-batch-btn-transfer:hover {
+  background: var(--neu-bg);
+  color: var(--accent-color);
+  transform: none;
+  filter: none;
+}
+:root[data-neu="trench-light"] .eco-page { gap: 26px; padding: 4px 6px 16px; }
+:root[data-neu="trench-light"] .eco-composer {
+  background: var(--neu-bg); border: none; border-radius: 22px;
+  box-shadow: var(--neu-out); padding: 16px 18px; gap: 14px;
+}
+:root[data-neu="trench-light"] .eco-composer:focus-within { border: none; box-shadow: var(--neu-out); }
+:root[data-neu="trench-light"] .eco-textarea {
+  background: var(--neu-bg); border-radius: 14px; box-shadow: var(--neu-in);
+  padding: 14px 16px; box-sizing: border-box;
+}
+:root[data-neu="trench-light"] .eco-count {
+  background: var(--neu-bg); border: none; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .eco-page .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 14px;
+  box-shadow: var(--neu-out-sm); color: var(--text-primary);
+}
+:root[data-neu="trench-light"] .eco-page .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .eco-page .ghost-btn:active { box-shadow: var(--neu-in-sm); transform: none; }
+:root[data-neu="trench-light"] .eco-post-btn {
+  background: var(--accent-color); border: none; border-radius: 14px;
+  box-shadow: 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-post-btn:hover { box-shadow: 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-post-btn:active { box-shadow: inset 2px 2px 5px var(--neu-lo); transform: none; }
+:root[data-neu="trench-light"] .eco-list { gap: 10px; padding: 4px 6px 12px; }
+:root[data-neu="trench-light"] .eco-card {
+  background: var(--neu-bg); border: none; border-radius: 18px;
+  box-shadow: var(--neu-out-sm); padding: 14px 18px;
+}
+:root[data-neu="trench-light"] .eco-card:hover { background: var(--neu-bg); box-shadow: var(--neu-out); }
+:root[data-neu="trench-light"] .eco-card.open { border: none; box-shadow: var(--neu-in); }
+:root[data-neu="trench-light"] .eco-card.pinned { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); padding-left: 24px; }
+:root[data-neu="trench-light"] .eco-card.pinned::before { left: 10px; top: 22px; bottom: 22px; width: 3px; box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.4); }
+:root[data-neu="trench-light"] .eco-icon-btn { border: none; border-radius: 10px; }
+:root[data-neu="trench-light"] .eco-icon-btn:hover { background: var(--neu-bg); box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-light"] .eco-icon-btn:active { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .eco-icon-btn.danger:hover, :root[data-neu="trench-light"] .eco-icon-btn.armed { background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .eco-edit .eco-textarea { border: none; box-shadow: var(--neu-in); border-radius: 14px; }
+:root[data-neu="trench-light"] .eco-empty { border: none; border-radius: 18px; box-shadow: var(--neu-in); background: var(--neu-bg); }
+:root[data-neu="trench-light"] .eco-lock input { background: var(--neu-bg); border: none; border-radius: 14px; box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .eco-lock input:focus { box-shadow: var(--neu-in), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .eco-sec-row { background: var(--neu-bg); border: none; border-radius: 16px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-light"] .eco-page .st-topbar .ghost-btn,
+:root[data-neu="trench-light"] .eco-page .st-topbar .eco-count {
+  box-sizing: border-box; height: 44px; margin: 0; padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1; transform: none;
+}
+:root[data-neu="trench-light"] .eco-page .st-topbar .eco-count { padding-left: 18px; padding-right: 18px; transform: translateY(2px); }
+:root[data-neu="trench-light"] .eco-post-btn { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 0 0 0 2px var(--accent-color), 4px 4px 9px var(--neu-lo), -4px -4px 9px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-post-btn:hover { box-shadow: inset 0 0 0 2px var(--accent-color), 2px 2px 5px var(--neu-lo), -2px -2px 5px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-post-btn:active { box-shadow: inset 0 0 0 2px var(--accent-color), inset 2px 2px 5px var(--neu-lo); }
+:root[data-neu="trench-light"] .eco-card:not(.open) {
+  position: relative; isolation: isolate; border-radius: 28px; padding: 14px 20px 14px 24px;
+  background: var(--neu-bg); border: none;
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-card.pinned:not(.open) { padding-left: 34px; }
+:root[data-neu="trench-light"] .eco-card:not(.open)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none;
+  border-radius: 24px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo);
+  transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .eco-card.pinned:not(.open)::after { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.045), var(--neu-bg) 40%); }
+:root[data-neu="trench-light"] .eco-card:not(.open):hover::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-light"] .eco-card.pinned:not(.open)::before { left: 16px; top: 22px; bottom: 22px; width: 6px; border-radius: 6px; }
+:root[data-neu="trench-light"] .eco-list { gap: 34px; }
+:root[data-neu="trench-light"] .eco-card:not(.open) { content-visibility: visible; }
+:root[data-neu="trench-light"] .eco-card:not(.open) .eco-meta {
+  position: absolute; left: 26px; bottom: -14px; z-index: 2; margin: 0; gap: 6px; isolation: isolate;
+  padding: 6px 18px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.2px;
+  background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-card:not(.open) .eco-meta::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 5px var(--neu-hi), inset -3px -3px 5px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover { background: var(--neu-bg); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); color: var(--accent-color); }
+:root[data-neu="trench-light"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .eco-page :is(#eco-lock-btn,#eco-trash-btn,#eco-backup-btn):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-composer {
+  position: relative; isolation: isolate; border: none; border-radius: 34px; padding: 22px; background: var(--neu-bg);
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-composer:focus-within { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi), inset 0 0 0 1px rgba(var(--accent-rgb), 0.25); }
+:root[data-neu="trench-light"] .eco-composer::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-paste,#eco-post) {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 22px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-paste,#eco-post)::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .eco-page :is(#eco-paste,#eco-post):hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-page :is(#eco-paste,#eco-post):hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .eco-page :is(#eco-paste,#eco-post):active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-page #eco-post { color: var(--accent-color); }
+:root[data-neu="trench-light"] .eco-page #eco-post::after { box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-light"] .eco-page #eco-post:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 2px var(--accent-color); }
+:root[data-neu="trench-light"] .setting .ghost-btn {
+  background: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-out-sm);
+}
+:root[data-neu="trench-light"] .setting .ghost-btn:hover { color: var(--accent-color); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .eco-sec-rows { gap: 18px; padding: 6px 4px; }
+:root[data-neu="trench-light"] .eco-sec-row { padding: 16px 22px; border-radius: 22px; box-shadow: var(--neu-out-sm); }
+:root[data-neu="trench-light"] .eco-sec-btns .ghost-btn {
+  position: relative; isolation: isolate; min-width: 96px; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .eco-sec-btns .ghost-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .eco-sec-btns .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi); }
+:root[data-neu="trench-light"] .eco-sec-btns .ghost-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .eco-sec-btns .ghost-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+/* trench: generic modal (Eco Trash etc.) */
+:root[data-neu="trench-light"] .modal-overlay { background: color-mix(in srgb, var(--neu-bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:root[data-neu="trench-light"] .modal-overlay .modal-card {
+  position: relative; isolation: isolate; padding: 30px !important;
+  background: var(--neu-bg); border: none; border-radius: 34px;
+  box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .modal-overlay .modal-card::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: inset 5px 5px 9px var(--neu-hi), inset -5px -5px 9px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .modal-overlay .modal-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg); color: var(--text-primary);
+  box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .modal-overlay .modal-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: inset 4px 4px 7px var(--neu-hi), inset -4px -4px 7px var(--neu-lo); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .modal-overlay .modal-btn:hover { background: var(--neu-bg); color: var(--accent-color); }
+:root[data-neu="trench-light"] .modal-overlay .modal-btn:hover::after { box-shadow: inset 5px 5px 8px var(--neu-hi), inset -5px -5px 8px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .modal-overlay .modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+:root[data-neu="trench-light"] .modal-overlay .modal-btn-primary { color: var(--accent-color); }
+:root[data-neu="trench-light"] .modal-overlay #et-list > div { border: none !important; border-radius: 20px !important; padding: 12px 16px !important; background: var(--neu-bg); box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+
+
+/* ===== trench: History ===== */
+:root[data-neu="trench-light"] .history-list { gap: 18px; padding: 6px 10px 20px; }
+:root[data-neu="trench-light"] .history-list > div:not(.history-row) { border: none !important; border-radius: 22px; padding: 14px 22px !important; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .history-total-badge {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 10px 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .history-total-badge::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] .history-row {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 14px 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm); transition: color .15s, transform .08s;
+}
+:root[data-neu="trench-light"] .history-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .history-row:hover,
+:root[data-neu="trench-light"] .history-row:focus-visible { background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .history-row:hover::after,
+:root[data-neu="trench-light"] .history-row:focus-visible::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-light"] .history-row:active { transform: none; }
+:root[data-neu="trench-light"] .history-row:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .history-row .h-actions { gap: 12px; }
+:root[data-neu="trench-light"] .h-action-btn {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 10px; color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm); transform: none;
+}
+:root[data-neu="trench-light"] .h-action-btn::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 7px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .h-action-btn:hover { background: var(--neu-bg); color: var(--accent-color); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .h-action-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .h-action-btn:active { transform: none; }
+:root[data-neu="trench-light"] .h-action-btn:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .h-action-btn:focus-visible { outline: none; box-shadow: var(--trench-ring-sm), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }

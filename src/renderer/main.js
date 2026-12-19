@@ -1704,10 +1704,17 @@ function bindSpeedTest() {
     const maxVal = Math.max(100, ..._stGraphHistory) * 1.15;
     const step = w / (_stGraphHistory.length - 1);
     const rootStyle = getComputedStyle(document.documentElement);
-    const accentColor = rootStyle.getPropertyValue("--accent-color").trim() || "#00e5ff";
-    const accentRgb = rootStyle.getPropertyValue("--accent-rgb").trim() || "0, 229, 255";
-    const ink = ["dark", "light"].includes(document.documentElement.dataset.neu);
-    const pts = _stGraphHistory.map((v, i) => [i * step, h - (v / maxVal) * (h - 10)]);
+    const accentColor =
+      rootStyle.getPropertyValue("--accent-color").trim() || "#00e5ff";
+    const accentRgb =
+      rootStyle.getPropertyValue("--accent-rgb").trim() || "0, 229, 255";
+    const ink = ["dark", "light"].includes(
+      document.documentElement.dataset.neu,
+    );
+    const pts = _stGraphHistory.map((v, i) => [
+      i * step,
+      h - (v / maxVal) * (h - 10),
+    ]);
 
     const tracePath = (move = true) => {
       if (move) ctx.moveTo(pts[0][0], pts[0][1]);
@@ -2202,7 +2209,12 @@ function applyGlassMode(on) {
 }
 function applyNeuMode(mode) {
   document.documentElement.dataset.neu =
-    mode === "dark" || mode === "light" || mode === "trench-dark" ? mode : "off";
+    mode === "dark" ||
+    mode === "light" ||
+    mode === "trench-dark" ||
+    mode === "trench-light"
+      ? mode
+      : "off";
 }
 function syncSettingsControls() {
   refreshEcoSecurity();
@@ -2221,8 +2233,16 @@ function syncSettingsControls() {
   if (fullNeu) fullNeu.checked = state.settings.fullNeu === "dark";
   const fullNeuLight = document.getElementById("setting-fullneu-light");
   if (fullNeuLight) fullNeuLight.checked = state.settings.fullNeu === "light";
-  const fullNeuTrenchDark = document.getElementById("setting-fullneu-trench-dark");
-  if (fullNeuTrenchDark) fullNeuTrenchDark.checked = state.settings.fullNeu === "trench-dark";
+  const fullNeuTrenchDark = document.getElementById(
+    "setting-fullneu-trench-dark",
+  );
+  if (fullNeuTrenchDark)
+    fullNeuTrenchDark.checked = state.settings.fullNeu === "trench-dark";
+  const fullNeuTrenchLight = document.getElementById(
+    "setting-fullneu-trench-light",
+  );
+  if (fullNeuTrenchLight)
+    fullNeuTrenchLight.checked = state.settings.fullNeu === "trench-light";
   {
     if (chunk) chunk.value = String(state.settings.chunkSizeMB);
     if (chunkVal) chunkVal.textContent = String(state.settings.chunkSizeMB);
@@ -2456,6 +2476,8 @@ function bindSettings() {
         if (nl) nl.checked = false;
         const nt = document.getElementById("setting-fullneu-trench-dark");
         if (nt) nt.checked = false;
+        const ntl = document.getElementById("setting-fullneu-trench-light");
+        if (ntl) ntl.checked = false;
         applyNeuMode("off");
       }
       window.lanbeam.settings.update(patch);
@@ -2471,6 +2493,8 @@ function bindSettings() {
         if (l) l.checked = false;
         const t = document.getElementById("setting-fullneu-trench-dark");
         if (t) t.checked = false;
+        const tl = document.getElementById("setting-fullneu-trench-light");
+        if (tl) tl.checked = false;
         patch.fullGlass = false;
         const g = document.getElementById("setting-fullglass");
         if (g) g.checked = false;
@@ -2489,6 +2513,8 @@ function bindSettings() {
         if (d) d.checked = false;
         const t = document.getElementById("setting-fullneu-trench-dark");
         if (t) t.checked = false;
+        const tl = document.getElementById("setting-fullneu-trench-light");
+        if (tl) tl.checked = false;
         patch.fullGlass = false;
         const g = document.getElementById("setting-fullglass");
         if (g) g.checked = false;
@@ -2503,7 +2529,33 @@ function bindSettings() {
       const mode = e.target.checked ? "trench-dark" : "off";
       const patch = { fullNeu: mode };
       if (e.target.checked) {
-        for (const id of ["setting-fullneu", "setting-fullneu-light", "setting-fullglass"]) {
+        for (const id of [
+          "setting-fullneu",
+          "setting-fullneu-light",
+          "setting-fullneu-trench-light",
+          "setting-fullglass",
+        ]) {
+          const el = document.getElementById(id);
+          if (el) el.checked = false;
+        }
+        patch.fullGlass = false;
+        applyGlassMode(false);
+      }
+      window.lanbeam.settings.update(patch);
+      applyNeuMode(mode);
+    });
+  document
+    .getElementById("setting-fullneu-trench-light")
+    ?.addEventListener("change", (e) => {
+      const mode = e.target.checked ? "trench-light" : "off";
+      const patch = { fullNeu: mode };
+      if (e.target.checked) {
+        for (const id of [
+          "setting-fullneu",
+          "setting-fullneu-light",
+          "setting-fullneu-trench-dark",
+          "setting-fullglass",
+        ]) {
           const el = document.getElementById(id);
           if (el) el.checked = false;
         }
@@ -4638,9 +4690,9 @@ async function loadExplorerDirectory(deviceId, path) {
           <div style="font-size: 32px; margin-bottom: 12px; opacity: 0.85;">⚠️</div>
           <div style="font-size: 15px; font-weight: 600; color: #ff6b6b; margin-bottom: 6px;">${escapeHtml(cleanMsg)}</div>
           ${hint ? `<div style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">${escapeHtml(hint)}</div>` : ""}
-          <div style="display: flex; justify-content: center; gap: 10px;">
-            <button class="modal-btn" onclick="refreshExplorer()" style="padding: 6px 16px;">Retry Connection</button>
-            <button class="modal-btn" onclick="openFtpModal(explorerState.devices?.find(d=>d.id===explorerState.currentDeviceId))" style="padding: 6px 16px; border-color: var(--accent-color); color: var(--accent-color);">Edit / Reconnect</button>
+          <div style="display: flex; justify-content: center; gap: 16px; margin-top: 20px;">
+            <button class="modal-btn explorer-reconnect-btn" onclick="refreshExplorer()" style="margin-top: 0; color: var(--text-secondary); padding: 14px 32px; font-size: 16px; border-radius: 20px;">Retry Connection</button>
+            <button class="modal-btn explorer-reconnect-btn" onclick="openFtpModal(explorerState.devices?.find(d=>d.id===explorerState.currentDeviceId))" style="margin-top: 0; padding: 14px 32px; font-size: 16px; border-radius: 20px;">Edit / Reconnect</button>
           </div>
         </div>
       `;
@@ -7293,8 +7345,8 @@ function injectLiveTransferRow(destSide, item, effectiveName, targetDir) {
 
   row.innerHTML = `
     <span class="col-check"><span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:rgba(var(--accent-rgb),0.3);border:2px solid var(--accent-color, #00d2ff);animation:spin 1s linear infinite;"></span></span>
-    <span class="col-name" style="font-size: 12.5px;">${iconSvg} <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(effectiveName)}</span></span>
-    <span class="col-size" style="width: 160px; min-width: 160px; font-size: 11px; white-space: nowrap;"><span class="live-size-tag">0 B</span></span>
+    <span class="col-name" style="font-size: 12.5px; min-width: 0;">${iconSvg} <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(effectiveName)}</span></span>
+    <span class="col-size" style="width: auto; margin-left: 8px; font-size: 11px; white-space: nowrap;"><span class="live-size-tag">0 B</span></span>
   `;
 
   listEl.prepend(row);
@@ -8288,6 +8340,70 @@ function closeExplorerContextMenu() {
 document.addEventListener("click", closeExplorerContextMenu);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeExplorerContextMenu();
+});
+
+document.addEventListener("keydown", async (e) => {
+  if (e.key !== "Delete" || e.ctrlKey || e.altKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))
+    return;
+  if (document.querySelector(".explorer-modal-backdrop")) return;
+  const splitEl = document.getElementById("explorer-split-container");
+  if (splitEl && splitEl.offsetParent !== null) {
+    const bar = ["left", "right"]
+      .map((sd) => document.getElementById(`split-batch-bar-${sd}`))
+      .find((b) => b && b.offsetParent !== null);
+    const btn = bar?.querySelector('[data-act="delete"]');
+    if (btn) {
+      e.preventDefault();
+      btn.click();
+    }
+    return;
+  }
+  const listEl = document.getElementById("explorer-list");
+  if (!listEl || listEl.offsetParent === null) return;
+  const sel = explorerState.items.filter((it) =>
+    explorerState.selectedPaths.has(it.path),
+  );
+  if (!sel.length) return;
+  e.preventDefault();
+  const deviceId = explorerState.currentDeviceId;
+  const isFtp = String(deviceId || "").startsWith("ftp");
+  const ok = await showExplorerConfirmModal({
+    title: isFtp ? "Delete from Phone" : "Move to Recycle Bin",
+    message: isFtp
+      ? sel.length > 1
+        ? `Permanently delete ${sel.length} items from phone?`
+        : `Permanently delete "${sel[0].name}" from phone?`
+      : sel.length > 1
+        ? `Move ${sel.length} items to Recycle Bin?`
+        : `Move "${sel[0].name}" to Recycle Bin?`,
+    confirmText: "Delete",
+  });
+  if (!ok) return;
+  toast(
+    `Deleting ${sel.length > 1 ? sel.length + " items" : `"${sel[0].name}"`}...`,
+  );
+  let failed = 0;
+  let lastDelErr = "";
+  for (const it of sel) {
+    const res = await window.lanbeam.explorer.deleteItem(it.path);
+    if (!res?.ok) {
+      failed++;
+      lastDelErr = res?.error || "";
+    }
+  }
+  explorerState.selectedPaths.clear();
+  updateExplorerSelectionUI();
+  await loadExplorerDirectory(deviceId, explorerState.currentPath);
+  if (typeof updatePcStoragePill === "function") updatePcStoragePill();
+  if (failed) {
+    toast(
+      `Failed to delete ${failed} item(s)${lastDelErr ? ": " + lastDelErr : ""}`,
+    );
+  } else {
+    toast(isFtp ? `Deleted from phone` : `Moved to Recycle Bin`);
+  }
 });
 
 function showExplorerContextMenu(x, y, item, ctx = {}) {
