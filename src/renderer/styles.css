@@ -9607,3 +9607,47 @@ input, textarea {
 :root[data-neu="trench-light"] .modal-overlay .modal-btn:active::after { box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
 :root[data-neu="trench-light"] .modal-overlay .modal-btn-primary { color: var(--accent-color); }
 :root[data-neu="trench-light"] .modal-overlay #et-list > div { border: none !important; border-radius: 20px !important; padding: 12px 16px !important; background: var(--neu-bg); box-shadow: inset 3px 3px 6px var(--neu-lo), inset -3px -3px 6px var(--neu-hi); }
+
+
+
+/* ===== trench: History ===== */
+:root[data-neu="trench-light"] .history-list { gap: 18px; padding: 6px 10px 20px; }
+:root[data-neu="trench-light"] .history-list > div:not(.history-row) { border: none !important; border-radius: 22px; padding: 14px 22px !important; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .history-total-badge {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 10px 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .history-total-badge::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] .history-row {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 14px 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm); transition: color .15s, transform .08s;
+}
+:root[data-neu="trench-light"] .history-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .history-row:hover,
+:root[data-neu="trench-light"] .history-row:focus-visible { background: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .history-row:hover::after,
+:root[data-neu="trench-light"] .history-row:focus-visible::after {
+  box-shadow: inset 6px 6px 10px var(--neu-hi), inset -6px -6px 10px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+}
+:root[data-neu="trench-light"] .history-row:active { transform: none; }
+:root[data-neu="trench-light"] .history-row:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .history-row .h-actions { gap: 12px; }
+:root[data-neu="trench-light"] .h-action-btn {
+  position: relative; isolation: isolate; background: var(--neu-bg); border: none; border-radius: 10px; color: var(--text-secondary);
+  box-shadow: var(--trench-ring-sm); transform: none;
+}
+:root[data-neu="trench-light"] .h-action-btn::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; pointer-events: none; border-radius: 7px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .h-action-btn:hover { background: var(--neu-bg); color: var(--accent-color); border: none; box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .h-action-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .h-action-btn:active { transform: none; }
+:root[data-neu="trench-light"] .h-action-btn:active::after { box-shadow: var(--neu-in-sm); }
+:root[data-neu="trench-light"] .h-action-btn:focus-visible { outline: none; box-shadow: var(--trench-ring-sm), 0 0 0 2px rgba(var(--accent-rgb), 0.35); }
