@@ -9733,3 +9733,102 @@ input, textarea {
 :root[data-neu="trench-light"] .st-nerds-grid { gap: 14px 24px; }
 :root[data-neu="trench-light"] .st-nerd-item { padding: 8px 14px; border-radius: 14px; background: var(--neu-bg); box-shadow: var(--neu-in-sm); }
 :root[data-neu="trench-light"] .st-route-node { background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px; box-shadow: var(--neu-in-sm); }
+
+
+/* ===== trench: Settings ===== */
+:root[data-neu="trench-light"] .settings-grid { gap: 34px; padding: 8px; }
+:root[data-neu="trench-light"] .setting {
+  position: relative; isolation: isolate; border: none; border-radius: 28px; padding: 22px 26px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring);
+}
+:root[data-neu="trench-light"] .setting::after {
+  content: ""; position: absolute; inset: 7px; z-index: -1; pointer-events: none; border-radius: 22px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate);
+}
+:root[data-neu="trench-light"] .setting:has(.custom-dropdown.open) { z-index: 30; }
+:root[data-neu="trench-light"] .setting select {
+  background-color: var(--neu-bg); border: none; border-radius: 999px; box-shadow: var(--neu-in-sm);
+}
+:root[data-neu="trench-light"] .setting select:hover { border: none; }
+:root[data-neu="trench-light"] .setting select:focus { border: none; box-shadow: var(--neu-in-sm), 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] #setting-downloaddir {
+  border: none !important; border-radius: 999px !important; padding: 10px 18px !important; background: var(--neu-bg) !important;
+  box-shadow: var(--neu-in-sm); outline: none;
+}
+:root[data-neu="trench-light"] .setting .ghost-btn {
+  position: relative; isolation: isolate; border: none; border-radius: 22px; padding: 11px 20px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .setting .ghost-btn::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 18px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm); transition: box-shadow .2s;
+}
+:root[data-neu="trench-light"] .setting .ghost-btn:hover { background: var(--neu-bg); color: var(--accent-color); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .setting .ghost-btn:hover::after { box-shadow: var(--trench-plate-sm), inset 0 0 0 1px rgba(var(--accent-rgb), 0.35); }
+:root[data-neu="trench-light"] .setting .ghost-btn:active::after { box-shadow: var(--neu-in-sm); }
+
+/* trench: switch - ring track, plate inside, raised knob on top */
+:root[data-neu="trench-light"] .switch-slider {
+  background-color: var(--neu-bg); border: none; box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .switch-slider::after {
+  content: ""; position: absolute; inset: 3px; pointer-events: none; border-radius: 999px; background: var(--neu-bg);
+  box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+:root[data-neu="trench-light"] .switch-slider:before {
+  z-index: 1; background-color: var(--neu-bg); box-shadow: 2px 2px 4px var(--neu-lo), -1px -1px 3px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .custom-switch input:checked + .switch-slider { background-color: var(--neu-bg); border: none; }
+:root[data-neu="trench-light"] .custom-switch input:checked + .switch-slider::after { box-shadow: inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo), inset 0 0 0 1px rgba(var(--accent-rgb), 0.3); }
+:root[data-neu="trench-light"] .custom-switch input:checked + .switch-slider:before {
+  background-color: var(--accent-color); box-shadow: 2px 2px 4px var(--neu-lo), 0 0 8px rgba(var(--accent-rgb), 0.5);
+}
+
+/* trench: sliders */
+:root[data-neu="trench-light"] .setting input[type="range"] {
+  height: 10px; border-radius: 999px; box-shadow: var(--trench-ring-sm);
+  background: linear-gradient(to right, rgba(var(--accent-rgb), 0.55) var(--range-pct, 0%), var(--neu-bg) var(--range-pct, 0%));
+}
+:root[data-neu="trench-light"] .setting input[type="range"]::-webkit-slider-thumb {
+  width: 20px; height: 20px; background: var(--neu-bg); border: 2px solid var(--neu-bg);
+  box-shadow: var(--neu-out-sm), inset 2px 2px 3px var(--neu-hi), inset -2px -2px 3px var(--neu-lo);
+}
+
+/* trench: accent swatches */
+:root[data-neu="trench-light"] .settings-swatches { gap: 20px; padding: 8px 6px; align-items: center; }
+:root[data-neu="trench-light"] .settings-swatches .swatch {
+  width: 26px; height: 26px; border: none; transform: none;
+  box-shadow: inset 2px 2px 3px rgba(255, 255, 255, 0.5), inset -2px -2px 3px rgba(0, 0, 0, 0.18), 3px 3px 6px var(--neu-lo), -3px -3px 6px var(--neu-hi);
+}
+:root[data-neu="trench-light"] .settings-swatches .swatch.active { transform: none; box-shadow: 0 0 0 3px var(--neu-bg), 0 0 0 5px var(--accent-color); }
+:root[data-neu="trench-light"] .custom-color-picker-label { width: 26px; height: 26px; background: var(--neu-bg); box-shadow: var(--trench-ring-sm); }
+:root[data-neu="trench-light"] .custom-color-swatch-disc {
+  width: 26px; height: 26px; border: none; box-shadow: inset 2px 2px 4px var(--neu-lo), inset -2px -2px 4px var(--neu-hi);
+  -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px);
+}
+:root[data-neu="trench-light"] .custom-color-picker-label:hover .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.5); }
+:root[data-neu="trench-light"] .custom-color-picker-label.active .custom-color-swatch-disc { transform: none; box-shadow: 0 0 0 2px var(--accent-color); }
+
+/* trench: Eco security rows + select, benchmark results */
+:root[data-neu="trench-light"] .eco-sec-rows { gap: 22px; padding: 8px 4px; }
+:root[data-neu="trench-light"] .eco-sec-row {
+  position: relative; isolation: isolate; padding: 16px 26px; border: none; border-radius: 28px; background: var(--neu-bg);
+  box-shadow: var(--trench-ring-sm);
+}
+:root[data-neu="trench-light"] .eco-sec-row::after {
+  content: ""; position: absolute; inset: 4px; z-index: -1; pointer-events: none; border-radius: 24px; background: var(--neu-bg);
+  box-shadow: var(--trench-plate-sm);
+}
+:root[data-neu="trench-light"] #eco-sec-auto {
+  background: var(--neu-bg) !important; border: none !important; border-radius: 999px !important; padding: 8px 16px !important;
+  box-shadow: var(--neu-in-sm); color: var(--text-primary);
+}
+:root[data-neu="trench-light"] .bench-results { gap: 16px; padding: 4px; }
+:root[data-neu="trench-light"] .bench-row { background: var(--neu-bg); border: none; border-radius: 18px; padding: 12px 18px; box-shadow: var(--neu-in-sm); }
+
+/* trench: floating batch pill - fit inside the list viewport (was clipped at the right edge/scrollbar gutter) */
+:root[data-neu="trench-light"] .split-batch-bar { box-sizing: border-box; max-width: calc(100% - 4px); gap: 4px !important; padding: 8px 10px !important; overflow: visible !important; }
+:root[data-neu="trench-light"] .split-batch-bar button { flex: 0 0 auto; }
+
+/* trench: nudge floating batch pill down visually (no layout shift) so its top shadow is not clipped by the list edge */
+:root[data-neu="trench-light"] .split-batch-bar { transform: translateY(14px); }
