@@ -5722,7 +5722,7 @@ function attachGenericLasso({
     // Don't start lasso if clicking directly on buttons, inputs, links, or the checkbox itself
     if (
       e.target.closest(
-        ".explorer-row-action-btn, button, input, a, .dropdown-trigger, .dropdown-menu, .path-crumb",
+        ".explorer-row-action-btn, button, input, a, .dropdown-trigger, .dropdown-menu, .path-crumb, .explorer-header-check",
       )
     )
       return;
@@ -11012,3 +11012,57 @@ document.addEventListener(
   },
   true,
 );
+// ── Click the path bar to type or paste a folder path ──
+document.addEventListener("click", (e) => {
+  const bar = e.target.closest?.(
+    "#explorer-left-path-bar, #explorer-right-path-bar, #explorer-breadcrumbs",
+  );
+  if (!bar || bar.querySelector("input")) return;
+  if (e.target.closest("button, .pl-seg:not(.pl-seg-last)")) return;
+
+  const side = bar.id.match(/explorer-(left|right)-/)?.[1];
+  const pane =
+    side === "left" ? explorerState.splitLeft : explorerState.splitRight;
+  const deviceId = side ? pane.deviceId : explorerState.currentDeviceId;
+  if (!deviceId) return;
+  const isFtp = deviceId.startsWith("ftp-");
+  const current = (side ? pane.currentPath : explorerState.currentPath) || "";
+
+  const input = document.createElement("input");
+  input.value = isFtp ? current.replace(/^ftp:\/\/[^/]+/, "") || "/" : current;
+  input.spellcheck = false;
+  input.style.cssText =
+    "width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text-primary);font:inherit;font-size:12.5px;";
+  const old = [...bar.childNodes];
+  bar.replaceChildren(input);
+  input.focus();
+  input.select();
+
+  // removing a focused input fires blur, which must not re-enter
+  let closed = false;
+  const restore = () => {
+    if (closed) return;
+    closed = true;
+    bar.replaceChildren(...old);
+  };
+  input.addEventListener("blur", restore);
+  input.addEventListener("keydown", (ev) => {
+    ev.stopPropagation();
+    if (ev.key === "Escape") return restore();
+    if (ev.key !== "Enter") return;
+    let p = input.value.trim().replace(/^"|"$/g, "");
+    restore();
+    if (!p) return;
+    if (isFtp) {
+      p = p
+        .replace(/^ftp:\/\/[^/]+/, "")
+        .replace(/\\/g, "/")
+        .replace(/^\/*/, "/");
+      p = `ftp://${deviceId}${p}`;
+    } else if (/^[a-z]:$/i.test(p)) {
+      p += "\\";
+    }
+    if (side) loadSplitPaneDirectory(side, deviceId, p);
+    else loadExplorerDirectory(deviceId, p);
+  });
+});
