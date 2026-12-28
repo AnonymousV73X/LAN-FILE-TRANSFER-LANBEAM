@@ -713,8 +713,26 @@ function registerIpc() {
   ipcMain.handle('explorer:get-devices', async () => {
     const localDevices = await explorerService.getDevices();
     if (store) {
-      const ftpList = store.ftpDevices;
-      for (const ftp of ftpList) {
+      const net = await import('net');
+      const isUp = (host: string, port: number) => new Promise<boolean>((resolve) => {
+        const s = new net.Socket();
+        const done = (ok: boolean) => { s.destroy(); resolve(ok); };
+        s.setTimeout(600);
+        s.once('connect', () => done(true));
+        s.once('timeout', () => done(false));
+        s.once('error', () => done(false));
+        try { s.connect(port, host); } catch { done(false); }
+      });
+      const saved = store.ftpDevices;
+      const up = await Promise.all(saved.map((f) => isUp(f.host, f.port)));
+      // one entry per host; a user-given name beats the auto-generated one
+      const byHost = new Map<string, (typeof saved)[number]>();
+      saved.forEach((f, i) => {
+        if (!up[i]) return;
+        const cur = byHost.get(f.host);
+        if (!cur || cur.name === `Phone Storage (${cur.host})`) byHost.set(f.host, f);
+      });
+      for (const ftp of byHost.values()) {
         explorerService.registerFtpDevice(ftp.id, ftp.name, {
           host: ftp.host,
           port: ftp.port,

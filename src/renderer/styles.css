@@ -9832,3 +9832,31 @@ input, textarea {
 
 /* trench: nudge floating batch pill down visually (no layout shift) so its top shadow is not clipped by the list edge */
 :root[data-neu="trench-light"] .split-batch-bar { transform: translateY(14px); }
+:root .explorer-pane-title-group .custom-dropdown .dropdown-menu {
+  max-height: min(360px, 55vh) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: 10px !important;
+}
+:root .explorer-pane-title-group .custom-dropdown .dropdown-menu::after {
+  display: none !important;
+}
+:root[data-neu] .explorer-pane-title-group .dropdown-menu::-webkit-scrollbar {
+  width: 10px;
+}
+:root[data-neu] .explorer-pane-title-group .dropdown-menu::-webkit-scrollbar-track {
+  margin: 18px 0;
+}
+
+:root[data-neu] #explorer-ftp-modal input {
+  background: var(--neu-bg) !important;
+  color: var(--text-primary) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neu-in-sm);
+}
+:root[data-neu] #explorer-ftp-modal input::placeholder { color: var(--text-muted); }
+:root[data-neu] #explorer-ftp-modal input:focus {
+  box-shadow: var(--neu-in-sm), 0 0 0 1px rgba(var(--accent-rgb), 0.45);
+}
